@@ -55,7 +55,17 @@ export function ClassroomPage() {
       </div>
 
       {!cls ? (
-        <EmptyState>ยังไม่มีห้องเรียน</EmptyState>
+        <EmptyState
+          icon="school"
+          hint="สร้างห้องเรียนแรกเพื่อรับรหัสเชิญนักเรียนและติดตามร้านค้าในชั้นเรียน"
+          action={
+            <Button variant="black small" icon="plus" onClick={() => setModal({ type: "classForm" })}>
+              สร้างห้องเรียน
+            </Button>
+          }
+        >
+          ยังไม่มีห้องเรียน
+        </EmptyState>
       ) : (
         <>
           <section className="class-bar">
@@ -79,19 +89,19 @@ export function ClassroomPage() {
           <div className="kpi-grid four">
             <div className="kpi">
               <span>นักเรียน</span>
-              <strong>{students.length} คน</strong>
+              <strong className="tabular">{students.length} คน</strong>
             </div>
             <div className="kpi">
               <span>ร้านค้า</span>
-              <strong>{shops.length} ร้าน</strong>
+              <strong className="tabular">{shops.length} ร้าน</strong>
             </div>
             <div className="kpi">
               <span>เรียนครบทุกบท</span>
-              <strong>{students.filter((s) => completedLessons(data.progress[s.id] || []) === Ea.length).length} คน</strong>
+              <strong className="tabular">{students.filter((s) => completedLessons(data.progress[s.id] || []) === Ea.length).length} คน</strong>
             </div>
             <div className="kpi">
               <span>งานรอตรวจ</span>
-              <strong>{pendingReview} งาน</strong>
+              <strong className="tabular">{pendingReview} งาน</strong>
             </div>
           </div>
 

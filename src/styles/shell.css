@@ -1,8 +1,8 @@
 /* ==========================================================================
-   Main navigation shell (Phase 1)
-   < 768px  : top bar + fixed bottom navigation (iPhone)
+   Main navigation shell — Mobile UI First
+   < 768px  : compact unified top bar (with aura containment) + floating bottom nav
    768–1023 : compact side rail (iPad portrait)
-   >= 1024  : 240px left sidebar (iPad landscape / desktop)
+   >= 1024  : 232px left sidebar (iPad landscape / desktop)
    ========================================================================== */
 .shell {
   min-height: 100dvh;
@@ -14,43 +14,44 @@
 .content {
   max-width: var(--content-max);
   margin: 0 auto;
-  padding: 16px 16px calc(88px + var(--safe-bottom));
+  padding: 14px 14px calc(var(--nav-h) + 24px + var(--safe-bottom));
 }
 .shell.no-nav .content {
   padding-bottom: calc(24px + var(--safe-bottom));
 }
 
-/* Brand */
+/* Brand lockup */
 .brand {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 18px;
-  letter-spacing: 0.2px;
+  font-size: 17px;
+  letter-spacing: -0.02em;
   text-decoration: none;
   color: var(--ink);
   min-height: var(--tap);
 }
 .brand-mark {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
-  background: var(--ink);
-  color: #fff;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--primary);
+  color: var(--primary-ink);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-weight: 700;
-  font-size: 14px;
-  letter-spacing: -0.5px;
+  font-size: 13px;
+  letter-spacing: -0.04em;
+  flex-shrink: 0;
 }
 .brand-thin {
   font-weight: 400;
-  color: var(--ink);
+  color: var(--muted);
 }
 
-/* Mobile top bar */
+/* Mobile top bar — Aura Containment strictly in the top zone */
 .mobile-topbar {
   position: sticky;
   top: 0;
@@ -58,18 +59,39 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: calc(6px + var(--safe-top)) 12px 6px 16px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
+  gap: 10px;
+  height: calc(54px + var(--safe-top));
+  padding: var(--safe-top) 10px 0 14px;
+  background:
+    radial-gradient(ellipse 68% 120% at 14% -25%, rgb(198 250 49 / 0.24), transparent 72%),
+    var(--surface);
+  border-bottom: 1px solid var(--border-soft);
+}
+.mobile-topbar.is-market {
+  border-bottom-color: transparent;
 }
 .mobile-topbar-user {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+}
+.mobile-topbar .icon-btn {
+  border-radius: 999px;
+}
+.topbar-cart-btn {
+  position: relative;
+}
+.topbar-cart-btn .badge-count {
+  position: absolute;
+  top: 4px;
+  right: 3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid var(--surface);
 }
 
-/* Bottom navigation (iPhone) */
+/* Bottom navigation (Mobile) */
 .bottom-nav {
   position: fixed;
   left: 0;
@@ -79,9 +101,10 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   height: calc(var(--nav-h) + var(--safe-bottom));
-  padding-bottom: var(--safe-bottom);
+  padding: 4px 6px var(--safe-bottom);
   background: var(--surface);
-  border-top: 1px solid var(--border);
+  border-top: 1px solid rgb(17 19 21 / 0.06);
+  box-shadow: 0 -10px 26px -14px rgb(15 23 42 / 0.1);
 }
 .bottom-nav-item {
   border: 0;
@@ -90,20 +113,25 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 3px;
   font-size: 11px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--muted);
   min-height: var(--tap);
   padding: 4px 2px;
   white-space: nowrap;
+  transition: color 0.15s ease;
 }
 .bottom-nav-item.active {
   color: var(--ink);
   font-weight: 700;
 }
+.bottom-nav-item.active .nav-icon {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
 .bottom-nav-item.active .nav-icon svg {
-  stroke-width: 2.4;
+  stroke-width: 2.2;
 }
 .bottom-nav-item:active .nav-icon {
   transform: scale(0.92);
@@ -113,19 +141,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 44px;
+  width: 48px;
   height: 28px;
-  border-radius: var(--radius-sm);
+  border-radius: 999px;
   transition:
-    background 0.15s,
-    transform 0.1s;
+    background 0.16s ease,
+    transform 0.12s ease;
 }
 .nav-icon .badge-count {
   position: absolute;
-  top: -4px;
-  right: 2px;
+  top: -3px;
+  right: 4px;
   border: 2px solid var(--surface);
-  height: 20px;
+  height: 18px;
+  min-width: 18px;
 }
 
 /* Side navigation (iPad / desktop) */
@@ -137,7 +166,7 @@
   align-items: center;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 12px 16px 0;
+  padding: 12px 14px 0;
   max-width: var(--content-max);
   margin: 0 auto;
 }
@@ -198,9 +227,9 @@
     align-items: center;
     gap: 4px;
     padding: 8px 4px;
-    min-height: 60px;
+    min-height: 58px;
     font-size: 11px;
-    font-weight: 500;
+    font-weight: 400;
     color: var(--muted);
     text-align: center;
     line-height: 1.25;
@@ -210,12 +239,12 @@
     color: var(--ink);
   }
   .nav-item.active {
-    color: var(--ink);
+    color: var(--primary-ink);
     font-weight: 700;
-    background: var(--surface-2);
+    background: var(--primary);
   }
   .nav-item.active .nav-icon svg {
-    stroke-width: 2.4;
+    stroke-width: 2.2;
   }
   .nav-item:active {
     transform: scale(0.97);
@@ -257,13 +286,14 @@
     justify-content: flex-start;
     gap: 10px;
     min-height: var(--tap);
-    padding: 6px 10px;
+    padding: 6px 12px;
     font-size: 14px;
     text-align: left;
   }
   .nav-item .nav-icon {
     width: 28px;
     height: 28px;
+    background: transparent;
   }
   .side-nav-user {
     flex-direction: row;

@@ -2,7 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
-import { Button, Field } from "../components/ui.jsx";
+import { Button, Field, Icon } from "../components/ui.jsx";
 
 const ROLES = [
   ["student", "นักเรียน"],
@@ -53,6 +53,7 @@ export function LoginPage({ onLogin }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPass, setShowPass] = useState(false);
   const [isRegister, setIsRegister] = useState(false);
   const [regName, setRegName] = useState("");
   const [regClass, setRegClass] = useState("c1");
@@ -153,14 +154,24 @@ export function LoginPage({ onLogin }) {
             />
           </Field>
           <Field label="รหัสผ่าน">
-            <input
-              name="password"
-              type="password"
-              autoComplete={registering ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-            />
+            <div className="auth-pass-wrap">
+              <input
+                name="password"
+                type={showPass ? "text" : "password"}
+                autoComplete={registering ? "new-password" : "current-password"}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                required
+              />
+              <button
+                type="button"
+                className="auth-pass-toggle"
+                onClick={() => setShowPass((v) => !v)}
+                aria-label={showPass ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+              >
+                <Icon name={showPass ? "eyeOff" : "eye"} size={18} />
+              </button>
+            </div>
           </Field>
           {registering && (
             <Field label="ห้องเรียน">
@@ -196,7 +207,7 @@ export function LoginPage({ onLogin }) {
 
         {!registering && (
           <div className="auth-quick">
-            <span className="auth-quick-title">บัญชีทดลอง</span>
+            <span className="auth-quick-title">บัญชีทดลอง ({ROLES.find(([k]) => k === role)?.[1]})</span>
             <div className="auth-quick-list">
               {QUICK_USERS.filter((q) => q.role === role).map((qu) => (
                 <button type="button" className="auth-quick-btn" onClick={() => quickLogin(qu)} disabled={loading} key={qu.u}>

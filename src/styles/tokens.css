@@ -1,62 +1,66 @@
 /* ==========================================================================
-   Design tokens — EduMarket theme
-   SASOM-style marketplace: flat white cards, small radii, no decorative shadows,
-   lime (#c6fa31) highlights, faded grass background behind pages.
+   Design tokens — EduMarket Mobile-First System
+   90% Cool Neutral Mist (#ECEEF2) + Pure White (#FFFFFF) floating cards
+   7%  Refined Original Lime (#C6FA31) + Crisp Charcoal (#111315)
+   3%  Soft Semantic Emerald (#0D9488) & Soft Coral (#E85D4A)
+   Typography: Anuphan (400 / 600 / 700) + tabular-nums
+   Shape: Balanced Modern (14px cards / 10–12px controls / 20px sheets)
    ========================================================================== */
 :root {
-  /* Surfaces */
-  --bg: #f4f4f5;
+  /* Surfaces (90%) */
+  --bg: #eceef2;
   --surface: #ffffff;
-  --surface-2: #f4f4f5;
-  --surface-3: #e4e4e7;
-  --border: #e4e4e7;
-  --border-soft: #f4f4f5;
+  --surface-2: #f3f5f8;
+  --surface-3: #e3e7ee;
+  --border: #e2e6ee;
+  --border-soft: #eef1f6;
 
   /* Text */
-  --ink: #09090b;
-  --ink-2: #27272a;
-  --muted: #71717a;
-  --muted-2: #a1a1aa;
+  --ink: #111315;
+  --ink-2: #333942;
+  --muted: #667080;
+  --muted-2: #949ead;
 
-  /* Brand: lime highlight (#c6fa31) with dark text — never white text on lime */
+  /* Brand signature (7%): Refined Lime with dark ink — never white on lime */
   --primary: #c6fa31;
-  --primary-hover: #b8ef1c;
-  --primary-ink: #09090b;
-  --primary-soft: #f2fdd0;
-  --primary-strong: #5c7a00; /* lime-family color readable as text/border on white */
+  --primary-hover: #b6eb21;
+  --primary-ink: #111315;
+  --primary-soft: #f3fde0;
+  --primary-strong: #466300; /* WCAG-readable olive-lime on white */
 
-  /* Status */
-  --success: #15803d;
-  --success-soft: #f0fdf4;
-  --warning: #a16207;
-  --warning-soft: #fefce8;
-  --danger: #dc2626;
-  --danger-soft: #fef2f2;
-  --info: #1d4ed8;
-  --info-soft: #eff6ff;
-  --violet: #52525b;
-  --violet-soft: #f4f4f5;
-  --sale: #dc2626;
-  --notify: #f97316; /* orange for unread counts / dots (dark text on it) */
+  /* Soft Semantic Status (3%) */
+  --success: #0d9488;
+  --success-soft: #ecfdf5;
+  --warning: #b45309;
+  --warning-soft: #fef9e7;
+  --danger: #e85d4a;
+  --danger-soft: #fef2f0;
+  --info: #3b6fd8;
+  --info-soft: #eff4ff;
+  --violet: #525b6b;
+  --violet-soft: #f1f3f7;
+  --sale: #e85d4a;
+  --notify: #e85d4a;
 
-  /* Shape */
-  --radius-xs: 4px;
-  --radius-sm: 6px;
-  --radius: 8px;
-  --radius-lg: 12px;
-  --shadow: none;
-  --shadow-md: 0 4px 16px rgba(9, 9, 11, 0.08);
-  --shadow-lg: 0 16px 48px rgba(9, 9, 11, 0.18);
+  /* Balanced Modern Shape & Figure-Ground Elevation */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius: 14px;
+  --radius-lg: 20px;
+  --shadow: 0 10px 26px -14px rgb(15 23 42 / 0.12), 0 1px 2px rgb(15 23 42 / 0.04);
+  --shadow-sm: 0 4px 12px -6px rgb(15 23 42 / 0.08);
+  --shadow-md: 0 14px 32px -12px rgb(15 23 42 / 0.16);
+  --shadow-lg: 0 24px 56px -16px rgb(15 23 42 / 0.24);
 
-  /* Type */
-  --font: "Noto Sans Thai", "Noto Sans", system-ui, -apple-system, sans-serif;
+  /* Typography — single unified font, 3-tier weight (400 / 600 / 700) */
+  --font: "Anuphan", system-ui, -apple-system, sans-serif;
   --fs-title: 14px;
   --fs-meta: 12px;
   --fs-value: 16px;
 
-  /* Layout */
+  /* Layout & Touch Targets */
   --tap: 44px;
-  --nav-h: 60px;
+  --nav-h: 64px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --sidebar-w: 232px;

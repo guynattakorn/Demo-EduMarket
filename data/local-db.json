@@ -121,7 +121,7 @@
   "shops": [
     {
       "id": "s1",
-      "name": "ตินกับกอหญ้า",
+      "name": "มินต์กับเพื่อน",
       "tagline": "ของอร่อย ของน่ารัก จากพวกเรา ม.4/1",
       "members": [
         "student1",
@@ -129,7 +129,7 @@
       ],
       "classId": "c1",
       "emoji": "🥑",
-      "color": "sky",
+      "color": "lime",
       "ownerId": "student1",
       "boothLocation": "บูธ A1 ลานอเนกประสงค์",
       "openHours": "พักเที่ยง 12:00–13:00 น."
@@ -285,45 +285,65 @@
   ],
   "products": [
     {
+      "active": true,
+      "name": "asd",
+      "price": 25,
+      "stock": 10,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "dsa",
+      "emoji": "",
+      "color": "lime",
+      "leadDays": 0,
+      "cost": null,
+      "image": "",
+      "id": "p_mxb8wpzh_5aeq5",
+      "createdAt": "2026-12-06T02:51:58.733Z",
+      "shopId": "s1",
+      "views": 1,
+      "wishBase": 0,
+      "wishedBy": []
+    },
+    {
       "id": "p1",
+      "image": "/assets/products/sandwich.jpg",
       "shopId": "s1",
       "name": "แซนด์วิชไข่ อิ่มก่อนเรียน",
       "price": 35,
       "cost": 22,
-      "stock": 12,
+      "stock": 10,
       "category": "อาหาร & เครื่องดื่ม",
       "emoji": "🥪",
       "color": "lime",
       "description": "ขนมปังนุ่ม ไข่ต้มเต็มคำ ทำสดตอนเช้า • มีไข่ นม และแป้งสาลี",
-      "views": 131,
+      "views": 127,
       "wishBase": 18,
       "wishedBy": [],
-      "createdAt": "2026-10-31T03:40:44.496Z",
-      "active": true,
-      "image": "/assets/products/sandwich.jpg",
-      "leadDays": 0
+      "leadDays": 0,
+      "createdAt": "2026-11-15T04:39:53.438Z",
+      "active": true
     },
     {
       "id": "p2",
+      "image": "/assets/products/bracelet.jpg",
       "shopId": "s2",
       "name": "กำไลลูกปัด สีของเธอ",
       "price": 49,
       "cost": 24,
-      "stock": 7,
+      "stock": 8,
       "category": "แฮนด์เมด",
       "emoji": "📿",
       "color": "lavender",
       "description": "กำไลลูกปัดทำมือ เลือกโทนสีได้ ทักมาคุยกันได้เลย",
-      "views": 91,
+      "views": 87,
       "wishBase": 24,
       "wishedBy": [],
-      "createdAt": "2026-10-31T03:40:44.497Z",
-      "active": true,
-      "image": "/assets/products/bracelet.jpg",
-      "leadDays": 1
+      "leadDays": 3,
+      "createdAt": "2026-11-15T04:39:53.439Z",
+      "active": true
     },
     {
       "id": "p3",
+      "image": "/assets/products/notebook.jpg",
       "shopId": "s1",
       "name": "สมุดโน้ต ไอเดียเล็ก ๆ",
       "price": 29,
@@ -333,16 +353,16 @@
       "emoji": "📒",
       "color": "pink",
       "description": "สมุดพกขนาด A6 กระดาษถนอมสายตา สำหรับไอเดียใหม่ของทุกวัน",
-      "views": 65,
+      "views": 66,
       "wishBase": 9,
       "wishedBy": [],
-      "createdAt": "2026-10-31T03:40:44.497Z",
-      "active": true,
-      "image": "/assets/products/notebook.jpg",
-      "leadDays": 0
+      "leadDays": 0,
+      "createdAt": "2026-11-15T04:39:53.439Z",
+      "active": true
     },
     {
       "id": "p4",
+      "image": "/assets/products/orange-juice.jpg",
       "shopId": "s3",
       "name": "ส้มสดใส น้ำส้มคั้น",
       "price": 25,
@@ -354,14 +374,16 @@
       "description": "น้ำส้มคั้นสดขวดเล็ก แช่เย็นพร้อมดื่ม รับที่โรงอาหารช่วงพัก",
       "views": 152,
       "wishBase": 21,
-      "wishedBy": [],
-      "createdAt": "2026-10-31T03:40:44.497Z",
-      "active": true,
-      "image": "/assets/products/orange-juice.jpg",
-      "leadDays": 0
+      "wishedBy": [
+        "student1"
+      ],
+      "leadDays": 0,
+      "createdAt": "2026-11-15T04:39:53.439Z",
+      "active": true
     },
     {
       "id": "p5",
+      "image": "/assets/products/stickers.jpg",
       "shopId": "s2",
       "name": "สติกเกอร์ วันเรียนแสนดี",
       "price": 20,
@@ -373,16 +395,14 @@
       "description": "สติกเกอร์วาดเอง 1 ชุด 8 ชิ้น แต่งสมุดให้น่าเปิดทุกวัน",
       "views": 74,
       "wishBase": 12,
-      "wishedBy": [
-        "student1"
-      ],
-      "createdAt": "2026-10-31T03:40:44.497Z",
-      "active": true,
-      "image": "/assets/products/stickers.jpg",
-      "leadDays": 0
+      "wishedBy": [],
+      "leadDays": 0,
+      "createdAt": "2026-11-15T04:39:53.439Z",
+      "active": true
     },
     {
       "id": "p6",
+      "image": "/assets/products/brownie.jpg",
       "shopId": "s3",
       "name": "บราวนี ช็อกเต็มคำ",
       "price": 30,
@@ -394,13 +414,10 @@
       "description": "ช็อกโกแลตเข้มข้น อบสด รับจองสำหรับวันพรุ่งนี้ • มีไข่ นม แป้งสาลี",
       "views": 98,
       "wishBase": 15,
-      "wishedBy": [
-        "student1"
-      ],
-      "createdAt": "2026-10-31T03:40:44.497Z",
-      "active": true,
-      "image": "/assets/products/brownie.jpg",
-      "leadDays": 1
+      "wishedBy": [],
+      "leadDays": 1,
+      "createdAt": "2026-11-15T04:39:53.439Z",
+      "active": true
     },
     {
       "id": "p101",
@@ -415,7 +432,7 @@
       "emoji": "",
       "color": "sky",
       "image": "/assets/products/bubble-tea.jpg",
-      "createdAt": "2026-11-03T02:40:00.000Z",
+      "createdAt": "2026-11-15T02:40:00.000Z",
       "views": 84,
       "wishBase": 12,
       "wishedBy": [],
@@ -434,7 +451,7 @@
       "emoji": "",
       "color": "sky",
       "image": "/assets/products/iced-coffee.jpg",
-      "createdAt": "2026-11-03T02:40:00.000Z",
+      "createdAt": "2026-11-15T02:40:00.000Z",
       "views": 61,
       "wishBase": 7,
       "wishedBy": [],
@@ -453,7 +470,7 @@
       "emoji": "",
       "color": "sky",
       "image": "/assets/products/lemon-soda.jpg",
-      "createdAt": "2026-11-03T02:40:00.000Z",
+      "createdAt": "2026-11-15T02:40:00.000Z",
       "views": 47,
       "wishBase": 5,
       "wishedBy": [],
@@ -472,7 +489,7 @@
       "emoji": "",
       "color": "peach",
       "image": "/assets/products/croissant.jpg",
-      "createdAt": "2026-11-02T02:47:00.000Z",
+      "createdAt": "2026-11-14T02:47:00.000Z",
       "views": 72,
       "wishBase": 10,
       "wishedBy": [],
@@ -491,7 +508,7 @@
       "emoji": "",
       "color": "peach",
       "image": "/assets/products/cookies.jpg",
-      "createdAt": "2026-11-02T02:47:00.000Z",
+      "createdAt": "2026-11-14T02:47:00.000Z",
       "views": 66,
       "wishBase": 9,
       "wishedBy": [],
@@ -510,7 +527,7 @@
       "emoji": "",
       "color": "peach",
       "image": "/assets/products/muffin.jpg",
-      "createdAt": "2026-11-02T02:47:00.000Z",
+      "createdAt": "2026-11-14T02:47:00.000Z",
       "views": 38,
       "wishBase": 4,
       "wishedBy": [],
@@ -529,7 +546,7 @@
       "emoji": "",
       "color": "lime",
       "image": "/assets/products/watermelon.jpg",
-      "createdAt": "2026-11-01T02:04:00.000Z",
+      "createdAt": "2026-11-13T02:04:00.000Z",
       "views": 53,
       "wishBase": 6,
       "wishedBy": [],
@@ -548,7 +565,7 @@
       "emoji": "",
       "color": "lime",
       "image": "/assets/products/mango-sticky-rice.jpg",
-      "createdAt": "2026-11-01T02:04:00.000Z",
+      "createdAt": "2026-11-13T02:04:00.000Z",
       "views": 91,
       "wishBase": 15,
       "wishedBy": [],
@@ -567,7 +584,7 @@
       "emoji": "",
       "color": "lime",
       "image": "/assets/products/fruit-cup.jpg",
-      "createdAt": "2026-11-01T02:04:00.000Z",
+      "createdAt": "2026-11-13T02:04:00.000Z",
       "views": 44,
       "wishBase": 5,
       "wishedBy": [],
@@ -586,7 +603,7 @@
       "emoji": "",
       "color": "yellow",
       "image": "/assets/products/fried-rice-egg.jpg",
-      "createdAt": "2026-10-31T02:11:00.000Z",
+      "createdAt": "2026-11-12T02:11:00.000Z",
       "views": 77,
       "wishBase": 8,
       "wishedBy": [],
@@ -605,7 +622,7 @@
       "emoji": "",
       "color": "yellow",
       "image": "/assets/products/omelette-rice.jpg",
-      "createdAt": "2026-10-31T02:11:00.000Z",
+      "createdAt": "2026-11-12T02:11:00.000Z",
       "views": 58,
       "wishBase": 6,
       "wishedBy": [],
@@ -624,7 +641,7 @@
       "emoji": "",
       "color": "yellow",
       "image": "/assets/products/fried-rice.jpg",
-      "createdAt": "2026-10-31T02:11:00.000Z",
+      "createdAt": "2026-11-12T02:11:00.000Z",
       "views": 31,
       "wishBase": 3,
       "wishedBy": [],
@@ -643,7 +660,7 @@
       "emoji": "",
       "color": "pink",
       "image": "/assets/products/crochet-basket.jpg",
-      "createdAt": "2026-10-30T02:18:00.000Z",
+      "createdAt": "2026-11-11T02:18:00.000Z",
       "views": 49,
       "wishBase": 11,
       "wishedBy": [],
@@ -662,7 +679,7 @@
       "emoji": "",
       "color": "pink",
       "image": "/assets/products/scrunchies.jpg",
-      "createdAt": "2026-10-30T02:18:00.000Z",
+      "createdAt": "2026-11-11T02:18:00.000Z",
       "views": 63,
       "wishBase": 14,
       "wishedBy": [],
@@ -681,8 +698,8 @@
       "emoji": "",
       "color": "pink",
       "image": "/assets/products/tote-bag.jpg",
-      "createdAt": "2026-10-30T02:18:00.000Z",
-      "views": 40,
+      "createdAt": "2026-11-11T02:18:00.000Z",
+      "views": 41,
       "wishBase": 9,
       "wishedBy": [],
       "leadDays": 5
@@ -700,7 +717,7 @@
       "emoji": "",
       "color": "lavender",
       "image": "/assets/products/candle.jpg",
-      "createdAt": "2026-10-29T02:25:00.000Z",
+      "createdAt": "2026-11-10T02:25:00.000Z",
       "views": 35,
       "wishBase": 6,
       "wishedBy": [],
@@ -719,7 +736,7 @@
       "emoji": "",
       "color": "lavender",
       "image": "/assets/products/soap.jpg",
-      "createdAt": "2026-10-29T02:25:00.000Z",
+      "createdAt": "2026-11-10T02:25:00.000Z",
       "views": 29,
       "wishBase": 4,
       "wishedBy": [],
@@ -738,7 +755,7 @@
       "emoji": "",
       "color": "lavender",
       "image": "/assets/products/candle-bottle.jpg",
-      "createdAt": "2026-10-29T02:25:00.000Z",
+      "createdAt": "2026-11-10T02:25:00.000Z",
       "views": 26,
       "wishBase": 5,
       "wishedBy": [],
@@ -757,7 +774,7 @@
       "emoji": "",
       "color": "lime",
       "image": "/assets/products/highlighter.jpg",
-      "createdAt": "2026-10-28T02:32:00.000Z",
+      "createdAt": "2026-11-09T02:32:00.000Z",
       "views": 58,
       "wishBase": 7,
       "wishedBy": [],
@@ -776,7 +793,7 @@
       "emoji": "",
       "color": "lime",
       "image": "/assets/products/colored-pencils.jpg",
-      "createdAt": "2026-10-28T02:32:00.000Z",
+      "createdAt": "2026-11-09T02:32:00.000Z",
       "views": 33,
       "wishBase": 3,
       "wishedBy": [],
@@ -795,7 +812,7 @@
       "emoji": "",
       "color": "lime",
       "image": "/assets/products/bookmark.jpg",
-      "createdAt": "2026-10-28T02:32:00.000Z",
+      "createdAt": "2026-11-09T02:32:00.000Z",
       "views": 42,
       "wishBase": 8,
       "wishedBy": [],
@@ -814,7 +831,7 @@
       "emoji": "",
       "color": "peach",
       "image": "/assets/products/cactus-clay.jpg",
-      "createdAt": "2026-10-27T02:39:00.000Z",
+      "createdAt": "2026-11-08T02:39:00.000Z",
       "views": 46,
       "wishBase": 9,
       "wishedBy": [],
@@ -833,7 +850,7 @@
       "emoji": "",
       "color": "peach",
       "image": "/assets/products/succulent.jpg",
-      "createdAt": "2026-10-27T02:39:00.000Z",
+      "createdAt": "2026-11-08T02:39:00.000Z",
       "views": 39,
       "wishBase": 7,
       "wishedBy": [],
@@ -852,46 +869,394 @@
       "emoji": "",
       "color": "peach",
       "image": "/assets/products/cactus-white.jpg",
-      "createdAt": "2026-10-27T02:39:00.000Z",
+      "createdAt": "2026-11-08T02:39:00.000Z",
       "views": 28,
       "wishBase": 4,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p24",
+      "shopId": "s5",
+      "active": true,
+      "name": "ซอฟต์คุกกี้สมอร์ ช็อกมาร์ชแมลโลว์",
+      "price": 32,
+      "cost": 14,
+      "stock": 18,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "คุกกี้เนื้อนุ่ม ช็อกโกแลตเข้มข้น ท็อปมาร์ชแมลโลว์ย่างหอม",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/smores-cookie.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 88,
+      "wishBase": 16,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p19",
+      "shopId": "s4",
+      "active": true,
+      "name": "นมสดสตอเบอร์รี่เกาหลี",
+      "price": 38,
+      "cost": 16,
+      "stock": 18,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "นมสดเย็นจัด คู่ซอสสตอเบอร์รี่กวนเนื้อเน้น ๆ หวานกำลังดี",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/strawberry-milk.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 94,
+      "wishBase": 19,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p21",
+      "shopId": "s8",
+      "active": true,
+      "name": "พวงกุญแจดอกทิวลิปไหมพรม",
+      "price": 49,
+      "cost": 18,
+      "stock": 14,
+      "category": "แฮนด์เมด",
+      "description": "ถักมือทุกดอก สีพาสเทลละมุน ห้อยกระเป๋านักเรียนน่ารักมาก",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/tulip-keychain.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 76,
+      "wishBase": 15,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p23",
+      "shopId": "s5",
+      "active": true,
+      "name": "วาฟเฟิลช็อกโกแลตชิป กรอบนอกนุ่มใน",
+      "price": 35,
+      "cost": 15,
+      "stock": 15,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "อบสดใหม่ก่อนพักเที่ยง หอมเนยสด ช็อกชิปเยิ้มเต็มคำ",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/choc-waffle.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 71,
+      "wishBase": 13,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p17",
+      "shopId": "s4",
+      "active": true,
+      "name": "ชานมไต้หวันบราวน์ชูการ์ไข่มุก",
+      "price": 40,
+      "cost": 16,
+      "stock": 22,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "ไข่มุกเคี่ยวบราวน์ชูการ์หนึบหนับ หอมคาราเมล นมสดแท้",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/brown-sugar-boba.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 92,
+      "wishBase": 18,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p18",
+      "shopId": "s4",
+      "active": true,
+      "name": "ชาเขียวมะลิส้มยูซุสดชื่น",
+      "price": 35,
+      "cost": 14,
+      "stock": 20,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "ชาเขียวมะลิหอมสดชื่น ผสมน้ำส้มยูซุแท้ เปรี้ยวอมหวานดับร้อน",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/yuzu-green-tea.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 64,
+      "wishBase": 11,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p7",
+      "shopId": "s5",
+      "active": true,
+      "name": "เค้กกล้วยหอมทองครีมชีส",
+      "price": 38,
+      "cost": 18,
+      "stock": 14,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "เค้กกล้วยหอมเนื้อฉ่ำ ท็อปครีมชีสเนียนนุ่ม โรยวอลนัทอบ",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/banana-cake.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 68,
+      "wishBase": 12,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p8",
+      "shopId": "s5",
+      "active": true,
+      "name": "คุกกี้ข้าวโอ๊ตแครนเบอร์รี่",
+      "price": 29,
+      "cost": 12,
+      "stock": 20,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "หอมข้าวโอ๊ต หวานน้อย แครนเบอร์รี่หนึบเต็มชิ้น กินเพลิน",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/oatmeal-cookie.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 52,
+      "wishBase": 8,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p9",
+      "shopId": "s5",
+      "active": true,
+      "name": "ขนมปังปิ้งสังขยาใบเตยแท้",
+      "price": 32,
+      "cost": 14,
+      "stock": 16,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "ขนมปังเนยสดปิ้งกรอบนอกนุ่มใน เสิร์ฟคู่สังขยาใบเตยคั้นสด",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/pandan-toast.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 61,
+      "wishBase": 10,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p25",
+      "shopId": "s5",
+      "active": true,
+      "name": "ปังกระเทียมครีมชีส เกาหลีโฮมเมด",
+      "price": 39,
+      "cost": 18,
+      "stock": 12,
+      "category": "อาหาร & เครื่องดื่ม",
+      "description": "ขนมปังนุ่มสอดไส้ครีมชีสเต็มก้อน ชุบซอสเนยกระเทียมอบหอม",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/garlic-cream-bread.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 79,
+      "wishBase": 14,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p20",
+      "shopId": "s8",
+      "active": true,
+      "name": "เคสใส่ยาดมหงส์ไทย ไหมพรมรูปเป็ด",
+      "price": 59,
+      "cost": 24,
+      "stock": 10,
+      "category": "แฮนด์เมด",
+      "description": "ปลอกถักไหมพรมเป็ดน้อย พอดีกระปุกยาดมหงส์ไทย พกง่ายไม่หล่น",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/duck-inhaler-case.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 83,
+      "wishBase": 17,
+      "wishedBy": [],
+      "leadDays": 1
+    },
+    {
+      "id": "p10",
+      "shopId": "s2",
+      "active": true,
+      "name": "จานรองแก้วเรซิ่น ลายหินอ่อนทอง",
+      "price": 55,
+      "cost": 22,
+      "stock": 10,
+      "category": "แฮนด์เมด",
+      "description": "เรซิ่นทำมือลายหินอ่อนขาวแทรกทองคำเปลว สวยหรูวางโต๊ะเรียน",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/resin-coaster.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 58,
+      "wishBase": 11,
+      "wishedBy": [],
+      "leadDays": 1
+    },
+    {
+      "id": "p11",
+      "shopId": "s2",
+      "active": true,
+      "name": "กริ๊บต๊อก (Griptok) ลายท้องฟ้าคราม",
+      "price": 45,
+      "cost": 18,
+      "stock": 15,
+      "category": "แฮนด์เมด",
+      "description": "ลายก้อนเมฆท้องฟ้าใส เคลือบเงาเรซิ่น จับมือถือถนัดมือ",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/sky-griptok.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 66,
+      "wishBase": 12,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p12",
+      "shopId": "s2",
+      "active": true,
+      "name": "พวงกุญแจชิบะดินโพลิเมอร์",
+      "price": 59,
+      "cost": 24,
+      "stock": 9,
+      "category": "แฮนด์เมด",
+      "description": "ปั้นมือด้วยดินโพลิเมอร์ เคลือบกันน้ำ แข็งแรงน่ารัก",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/cactus-clay.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 54,
+      "wishBase": 9,
+      "wishedBy": [],
+      "leadDays": 1
+    },
+    {
+      "id": "p22",
+      "shopId": "s8",
+      "active": true,
+      "name": "กระเป๋าเหรียญไหมพรมถักมีซับใน",
+      "price": 65,
+      "cost": 28,
+      "stock": 8,
+      "category": "แฮนด์เมด",
+      "description": "ถักแน่นมีซับในผ้าคอตตอนพร้อมซิป ใส่เหรียญและหูฟังได้",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/crochet-basket.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 47,
+      "wishBase": 8,
+      "wishedBy": [],
+      "leadDays": 2
+    },
+    {
+      "id": "p26",
+      "shopId": "s8",
+      "active": true,
+      "name": "พวงกุญแจหัวใจไหมพรม มินิมอล",
+      "price": 39,
+      "cost": 15,
+      "stock": 15,
+      "category": "แฮนด์เมด",
+      "description": "หัวใจไหมพรมทรงพอง สีพาสเทลมินิมอล ห้อยกระเป๋าหรือกุญแจ",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/tote-bag.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 49,
+      "wishBase": 9,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p13",
+      "shopId": "s10",
+      "active": true,
+      "name": "ชีทสรุปชีวะ ม.4: เซลล์และพันธุศาสตร์",
+      "price": 35,
+      "cost": 12,
+      "stock": 25,
+      "category": "เครื่องเขียน",
+      "description": "สรุปครบเข้าใจง่าย วาดแผนภาพสีสันอ่านเพลินก่อนสอบ",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/colored-pencils.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 62,
+      "wishBase": 13,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p14",
+      "shopId": "s10",
+      "active": true,
+      "name": "ชีทสรุปเคมี: ตารางธาตุและพันธะเคมี",
+      "price": 35,
+      "cost": 12,
+      "stock": 25,
+      "category": "เครื่องเขียน",
+      "description": "รวมจุดออกสอบบ่อย พร้อมเทคนิคจำตารางธาตุและพันธะเคมี",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/highlighter.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 59,
+      "wishBase": 11,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p15",
+      "shopId": "s10",
+      "active": true,
+      "name": "แพลนเนอร์รายเดือน B5 พิมพ์สี่สี",
+      "price": 45,
+      "cost": 20,
+      "stock": 18,
+      "category": "เครื่องเขียน",
+      "description": "กระดาษถนอมสายตา 100 แกรม วางแผนอ่านหนังสือและส่งงานครบเดือน",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/notebook.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 55,
+      "wishBase": 10,
+      "wishedBy": [],
+      "leadDays": 0
+    },
+    {
+      "id": "p16",
+      "shopId": "s10",
+      "active": true,
+      "name": "เซ็ตกระดาษโน้ต Memo Pad ลายเบเกอรี่",
+      "price": 29,
+      "cost": 10,
+      "stock": 24,
+      "category": "เครื่องเขียน",
+      "description": "กระดาษโน้ตลายขนมปังน่ารัก 50 แผ่น เขียนลื่นไม่ซึม",
+      "emoji": "",
+      "color": "lime",
+      "image": "/assets/products/bookmark.jpg",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 48,
+      "wishBase": 8,
       "wishedBy": [],
       "leadDays": 0
     }
   ],
   "orders": [
-    {
-      "id": "order_mwoj5uuv_th9mf",
-      "buyer": "student1",
-      "shopId": "s2",
-      "items": [
-        {
-          "productId": "p2",
-          "name": "กำไลลูกปัด สีของเธอ",
-          "price": 49,
-          "originalPrice": 49,
-          "cost": 24,
-          "qty": 1
-        }
-      ],
-      "status": "awaiting",
-      "pickupType": "booth",
-      "pickup": "บูธ B2 หน้าโรงอาหาร",
-      "time": "10:30",
-      "subtotal": 49,
-      "discountAmount": 0,
-      "voucherId": null,
-      "promoCode": null,
-      "total": 49,
-      "date": "2026-11-20T05:20:19.063Z",
-      "history": [
-        {
-          "status": "awaiting",
-          "by": "student1",
-          "date": "2026-11-20T05:20:19.063Z"
-        }
-      ]
-    },
     {
       "id": "seed-o-0-0",
       "buyer": "student2",
@@ -909,7 +1274,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "10:30",
-      "date": "2026-11-15T03:40:44.497Z",
+      "date": "2026-11-30T04:39:53.440Z",
       "demo": true,
       "subtotal": 35,
       "discountAmount": 0,
@@ -932,7 +1297,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "12:00",
-      "date": "2026-11-16T03:40:44.497Z",
+      "date": "2026-12-01T04:39:53.440Z",
       "demo": true,
       "subtotal": 70,
       "discountAmount": 0,
@@ -955,7 +1320,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "16:00",
-      "date": "2026-11-17T03:40:44.497Z",
+      "date": "2026-12-02T04:39:53.440Z",
       "demo": true,
       "subtotal": 105,
       "discountAmount": 0,
@@ -978,7 +1343,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "10:30",
-      "date": "2026-11-18T03:40:44.497Z",
+      "date": "2026-12-03T04:39:53.440Z",
       "demo": true,
       "subtotal": 35,
       "discountAmount": 0,
@@ -997,15 +1362,38 @@
           "qty": 2
         }
       ],
-      "status": "awaiting",
+      "status": "delivered",
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "12:00",
-      "date": "2026-11-19T03:40:44.497Z",
+      "date": "2026-12-04T04:39:53.440Z",
       "demo": true,
       "subtotal": 70,
       "discountAmount": 0,
-      "total": 70
+      "total": 70,
+      "updatedAt": "2026-12-06T02:25:31.399Z",
+      "history": [
+        {
+          "status": "confirmed",
+          "by": "student1",
+          "date": "2026-12-06T02:25:25.462Z"
+        },
+        {
+          "status": "preparing",
+          "by": "student1",
+          "date": "2026-12-06T02:25:26.639Z"
+        },
+        {
+          "status": "ready",
+          "by": "student1",
+          "date": "2026-12-06T02:25:27.806Z"
+        },
+        {
+          "status": "delivered",
+          "by": "student1",
+          "date": "2026-12-06T02:25:31.399Z"
+        }
+      ]
     },
     {
       "id": "seed-o-1-0",
@@ -1024,7 +1412,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "10:30",
-      "date": "2026-11-02T03:40:44.497Z",
+      "date": "2026-11-17T04:39:53.440Z",
       "demo": true,
       "subtotal": 98,
       "discountAmount": 0,
@@ -1047,7 +1435,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "12:00",
-      "date": "2026-11-03T03:40:44.497Z",
+      "date": "2026-11-18T04:39:53.440Z",
       "demo": true,
       "subtotal": 147,
       "discountAmount": 0,
@@ -1070,7 +1458,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "16:00",
-      "date": "2026-11-04T03:40:44.497Z",
+      "date": "2026-11-19T04:39:53.440Z",
       "demo": true,
       "subtotal": 49,
       "discountAmount": 0,
@@ -1093,7 +1481,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "10:30",
-      "date": "2026-11-05T03:40:44.497Z",
+      "date": "2026-11-20T04:39:53.440Z",
       "demo": true,
       "subtotal": 98,
       "discountAmount": 0,
@@ -1116,7 +1504,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "12:00",
-      "date": "2026-11-06T03:40:44.497Z",
+      "date": "2026-11-21T04:39:53.440Z",
       "demo": true,
       "subtotal": 147,
       "discountAmount": 0,
@@ -1139,7 +1527,7 @@
       "pickupType": "meetup",
       "pickup": "หน้าห้องพักครู",
       "time": "10:30",
-      "date": "2026-11-15T03:40:44.497Z",
+      "date": "2026-11-30T04:39:53.440Z",
       "demo": true,
       "subtotal": 87,
       "discountAmount": 0,
@@ -1162,7 +1550,7 @@
       "pickupType": "meetup",
       "pickup": "หน้าห้องพักครู",
       "time": "12:00",
-      "date": "2026-11-16T03:40:44.497Z",
+      "date": "2026-12-01T04:39:53.440Z",
       "demo": true,
       "subtotal": 29,
       "discountAmount": 0,
@@ -1185,7 +1573,7 @@
       "pickupType": "meetup",
       "pickup": "หน้าห้องพักครู",
       "time": "16:00",
-      "date": "2026-11-17T03:40:44.497Z",
+      "date": "2026-12-02T04:39:53.440Z",
       "demo": true,
       "subtotal": 58,
       "discountAmount": 0,
@@ -1208,7 +1596,7 @@
       "pickupType": "meetup",
       "pickup": "หน้าห้องพักครู",
       "time": "10:30",
-      "date": "2026-11-18T03:40:44.497Z",
+      "date": "2026-12-03T04:39:53.440Z",
       "demo": true,
       "subtotal": 87,
       "discountAmount": 0,
@@ -1227,21 +1615,36 @@
           "qty": 1
         }
       ],
-      "status": "confirmed",
+      "status": "delivered",
       "pickupType": "meetup",
       "pickup": "หน้าห้องพักครู",
       "time": "12:00",
-      "date": "2026-11-19T03:40:44.497Z",
+      "date": "2026-12-04T04:39:53.440Z",
       "demo": true,
       "subtotal": 29,
       "discountAmount": 0,
       "total": 29,
-      "updatedAt": "2026-11-20T05:18:50.350Z",
+      "updatedAt": "2026-12-06T02:25:33.710Z",
       "history": [
         {
           "status": "confirmed",
           "by": "student1",
-          "date": "2026-11-20T05:18:50.350Z"
+          "date": "2026-12-06T02:25:32.670Z"
+        },
+        {
+          "status": "preparing",
+          "by": "student1",
+          "date": "2026-12-06T02:25:33.318Z"
+        },
+        {
+          "status": "ready",
+          "by": "student1",
+          "date": "2026-12-06T02:25:33.575Z"
+        },
+        {
+          "status": "delivered",
+          "by": "student1",
+          "date": "2026-12-06T02:25:33.710Z"
         }
       ]
     },
@@ -1262,7 +1665,7 @@
       "pickupType": "meetup",
       "pickup": "ใต้ตึกเรียน 3",
       "time": "10:30",
-      "date": "2026-11-15T03:40:44.497Z",
+      "date": "2026-11-30T04:39:53.440Z",
       "demo": true,
       "subtotal": 25,
       "discountAmount": 0,
@@ -1285,7 +1688,7 @@
       "pickupType": "meetup",
       "pickup": "ใต้ตึกเรียน 3",
       "time": "12:00",
-      "date": "2026-11-16T03:40:44.497Z",
+      "date": "2026-12-01T04:39:53.440Z",
       "demo": true,
       "subtotal": 50,
       "discountAmount": 0,
@@ -1308,7 +1711,7 @@
       "pickupType": "meetup",
       "pickup": "ใต้ตึกเรียน 3",
       "time": "16:00",
-      "date": "2026-11-17T03:40:44.497Z",
+      "date": "2026-12-02T04:39:53.440Z",
       "demo": true,
       "subtotal": 75,
       "discountAmount": 0,
@@ -1331,7 +1734,7 @@
       "pickupType": "meetup",
       "pickup": "ใต้ตึกเรียน 3",
       "time": "10:30",
-      "date": "2026-11-18T03:40:44.497Z",
+      "date": "2026-12-03T04:39:53.440Z",
       "demo": true,
       "subtotal": 25,
       "discountAmount": 0,
@@ -1354,7 +1757,7 @@
       "pickupType": "meetup",
       "pickup": "ใต้ตึกเรียน 3",
       "time": "12:00",
-      "date": "2026-11-19T03:40:44.497Z",
+      "date": "2026-12-04T04:39:53.440Z",
       "demo": true,
       "subtotal": 50,
       "discountAmount": 0,
@@ -1377,7 +1780,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "10:30",
-      "date": "2026-11-15T03:40:44.497Z",
+      "date": "2026-11-30T04:39:53.440Z",
       "demo": true,
       "subtotal": 40,
       "discountAmount": 0,
@@ -1400,7 +1803,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "12:00",
-      "date": "2026-11-16T03:40:44.497Z",
+      "date": "2026-12-01T04:39:53.440Z",
       "demo": true,
       "subtotal": 60,
       "discountAmount": 0,
@@ -1423,7 +1826,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "16:00",
-      "date": "2026-11-17T03:40:44.497Z",
+      "date": "2026-12-02T04:39:53.440Z",
       "demo": true,
       "subtotal": 20,
       "discountAmount": 0,
@@ -1446,7 +1849,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "10:30",
-      "date": "2026-11-18T03:40:44.497Z",
+      "date": "2026-12-03T04:39:53.440Z",
       "demo": true,
       "subtotal": 40,
       "discountAmount": 0,
@@ -1469,7 +1872,7 @@
       "pickupType": "meetup",
       "pickup": "โรงอาหารกลาง",
       "time": "12:00",
-      "date": "2026-11-19T03:40:44.497Z",
+      "date": "2026-12-04T04:39:53.440Z",
       "demo": true,
       "subtotal": 60,
       "discountAmount": 0,
@@ -1492,7 +1895,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "10:30",
-      "date": "2026-11-15T03:40:44.497Z",
+      "date": "2026-11-30T04:39:53.440Z",
       "demo": true,
       "subtotal": 90,
       "discountAmount": 0,
@@ -1515,7 +1918,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "12:00",
-      "date": "2026-11-16T03:40:44.497Z",
+      "date": "2026-12-01T04:39:53.440Z",
       "demo": true,
       "subtotal": 30,
       "discountAmount": 0,
@@ -1538,7 +1941,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "16:00",
-      "date": "2026-11-17T03:40:44.497Z",
+      "date": "2026-12-02T04:39:53.440Z",
       "demo": true,
       "subtotal": 60,
       "discountAmount": 0,
@@ -1561,7 +1964,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "10:30",
-      "date": "2026-11-18T03:40:44.497Z",
+      "date": "2026-12-03T04:39:53.440Z",
       "demo": true,
       "subtotal": 90,
       "discountAmount": 0,
@@ -1584,7 +1987,7 @@
       "pickupType": "meetup",
       "pickup": "ศาลาหน้าเสาธง",
       "time": "12:00",
-      "date": "2026-11-19T03:40:44.497Z",
+      "date": "2026-12-04T04:39:53.440Z",
       "demo": true,
       "subtotal": 30,
       "discountAmount": 0,
@@ -1613,22 +2016,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 35,
-      "date": "2026-11-22T03:07:00.000Z",
+      "date": "2026-12-04T03:07:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student1",
-          "date": "2026-11-22T03:07:00.000Z"
+          "date": "2026-12-04T03:07:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student5",
-          "date": "2026-11-22T03:07:00.000Z"
+          "date": "2026-12-04T03:07:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student5",
-          "date": "2026-11-23T03:00:00.000Z"
+          "date": "2026-12-05T03:00:00.000Z"
         }
       ]
     },
@@ -1655,22 +2058,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 70,
-      "date": "2026-11-17T05:42:00.000Z",
+      "date": "2026-11-29T05:42:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student4",
-          "date": "2026-11-17T05:42:00.000Z"
+          "date": "2026-11-29T05:42:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student5",
-          "date": "2026-11-17T05:42:00.000Z"
+          "date": "2026-11-29T05:42:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student5",
-          "date": "2026-11-18T05:35:00.000Z"
+          "date": "2026-11-30T05:35:00.000Z"
         }
       ]
     },
@@ -1697,22 +2100,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 70,
-      "date": "2026-11-19T05:28:00.000Z",
+      "date": "2026-12-01T05:28:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student3",
-          "date": "2026-11-19T05:28:00.000Z"
+          "date": "2026-12-01T05:28:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student5",
-          "date": "2026-11-19T05:28:00.000Z"
+          "date": "2026-12-01T05:28:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student5",
-          "date": "2026-11-20T05:21:00.000Z"
+          "date": "2026-12-02T05:21:00.000Z"
         }
       ]
     },
@@ -1739,22 +2142,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 105,
-      "date": "2026-11-14T09:13:00.000Z",
+      "date": "2026-11-26T09:13:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student7",
-          "date": "2026-11-14T09:13:00.000Z"
+          "date": "2026-11-26T09:13:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student5",
-          "date": "2026-11-14T09:13:00.000Z"
+          "date": "2026-11-26T09:13:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student5",
-          "date": "2026-11-15T09:06:00.000Z"
+          "date": "2026-11-27T09:06:00.000Z"
         }
       ]
     },
@@ -1781,22 +2184,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 75,
-      "date": "2026-11-16T09:49:00.000Z",
+      "date": "2026-11-28T09:49:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student5",
-          "date": "2026-11-16T09:49:00.000Z"
+          "date": "2026-11-28T09:49:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student5",
-          "date": "2026-11-16T09:49:00.000Z"
+          "date": "2026-11-28T09:49:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student5",
-          "date": "2026-11-17T09:42:00.000Z"
+          "date": "2026-11-29T09:42:00.000Z"
         }
       ]
     },
@@ -1823,22 +2226,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 25,
-      "date": "2026-11-11T03:34:00.000Z",
+      "date": "2026-11-23T03:34:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student11",
-          "date": "2026-11-11T03:34:00.000Z"
+          "date": "2026-11-23T03:34:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student5",
-          "date": "2026-11-11T03:34:00.000Z"
+          "date": "2026-11-23T03:34:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student5",
-          "date": "2026-11-12T03:27:00.000Z"
+          "date": "2026-11-24T03:27:00.000Z"
         }
       ]
     },
@@ -1865,22 +2268,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 60,
-      "date": "2026-11-20T03:21:00.000Z",
+      "date": "2026-12-02T03:21:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student2",
-          "date": "2026-11-20T03:21:00.000Z"
+          "date": "2026-12-02T03:21:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student7",
-          "date": "2026-11-20T03:21:00.000Z"
+          "date": "2026-12-02T03:21:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student7",
-          "date": "2026-11-21T03:14:00.000Z"
+          "date": "2026-12-03T03:14:00.000Z"
         }
       ]
     },
@@ -1907,22 +2310,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 90,
-      "date": "2026-11-15T05:06:00.000Z",
+      "date": "2026-11-27T05:06:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student5",
-          "date": "2026-11-15T05:06:00.000Z"
+          "date": "2026-11-27T05:06:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student7",
-          "date": "2026-11-15T05:06:00.000Z"
+          "date": "2026-11-27T05:06:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student7",
-          "date": "2026-11-16T05:49:00.000Z"
+          "date": "2026-11-28T05:49:00.000Z"
         }
       ]
     },
@@ -1949,22 +2352,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 75,
-      "date": "2026-11-17T05:42:00.000Z",
+      "date": "2026-11-29T05:42:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student4",
-          "date": "2026-11-17T05:42:00.000Z"
+          "date": "2026-11-29T05:42:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student7",
-          "date": "2026-11-17T05:42:00.000Z"
+          "date": "2026-11-29T05:42:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student7",
-          "date": "2026-11-18T05:35:00.000Z"
+          "date": "2026-11-30T05:35:00.000Z"
         }
       ]
     },
@@ -1991,22 +2394,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 25,
-      "date": "2026-11-12T09:27:00.000Z",
+      "date": "2026-11-24T09:27:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student9",
-          "date": "2026-11-12T09:27:00.000Z"
+          "date": "2026-11-24T09:27:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student7",
-          "date": "2026-11-12T09:27:00.000Z"
+          "date": "2026-11-24T09:27:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student7",
-          "date": "2026-11-13T09:20:00.000Z"
+          "date": "2026-11-25T09:20:00.000Z"
         }
       ]
     },
@@ -2033,22 +2436,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 28,
-      "date": "2026-11-14T09:13:00.000Z",
+      "date": "2026-11-26T09:13:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student7",
-          "date": "2026-11-14T09:13:00.000Z"
+          "date": "2026-11-26T09:13:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student7",
-          "date": "2026-11-14T09:13:00.000Z"
+          "date": "2026-11-26T09:13:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student7",
-          "date": "2026-11-15T09:06:00.000Z"
+          "date": "2026-11-27T09:06:00.000Z"
         }
       ]
     },
@@ -2075,22 +2478,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 56,
-      "date": "2026-11-09T03:48:00.000Z",
+      "date": "2026-11-21T03:48:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student1",
-          "date": "2026-11-09T03:48:00.000Z"
+          "date": "2026-11-21T03:48:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student7",
-          "date": "2026-11-09T03:48:00.000Z"
+          "date": "2026-11-21T03:48:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student7",
-          "date": "2026-11-10T03:41:00.000Z"
+          "date": "2026-11-22T03:41:00.000Z"
         }
       ]
     },
@@ -2117,22 +2520,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 60,
-      "date": "2026-11-18T03:35:00.000Z",
+      "date": "2026-11-30T03:35:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student3",
-          "date": "2026-11-18T03:35:00.000Z"
+          "date": "2026-11-30T03:35:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student8",
-          "date": "2026-11-18T03:35:00.000Z"
+          "date": "2026-11-30T03:35:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student8",
-          "date": "2026-11-19T03:28:00.000Z"
+          "date": "2026-12-01T03:28:00.000Z"
         }
       ]
     },
@@ -2159,22 +2562,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 20,
-      "date": "2026-11-13T05:20:00.000Z",
+      "date": "2026-11-25T05:20:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student7",
-          "date": "2026-11-13T05:20:00.000Z"
+          "date": "2026-11-25T05:20:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student8",
-          "date": "2026-11-13T05:20:00.000Z"
+          "date": "2026-11-25T05:20:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student8",
-          "date": "2026-11-14T05:13:00.000Z"
+          "date": "2026-11-26T05:13:00.000Z"
         }
       ]
     },
@@ -2201,22 +2604,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 45,
-      "date": "2026-11-15T05:06:00.000Z",
+      "date": "2026-11-27T05:06:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student5",
-          "date": "2026-11-15T05:06:00.000Z"
+          "date": "2026-11-27T05:06:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student8",
-          "date": "2026-11-15T05:06:00.000Z"
+          "date": "2026-11-27T05:06:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student8",
-          "date": "2026-11-16T05:49:00.000Z"
+          "date": "2026-11-28T05:49:00.000Z"
         }
       ]
     },
@@ -2243,22 +2646,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 90,
-      "date": "2026-11-10T09:41:00.000Z",
+      "date": "2026-11-22T09:41:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student11",
-          "date": "2026-11-10T09:41:00.000Z"
+          "date": "2026-11-22T09:41:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student8",
-          "date": "2026-11-10T09:41:00.000Z"
+          "date": "2026-11-22T09:41:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student8",
-          "date": "2026-11-11T09:34:00.000Z"
+          "date": "2026-11-23T09:34:00.000Z"
         }
       ]
     },
@@ -2285,22 +2688,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 60,
-      "date": "2026-11-12T09:27:00.000Z",
+      "date": "2026-11-24T09:27:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student9",
-          "date": "2026-11-12T09:27:00.000Z"
+          "date": "2026-11-24T09:27:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student8",
-          "date": "2026-11-12T09:27:00.000Z"
+          "date": "2026-11-24T09:27:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student8",
-          "date": "2026-11-13T09:20:00.000Z"
+          "date": "2026-11-25T09:20:00.000Z"
         }
       ]
     },
@@ -2327,22 +2730,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 90,
-      "date": "2026-11-21T03:14:00.000Z",
+      "date": "2026-12-03T03:14:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student2",
-          "date": "2026-11-21T03:14:00.000Z"
+          "date": "2026-12-03T03:14:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student8",
-          "date": "2026-11-21T03:14:00.000Z"
+          "date": "2026-12-03T03:14:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student8",
-          "date": "2026-11-22T03:07:00.000Z"
+          "date": "2026-12-04T03:07:00.000Z"
         }
       ]
     },
@@ -2369,22 +2772,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 40,
-      "date": "2026-11-16T03:49:00.000Z",
+      "date": "2026-11-28T03:49:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student4",
-          "date": "2026-11-16T03:49:00.000Z"
+          "date": "2026-11-28T03:49:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student6",
-          "date": "2026-11-16T03:49:00.000Z"
+          "date": "2026-11-28T03:49:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student6",
-          "date": "2026-11-17T03:42:00.000Z"
+          "date": "2026-11-29T03:42:00.000Z"
         }
       ]
     },
@@ -2411,22 +2814,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 80,
-      "date": "2026-11-11T05:34:00.000Z",
+      "date": "2026-11-23T05:34:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student9",
-          "date": "2026-11-11T05:34:00.000Z"
+          "date": "2026-11-23T05:34:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student6",
-          "date": "2026-11-11T05:34:00.000Z"
+          "date": "2026-11-23T05:34:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student6",
-          "date": "2026-11-12T05:27:00.000Z"
+          "date": "2026-11-24T05:27:00.000Z"
         }
       ]
     },
@@ -2453,22 +2856,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 80,
-      "date": "2026-11-13T05:20:00.000Z",
+      "date": "2026-11-25T05:20:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student7",
-          "date": "2026-11-13T05:20:00.000Z"
+          "date": "2026-11-25T05:20:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student6",
-          "date": "2026-11-13T05:20:00.000Z"
+          "date": "2026-11-25T05:20:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student6",
-          "date": "2026-11-14T05:13:00.000Z"
+          "date": "2026-11-26T05:13:00.000Z"
         }
       ]
     },
@@ -2495,22 +2898,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 120,
-      "date": "2026-11-22T09:07:00.000Z",
+      "date": "2026-12-04T09:07:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student1",
-          "date": "2026-11-22T09:07:00.000Z"
+          "date": "2026-12-04T09:07:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student6",
-          "date": "2026-11-22T09:07:00.000Z"
+          "date": "2026-12-04T09:07:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student6",
-          "date": "2026-11-23T09:00:00.000Z"
+          "date": "2026-12-05T09:00:00.000Z"
         }
       ]
     },
@@ -2537,22 +2940,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 105,
-      "date": "2026-11-10T09:41:00.000Z",
+      "date": "2026-11-22T09:41:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student11",
-          "date": "2026-11-10T09:41:00.000Z"
+          "date": "2026-11-22T09:41:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student6",
-          "date": "2026-11-10T09:41:00.000Z"
+          "date": "2026-11-22T09:41:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student6",
-          "date": "2026-11-11T09:34:00.000Z"
+          "date": "2026-11-23T09:34:00.000Z"
         }
       ]
     },
@@ -2579,22 +2982,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 35,
-      "date": "2026-11-19T03:28:00.000Z",
+      "date": "2026-12-01T03:28:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student3",
-          "date": "2026-11-19T03:28:00.000Z"
+          "date": "2026-12-01T03:28:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student6",
-          "date": "2026-11-19T03:28:00.000Z"
+          "date": "2026-12-01T03:28:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student6",
-          "date": "2026-11-20T03:21:00.000Z"
+          "date": "2026-12-02T03:21:00.000Z"
         }
       ]
     },
@@ -2621,22 +3024,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 178,
-      "date": "2026-11-14T03:13:00.000Z",
+      "date": "2026-11-26T03:13:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student5",
-          "date": "2026-11-14T03:13:00.000Z"
+          "date": "2026-11-26T03:13:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student11",
-          "date": "2026-11-14T03:13:00.000Z"
+          "date": "2026-11-26T03:13:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student11",
-          "date": "2026-11-15T03:06:00.000Z"
+          "date": "2026-11-27T03:06:00.000Z"
         }
       ]
     },
@@ -2663,22 +3066,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 267,
-      "date": "2026-11-09T05:48:00.000Z",
+      "date": "2026-11-21T05:48:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student11",
-          "date": "2026-11-09T05:48:00.000Z"
+          "date": "2026-11-21T05:48:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student11",
-          "date": "2026-11-09T05:48:00.000Z"
+          "date": "2026-11-21T05:48:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student11",
-          "date": "2026-11-10T05:41:00.000Z"
+          "date": "2026-11-22T05:41:00.000Z"
         }
       ]
     },
@@ -2705,22 +3108,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 87,
-      "date": "2026-11-11T05:34:00.000Z",
+      "date": "2026-11-23T05:34:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student9",
-          "date": "2026-11-11T05:34:00.000Z"
+          "date": "2026-11-23T05:34:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student11",
-          "date": "2026-11-11T05:34:00.000Z"
+          "date": "2026-11-23T05:34:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student11",
-          "date": "2026-11-12T05:27:00.000Z"
+          "date": "2026-11-24T05:27:00.000Z"
         }
       ]
     },
@@ -2747,22 +3150,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 29,
-      "date": "2026-11-20T09:21:00.000Z",
+      "date": "2026-12-02T09:21:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student2",
-          "date": "2026-11-20T09:21:00.000Z"
+          "date": "2026-12-02T09:21:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student11",
-          "date": "2026-11-20T09:21:00.000Z"
+          "date": "2026-12-02T09:21:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student11",
-          "date": "2026-11-21T09:14:00.000Z"
+          "date": "2026-12-03T09:14:00.000Z"
         }
       ]
     },
@@ -2789,22 +3192,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 120,
-      "date": "2026-11-22T09:07:00.000Z",
+      "date": "2026-12-04T09:07:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student1",
-          "date": "2026-11-22T09:07:00.000Z"
+          "date": "2026-12-04T09:07:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student11",
-          "date": "2026-11-22T09:07:00.000Z"
+          "date": "2026-12-04T09:07:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student11",
-          "date": "2026-11-23T09:00:00.000Z"
+          "date": "2026-12-05T09:00:00.000Z"
         }
       ]
     },
@@ -2831,22 +3234,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 240,
-      "date": "2026-11-17T03:42:00.000Z",
+      "date": "2026-11-29T03:42:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student4",
-          "date": "2026-11-17T03:42:00.000Z"
+          "date": "2026-11-29T03:42:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student11",
-          "date": "2026-11-17T03:42:00.000Z"
+          "date": "2026-11-29T03:42:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student11",
-          "date": "2026-11-18T03:35:00.000Z"
+          "date": "2026-11-30T03:35:00.000Z"
         }
       ]
     },
@@ -2873,22 +3276,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 207,
-      "date": "2026-11-12T03:27:00.000Z",
+      "date": "2026-11-24T03:27:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student7",
-          "date": "2026-11-12T03:27:00.000Z"
+          "date": "2026-11-24T03:27:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student9",
-          "date": "2026-11-12T03:27:00.000Z"
+          "date": "2026-11-24T03:27:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student9",
-          "date": "2026-11-13T03:20:00.000Z"
+          "date": "2026-11-25T03:20:00.000Z"
         }
       ]
     },
@@ -2915,22 +3318,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 69,
-      "date": "2026-11-21T05:14:00.000Z",
+      "date": "2026-12-03T05:14:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student1",
-          "date": "2026-11-21T05:14:00.000Z"
+          "date": "2026-12-03T05:14:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student9",
-          "date": "2026-11-21T05:14:00.000Z"
+          "date": "2026-12-03T05:14:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student9",
-          "date": "2026-11-22T05:07:00.000Z"
+          "date": "2026-12-04T05:07:00.000Z"
         }
       ]
     },
@@ -2957,22 +3360,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 35,
-      "date": "2026-11-09T05:48:00.000Z",
+      "date": "2026-11-21T05:48:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student11",
-          "date": "2026-11-09T05:48:00.000Z"
+          "date": "2026-11-21T05:48:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student9",
-          "date": "2026-11-09T05:48:00.000Z"
+          "date": "2026-11-21T05:48:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student9",
-          "date": "2026-11-10T05:41:00.000Z"
+          "date": "2026-11-22T05:41:00.000Z"
         }
       ]
     },
@@ -2999,22 +3402,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 70,
-      "date": "2026-11-18T09:35:00.000Z",
+      "date": "2026-11-30T09:35:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student3",
-          "date": "2026-11-18T09:35:00.000Z"
+          "date": "2026-11-30T09:35:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student9",
-          "date": "2026-11-18T09:35:00.000Z"
+          "date": "2026-11-30T09:35:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student9",
-          "date": "2026-11-19T09:28:00.000Z"
+          "date": "2026-12-01T09:28:00.000Z"
         }
       ]
     },
@@ -3041,22 +3444,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 158,
-      "date": "2026-11-20T09:21:00.000Z",
+      "date": "2026-12-02T09:21:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student2",
-          "date": "2026-11-20T09:21:00.000Z"
+          "date": "2026-12-02T09:21:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student9",
-          "date": "2026-11-20T09:21:00.000Z"
+          "date": "2026-12-02T09:21:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student9",
-          "date": "2026-11-21T09:14:00.000Z"
+          "date": "2026-12-03T09:14:00.000Z"
         }
       ]
     },
@@ -3083,22 +3486,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 237,
-      "date": "2026-11-15T03:06:00.000Z",
+      "date": "2026-11-27T03:06:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student5",
-          "date": "2026-11-15T03:06:00.000Z"
+          "date": "2026-11-27T03:06:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student9",
-          "date": "2026-11-15T03:06:00.000Z"
+          "date": "2026-11-27T03:06:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student9",
-          "date": "2026-11-16T03:49:00.000Z"
+          "date": "2026-11-28T03:49:00.000Z"
         }
       ]
     },
@@ -3125,22 +3528,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 15,
-      "date": "2026-11-10T03:41:00.000Z",
+      "date": "2026-11-22T03:41:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student9",
-          "date": "2026-11-10T03:41:00.000Z"
+          "date": "2026-11-22T03:41:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student10",
-          "date": "2026-11-10T03:41:00.000Z"
+          "date": "2026-11-22T03:41:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student10",
-          "date": "2026-11-11T03:34:00.000Z"
+          "date": "2026-11-23T03:34:00.000Z"
         }
       ]
     },
@@ -3167,22 +3570,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 30,
-      "date": "2026-11-19T05:28:00.000Z",
+      "date": "2026-12-01T05:28:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student2",
-          "date": "2026-11-19T05:28:00.000Z"
+          "date": "2026-12-01T05:28:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student10",
-          "date": "2026-11-19T05:28:00.000Z"
+          "date": "2026-12-01T05:28:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student10",
-          "date": "2026-11-20T05:21:00.000Z"
+          "date": "2026-12-02T05:21:00.000Z"
         }
       ]
     },
@@ -3209,22 +3612,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 90,
-      "date": "2026-11-21T05:14:00.000Z",
+      "date": "2026-12-03T05:14:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student1",
-          "date": "2026-11-21T05:14:00.000Z"
+          "date": "2026-12-03T05:14:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student10",
-          "date": "2026-11-21T05:14:00.000Z"
+          "date": "2026-12-03T05:14:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student10",
-          "date": "2026-11-22T05:07:00.000Z"
+          "date": "2026-12-04T05:07:00.000Z"
         }
       ]
     },
@@ -3251,22 +3654,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 135,
-      "date": "2026-11-16T09:49:00.000Z",
+      "date": "2026-11-28T09:49:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student4",
-          "date": "2026-11-16T09:49:00.000Z"
+          "date": "2026-11-28T09:49:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student10",
-          "date": "2026-11-16T09:49:00.000Z"
+          "date": "2026-11-28T09:49:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student10",
-          "date": "2026-11-17T09:42:00.000Z"
+          "date": "2026-11-29T09:42:00.000Z"
         }
       ]
     },
@@ -3293,22 +3696,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 57,
-      "date": "2026-11-18T09:35:00.000Z",
+      "date": "2026-11-30T09:35:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student3",
-          "date": "2026-11-18T09:35:00.000Z"
+          "date": "2026-11-30T09:35:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student10",
-          "date": "2026-11-18T09:35:00.000Z"
+          "date": "2026-11-30T09:35:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student10",
-          "date": "2026-11-19T09:28:00.000Z"
+          "date": "2026-12-01T09:28:00.000Z"
         }
       ]
     },
@@ -3335,22 +3738,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 19,
-      "date": "2026-11-13T03:20:00.000Z",
+      "date": "2026-11-25T03:20:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student7",
-          "date": "2026-11-13T03:20:00.000Z"
+          "date": "2026-11-25T03:20:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student10",
-          "date": "2026-11-13T03:20:00.000Z"
+          "date": "2026-11-25T03:20:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student10",
-          "date": "2026-11-14T03:13:00.000Z"
+          "date": "2026-11-26T03:13:00.000Z"
         }
       ]
     },
@@ -3377,22 +3780,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 118,
-      "date": "2026-11-22T03:07:00.000Z",
+      "date": "2026-12-04T03:07:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student11",
-          "date": "2026-11-22T03:07:00.000Z"
+          "date": "2026-12-04T03:07:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student12",
-          "date": "2026-11-22T03:07:00.000Z"
+          "date": "2026-12-04T03:07:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student12",
-          "date": "2026-11-23T03:00:00.000Z"
+          "date": "2026-12-05T03:00:00.000Z"
         }
       ]
     },
@@ -3419,22 +3822,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 177,
-      "date": "2026-11-17T05:42:00.000Z",
+      "date": "2026-11-29T05:42:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student3",
-          "date": "2026-11-17T05:42:00.000Z"
+          "date": "2026-11-29T05:42:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student12",
-          "date": "2026-11-17T05:42:00.000Z"
+          "date": "2026-11-29T05:42:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student12",
-          "date": "2026-11-18T05:35:00.000Z"
+          "date": "2026-11-30T05:35:00.000Z"
         }
       ]
     },
@@ -3461,22 +3864,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 195,
-      "date": "2026-11-19T05:28:00.000Z",
+      "date": "2026-12-01T05:28:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student2",
-          "date": "2026-11-19T05:28:00.000Z"
+          "date": "2026-12-01T05:28:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student12",
-          "date": "2026-11-19T05:28:00.000Z"
+          "date": "2026-12-01T05:28:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student12",
-          "date": "2026-11-20T05:21:00.000Z"
+          "date": "2026-12-02T05:21:00.000Z"
         }
       ]
     },
@@ -3503,22 +3906,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 65,
-      "date": "2026-11-14T09:13:00.000Z",
+      "date": "2026-11-26T09:13:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student5",
-          "date": "2026-11-14T09:13:00.000Z"
+          "date": "2026-11-26T09:13:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student12",
-          "date": "2026-11-14T09:13:00.000Z"
+          "date": "2026-11-26T09:13:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student12",
-          "date": "2026-11-15T09:06:00.000Z"
+          "date": "2026-11-27T09:06:00.000Z"
         }
       ]
     },
@@ -3545,22 +3948,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 49,
-      "date": "2026-11-16T09:49:00.000Z",
+      "date": "2026-11-28T09:49:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student4",
-          "date": "2026-11-16T09:49:00.000Z"
+          "date": "2026-11-28T09:49:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student12",
-          "date": "2026-11-16T09:49:00.000Z"
+          "date": "2026-11-28T09:49:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student12",
-          "date": "2026-11-17T09:42:00.000Z"
+          "date": "2026-11-29T09:42:00.000Z"
         }
       ]
     },
@@ -3587,22 +3990,22 @@
       "voucherId": null,
       "promoCode": null,
       "total": 98,
-      "date": "2026-11-11T03:34:00.000Z",
+      "date": "2026-11-23T03:34:00.000Z",
       "history": [
         {
           "status": "awaiting",
           "by": "student9",
-          "date": "2026-11-11T03:34:00.000Z"
+          "date": "2026-11-23T03:34:00.000Z"
         },
         {
           "status": "confirmed",
           "by": "student12",
-          "date": "2026-11-11T03:34:00.000Z"
+          "date": "2026-11-23T03:34:00.000Z"
         },
         {
           "status": "delivered",
           "by": "student12",
-          "date": "2026-11-12T03:27:00.000Z"
+          "date": "2026-11-24T03:27:00.000Z"
         }
       ]
     }
@@ -3614,7 +4017,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "น่ารักมาก รับของสะดวก ไว้มาอุดหนุนอีกนะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r0b",
@@ -3622,7 +4025,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ของตรงปก ร้านตอบเร็วค่ะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r1a",
@@ -3630,7 +4033,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "น่ารักมาก รับของสะดวก ไว้มาอุดหนุนอีกนะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r1b",
@@ -3638,7 +4041,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ของตรงปก ร้านตอบเร็วค่ะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r2a",
@@ -3646,7 +4049,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "น่ารักมาก รับของสะดวก ไว้มาอุดหนุนอีกนะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r2b",
@@ -3654,7 +4057,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ของตรงปก ร้านตอบเร็วค่ะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r3a",
@@ -3662,7 +4065,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "น่ารักมาก รับของสะดวก ไว้มาอุดหนุนอีกนะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r3b",
@@ -3670,7 +4073,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ของตรงปก ร้านตอบเร็วค่ะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r4a",
@@ -3678,7 +4081,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "น่ารักมาก รับของสะดวก ไว้มาอุดหนุนอีกนะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r4b",
@@ -3686,7 +4089,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ของตรงปก ร้านตอบเร็วค่ะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r5a",
@@ -3694,7 +4097,7 @@
       "userId": "student2",
       "rating": 3,
       "text": "รสชาติดี แต่อยากให้นัดรับตรงเวลาขึ้นค่ะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "r5b",
@@ -3702,7 +4105,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ของตรงปก ร้านตอบเร็วค่ะ",
-      "date": "2026-11-20T03:40:44.497Z"
+      "date": "2026-12-05T04:39:53.440Z"
     },
     {
       "id": "rp1010",
@@ -3710,7 +4113,7 @@
       "userId": "student1",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-22T06:07:00.000Z"
+      "date": "2026-12-04T06:07:00.000Z"
     },
     {
       "id": "rp1011",
@@ -3718,7 +4121,7 @@
       "userId": "student5",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-21T06:14:00.000Z"
+      "date": "2026-12-03T06:14:00.000Z"
     },
     {
       "id": "rp1020",
@@ -3726,7 +4129,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-21T06:14:00.000Z"
+      "date": "2026-12-03T06:14:00.000Z"
     },
     {
       "id": "rp1021",
@@ -3734,7 +4137,7 @@
       "userId": "student7",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-20T06:21:00.000Z"
+      "date": "2026-12-02T06:21:00.000Z"
     },
     {
       "id": "rp1030",
@@ -3742,7 +4145,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-20T06:21:00.000Z"
+      "date": "2026-12-02T06:21:00.000Z"
     },
     {
       "id": "rp1031",
@@ -3750,7 +4153,7 @@
       "userId": "student9",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-19T06:28:00.000Z"
+      "date": "2026-12-01T06:28:00.000Z"
     },
     {
       "id": "rp1040",
@@ -3758,7 +4161,7 @@
       "userId": "student4",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-21T06:14:00.000Z"
+      "date": "2026-12-03T06:14:00.000Z"
     },
     {
       "id": "rp1041",
@@ -3766,7 +4169,7 @@
       "userId": "student11",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-20T06:21:00.000Z"
+      "date": "2026-12-02T06:21:00.000Z"
     },
     {
       "id": "rp1050",
@@ -3774,7 +4177,7 @@
       "userId": "student5",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-20T06:21:00.000Z"
+      "date": "2026-12-02T06:21:00.000Z"
     },
     {
       "id": "rp1051",
@@ -3782,7 +4185,7 @@
       "userId": "student1",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-19T06:28:00.000Z"
+      "date": "2026-12-01T06:28:00.000Z"
     },
     {
       "id": "rp1060",
@@ -3790,7 +4193,7 @@
       "userId": "student7",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-19T06:28:00.000Z"
+      "date": "2026-12-01T06:28:00.000Z"
     },
     {
       "id": "rp1061",
@@ -3798,7 +4201,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-18T06:35:00.000Z"
+      "date": "2026-11-30T06:35:00.000Z"
     },
     {
       "id": "rp1070",
@@ -3806,7 +4209,7 @@
       "userId": "student9",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-20T06:21:00.000Z"
+      "date": "2026-12-02T06:21:00.000Z"
     },
     {
       "id": "rp1071",
@@ -3814,7 +4217,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-19T06:28:00.000Z"
+      "date": "2026-12-01T06:28:00.000Z"
     },
     {
       "id": "rp1080",
@@ -3822,7 +4225,7 @@
       "userId": "student11",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-19T06:28:00.000Z"
+      "date": "2026-12-01T06:28:00.000Z"
     },
     {
       "id": "rp1081",
@@ -3830,7 +4233,7 @@
       "userId": "student4",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-18T06:35:00.000Z"
+      "date": "2026-11-30T06:35:00.000Z"
     },
     {
       "id": "rp1090",
@@ -3838,7 +4241,7 @@
       "userId": "student1",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-18T06:35:00.000Z"
+      "date": "2026-11-30T06:35:00.000Z"
     },
     {
       "id": "rp1091",
@@ -3846,7 +4249,7 @@
       "userId": "student5",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-17T06:42:00.000Z"
+      "date": "2026-11-29T06:42:00.000Z"
     },
     {
       "id": "rp1100",
@@ -3854,7 +4257,7 @@
       "userId": "student2",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-19T06:28:00.000Z"
+      "date": "2026-12-01T06:28:00.000Z"
     },
     {
       "id": "rp1101",
@@ -3862,7 +4265,7 @@
       "userId": "student7",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-18T06:35:00.000Z"
+      "date": "2026-11-30T06:35:00.000Z"
     },
     {
       "id": "rp1110",
@@ -3870,7 +4273,7 @@
       "userId": "student3",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-18T06:35:00.000Z"
+      "date": "2026-11-30T06:35:00.000Z"
     },
     {
       "id": "rp1111",
@@ -3878,7 +4281,7 @@
       "userId": "student9",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-17T06:42:00.000Z"
+      "date": "2026-11-29T06:42:00.000Z"
     },
     {
       "id": "rp1120",
@@ -3886,7 +4289,7 @@
       "userId": "student4",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-17T06:42:00.000Z"
+      "date": "2026-11-29T06:42:00.000Z"
     },
     {
       "id": "rp1121",
@@ -3894,7 +4297,7 @@
       "userId": "student11",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-16T06:49:00.000Z"
+      "date": "2026-11-28T06:49:00.000Z"
     },
     {
       "id": "rp1130",
@@ -3902,7 +4305,7 @@
       "userId": "student5",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-18T06:35:00.000Z"
+      "date": "2026-11-30T06:35:00.000Z"
     },
     {
       "id": "rp1131",
@@ -3910,7 +4313,7 @@
       "userId": "student1",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-17T06:42:00.000Z"
+      "date": "2026-11-29T06:42:00.000Z"
     },
     {
       "id": "rp1140",
@@ -3918,7 +4321,7 @@
       "userId": "student7",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-17T06:42:00.000Z"
+      "date": "2026-11-29T06:42:00.000Z"
     },
     {
       "id": "rp1141",
@@ -3926,7 +4329,7 @@
       "userId": "student2",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-16T06:49:00.000Z"
+      "date": "2026-11-28T06:49:00.000Z"
     },
     {
       "id": "rp1150",
@@ -3934,7 +4337,7 @@
       "userId": "student9",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-16T06:49:00.000Z"
+      "date": "2026-11-28T06:49:00.000Z"
     },
     {
       "id": "rp1151",
@@ -3942,7 +4345,7 @@
       "userId": "student3",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-15T06:06:00.000Z"
+      "date": "2026-11-27T06:06:00.000Z"
     },
     {
       "id": "rp1160",
@@ -3950,7 +4353,7 @@
       "userId": "student11",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-17T06:42:00.000Z"
+      "date": "2026-11-29T06:42:00.000Z"
     },
     {
       "id": "rp1161",
@@ -3958,7 +4361,7 @@
       "userId": "student4",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-16T06:49:00.000Z"
+      "date": "2026-11-28T06:49:00.000Z"
     },
     {
       "id": "rp1170",
@@ -3966,7 +4369,7 @@
       "userId": "student1",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-16T06:49:00.000Z"
+      "date": "2026-11-28T06:49:00.000Z"
     },
     {
       "id": "rp1171",
@@ -3974,7 +4377,7 @@
       "userId": "student5",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-15T06:06:00.000Z"
+      "date": "2026-11-27T06:06:00.000Z"
     },
     {
       "id": "rp1180",
@@ -3982,7 +4385,7 @@
       "userId": "student2",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-15T06:06:00.000Z"
+      "date": "2026-11-27T06:06:00.000Z"
     },
     {
       "id": "rp1181",
@@ -3990,7 +4393,7 @@
       "userId": "student7",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-14T06:13:00.000Z"
+      "date": "2026-11-26T06:13:00.000Z"
     },
     {
       "id": "rp1190",
@@ -3998,7 +4401,7 @@
       "userId": "student3",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-16T06:49:00.000Z"
+      "date": "2026-11-28T06:49:00.000Z"
     },
     {
       "id": "rp1191",
@@ -4006,7 +4409,7 @@
       "userId": "student9",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-15T06:06:00.000Z"
+      "date": "2026-11-27T06:06:00.000Z"
     },
     {
       "id": "rp1200",
@@ -4014,7 +4417,7 @@
       "userId": "student4",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-15T06:06:00.000Z"
+      "date": "2026-11-27T06:06:00.000Z"
     },
     {
       "id": "rp1201",
@@ -4022,7 +4425,7 @@
       "userId": "student11",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-14T06:13:00.000Z"
+      "date": "2026-11-26T06:13:00.000Z"
     },
     {
       "id": "rp1210",
@@ -4030,7 +4433,7 @@
       "userId": "student5",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-14T06:13:00.000Z"
+      "date": "2026-11-26T06:13:00.000Z"
     },
     {
       "id": "rp1211",
@@ -4038,7 +4441,7 @@
       "userId": "student1",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-22T06:07:00.000Z"
+      "date": "2026-12-04T06:07:00.000Z"
     },
     {
       "id": "rp1220",
@@ -4046,7 +4449,7 @@
       "userId": "student7",
       "rating": 4,
       "text": "คุ้มราคา ของตรงรูป",
-      "date": "2026-11-15T06:06:00.000Z"
+      "date": "2026-11-27T06:06:00.000Z"
     },
     {
       "id": "rp1221",
@@ -4054,7 +4457,7 @@
       "userId": "student2",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-14T06:13:00.000Z"
+      "date": "2026-11-26T06:13:00.000Z"
     },
     {
       "id": "rp1230",
@@ -4062,7 +4465,7 @@
       "userId": "student9",
       "rating": 5,
       "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
-      "date": "2026-11-14T06:13:00.000Z"
+      "date": "2026-11-26T06:13:00.000Z"
     },
     {
       "id": "rp1231",
@@ -4070,7 +4473,7 @@
       "userId": "student3",
       "rating": 5,
       "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
-      "date": "2026-11-22T06:07:00.000Z"
+      "date": "2026-12-04T06:07:00.000Z"
     },
     {
       "id": "rp1240",
@@ -4078,7 +4481,7 @@
       "userId": "student11",
       "rating": 4,
       "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
-      "date": "2026-11-22T06:07:00.000Z"
+      "date": "2026-12-04T06:07:00.000Z"
     },
     {
       "id": "rp1241",
@@ -4086,19 +4489,171 @@
       "userId": "student4",
       "rating": 5,
       "text": "รับของตรงเวลา ร้านน่ารัก",
-      "date": "2026-11-21T06:14:00.000Z"
+      "date": "2026-12-03T06:14:00.000Z"
+    },
+    {
+      "id": "rx_p24",
+      "productId": "p24",
+      "userId": "student1",
+      "rating": 5,
+      "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
+      "date": "2026-12-04T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p19",
+      "productId": "p19",
+      "userId": "student2",
+      "rating": 4,
+      "text": "รับของตรงเวลา ร้านน่ารัก",
+      "date": "2026-12-03T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p21",
+      "productId": "p21",
+      "userId": "student3",
+      "rating": 4,
+      "text": "คุ้มราคา ของตรงรูป",
+      "date": "2026-12-02T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p23",
+      "productId": "p23",
+      "userId": "student4",
+      "rating": 5,
+      "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
+      "date": "2026-12-01T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p17",
+      "productId": "p17",
+      "userId": "student5",
+      "rating": 4,
+      "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
+      "date": "2026-11-30T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p18",
+      "productId": "p18",
+      "userId": "student7",
+      "rating": 4,
+      "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
+      "date": "2026-11-29T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p7",
+      "productId": "p7",
+      "userId": "student9",
+      "rating": 5,
+      "text": "รับของตรงเวลา ร้านน่ารัก",
+      "date": "2026-12-04T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p8",
+      "productId": "p8",
+      "userId": "student11",
+      "rating": 4,
+      "text": "คุ้มราคา ของตรงรูป",
+      "date": "2026-12-03T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p9",
+      "productId": "p9",
+      "userId": "student1",
+      "rating": 4,
+      "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
+      "date": "2026-12-02T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p25",
+      "productId": "p25",
+      "userId": "student2",
+      "rating": 5,
+      "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
+      "date": "2026-12-01T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p20",
+      "productId": "p20",
+      "userId": "student3",
+      "rating": 4,
+      "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
+      "date": "2026-11-30T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p10",
+      "productId": "p10",
+      "userId": "student4",
+      "rating": 4,
+      "text": "รับของตรงเวลา ร้านน่ารัก",
+      "date": "2026-11-29T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p11",
+      "productId": "p11",
+      "userId": "student5",
+      "rating": 5,
+      "text": "คุ้มราคา ของตรงรูป",
+      "date": "2026-12-04T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p12",
+      "productId": "p12",
+      "userId": "student7",
+      "rating": 4,
+      "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
+      "date": "2026-12-03T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p22",
+      "productId": "p22",
+      "userId": "student9",
+      "rating": 4,
+      "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
+      "date": "2026-12-02T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p26",
+      "productId": "p26",
+      "userId": "student11",
+      "rating": 5,
+      "text": "อร่อยมาก ไว้มาซื้ออีกนะ",
+      "date": "2026-12-01T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p13",
+      "productId": "p13",
+      "userId": "student1",
+      "rating": 4,
+      "text": "รับของตรงเวลา ร้านน่ารัก",
+      "date": "2026-11-30T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p14",
+      "productId": "p14",
+      "userId": "student2",
+      "rating": 4,
+      "text": "คุ้มราคา ของตรงรูป",
+      "date": "2026-11-29T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p15",
+      "productId": "p15",
+      "userId": "student3",
+      "rating": 5,
+      "text": "ชอบมาก บอกเพื่อนต่อแล้ว",
+      "date": "2026-12-04T04:39:53.440Z"
+    },
+    {
+      "id": "rx_p16",
+      "productId": "p16",
+      "userId": "student4",
+      "rating": 4,
+      "text": "ดีค่ะ อยากให้มีหลายแบบกว่านี้",
+      "date": "2026-12-03T04:39:53.440Z"
     }
   ],
   "progress": {
-    "student1": [
-      "cost",
-      "demand",
-      "stock",
-      "cost-calc",
-      "breakeven",
-      "profit-cost",
-      "stock-plan"
-    ],
+    "student1": [],
     "student2": [
       "cost"
     ],
@@ -4158,54 +4713,87 @@
   ],
   "logs": [
     {
-      "id": "log_mwoih8rz_o12cr",
-      "date": "2026-11-20T05:01:10.703Z",
-      "shopId": "s1",
-      "productId": "p3",
-      "type": "สถานะการขาย",
-      "before": 0,
-      "after": 1,
-      "reason": "เปิดขายจากหน้าร้าน",
-      "actor": "student1"
-    },
-    {
-      "id": "log_mwoih72d_9klq1",
-      "date": "2026-11-20T05:01:08.485Z",
-      "shopId": "s1",
-      "productId": "p3",
-      "type": "สถานะการขาย",
-      "before": 1,
-      "after": 0,
-      "reason": "ปิดการขายชั่วคราวจากหน้าร้าน",
-      "actor": "student1"
-    },
-    {
-      "id": "log_mwoih6cg_97arm",
-      "date": "2026-11-20T05:01:07.552Z",
+      "id": "log_mxbcn8ki_k8k1o",
+      "date": "2026-12-06T04:36:34.722Z",
       "shopId": "s1",
       "productId": "p1",
-      "type": "สถานะการขาย",
-      "before": 0,
-      "after": 1,
-      "reason": "เปิดขายจากหน้าร้าน",
+      "type": "เปิดรอบขายที่ 4",
+      "before": "รอบ 3",
+      "after": "รอบ 4 (฿35)",
+      "reason": "ต่อยอดแผนจาก Learning Loop",
       "actor": "student1"
     },
     {
-      "id": "log_mwoih5uy_sfic8",
-      "date": "2026-11-20T05:01:06.922Z",
+      "id": "log_mxbc99xn_n6lbx",
+      "date": "2026-12-06T04:25:43.307Z",
       "shopId": "s1",
       "productId": "p1",
-      "type": "สถานะการขาย",
-      "before": 1,
-      "after": 0,
-      "reason": "ปิดการขายชั่วคราวจากหน้าร้าน",
+      "type": "เปิดรอบขายที่ 3",
+      "before": "รอบ 1",
+      "after": "รอบ 3 (฿35)",
+      "reason": "รอบ 1 ขายได้ 16 แพ็ก รอบ 2 จะตั้งบูธหน้าโรงอาหารช่วงพักเช้าเพิ่ม ลองเตรียม 24 แพ็ก",
+      "actor": "student1"
+    },
+    {
+      "id": "log_mxbc8se4_0my11",
+      "date": "2026-12-06T04:25:20.572Z",
+      "shopId": "s1",
+      "productId": "p1",
+      "type": "สต็อก",
+      "before": 11,
+      "after": 10,
+      "reason": "ปรับสต็อก/ราคาจากหน้าร้าน",
+      "actor": "student1"
+    },
+    {
+      "id": "log_mxbc8s7q_1xj2w",
+      "date": "2026-12-06T04:25:20.342Z",
+      "shopId": "s1",
+      "productId": "p1",
+      "type": "สต็อก",
+      "before": 12,
+      "after": 11,
+      "reason": "ปรับสต็อก/ราคาจากหน้าร้าน",
+      "actor": "student1"
+    },
+    {
+      "id": "log_mxbc8s44_nwgya",
+      "date": "2026-12-06T04:25:20.212Z",
+      "shopId": "s1",
+      "productId": "p1",
+      "type": "สต็อก",
+      "before": 13,
+      "after": 12,
+      "reason": "ปรับสต็อก/ราคาจากหน้าร้าน",
+      "actor": "student1"
+    },
+    {
+      "id": "log_mxbc8rgj_80i62",
+      "date": "2026-12-06T04:25:19.363Z",
+      "shopId": "s1",
+      "productId": "p1",
+      "type": "สต็อก",
+      "before": 12,
+      "after": 13,
+      "reason": "ปรับสต็อก/ราคาจากหน้าร้าน",
+      "actor": "student1"
+    },
+    {
+      "id": "log_mxb8wpzj_vjory",
+      "date": "2026-12-06T02:51:58.735Z",
+      "shopId": "s1",
+      "productId": "p_mxb8wpzh_5aeq5",
+      "type": "เปิดขาย",
+      "before": 0,
+      "after": 10,
+      "reason": "เริ่มขายสินค้าใหม่",
       "actor": "student1"
     },
     {
       "id": "l1",
       "shopId": "s1",
       "productId": "p1",
-      "date": "2026-11-19T03:40:44.497Z",
+      "date": "2026-12-04T04:39:53.440Z",
       "type": "ราคา",
       "before": 30,
       "after": 35,
@@ -4216,7 +4804,7 @@
       "id": "l2",
       "shopId": "s1",
       "productId": "p3",
-      "date": "2026-11-20T03:40:44.497Z",
+      "date": "2026-12-05T04:39:53.440Z",
       "type": "สต็อก",
       "before": 10,
       "after": 3,
@@ -4226,38 +4814,25 @@
   ],
   "notifications": [
     {
-      "id": "n_mwoj5uuv_rrq7e",
-      "to": "student1",
-      "title": "ส่งคำสั่งซื้อแล้ว",
-      "text": "ฟ้าทำเอง · รอร้านค้ายืนยัน",
-      "type": "order",
-      "date": "2026-11-20T05:20:19.063Z",
-      "read": true,
-      "targetType": "order",
-      "targetId": "order_mwoj5uuv_th9mf",
-      "shopId": "s2",
-      "buyerId": "student1"
-    },
-    {
-      "id": "n_mwoj5uuv_ckgpr",
+      "id": "n_mxbb42rl_1h2pd",
       "to": "student3",
-      "title": "มีคำสั่งซื้อใหม่",
-      "text": "มินต์ · รับที่บูธ บูธ B2 หน้าโรงอาหาร (พักเช้า 10:30 น.)",
-      "type": "order",
-      "date": "2026-11-20T05:20:19.063Z",
+      "title": "ข้อความจาก มินต์กับเพื่อน",
+      "text": "ไม่",
+      "type": "message",
+      "date": "2026-12-06T03:53:41.121Z",
       "read": false,
-      "targetType": "order",
-      "targetId": "order_mwoj5uuv_th9mf",
-      "shopId": "s2",
-      "buyerId": "student1"
+      "targetType": "chat",
+      "shopId": "s1",
+      "buyerId": "student3",
+      "threadKey": "shop:s1:student3"
     },
     {
-      "id": "n_mwoj3yem_r9yf3",
+      "id": "n_mxb7yqz2_xaoyw",
       "to": "student2",
-      "title": "ร้านรับออเดอร์แล้ว",
-      "text": "ตินกับกอหญ้า · หน้าห้องพักครู (พักเที่ยง 12:00 น.)",
+      "title": "ส่งมอบสำเร็จ",
+      "text": "มินต์กับเพื่อน · แวะเขียนรีวิวให้ร้านได้เลย",
       "type": "order",
-      "date": "2026-11-20T05:18:50.350Z",
+      "date": "2026-12-06T02:25:33.710Z",
       "read": false,
       "targetType": "order",
       "targetId": "seed-o-2-4",
@@ -4265,40 +4840,95 @@
       "buyerId": "student2"
     },
     {
-      "id": "n_mwohbdyf_6u55f",
-      "to": "student3",
-      "title": "คุณถูกนำออกจากทีมร้าน",
-      "text": "ตินกับกอหญ้า",
-      "type": "system",
-      "date": "2026-11-20T04:28:37.863Z",
-      "read": false,
-      "targetType": "shop",
-      "shopId": "s1"
-    },
-    {
-      "id": "n_mwogmfny_fdzgc",
+      "id": "n_mxb7yqvb_z0j1b",
       "to": "student2",
-      "title": "ข้อความจาก ตินกับกอหญ้า",
-      "text": "กดกด",
-      "type": "message",
-      "date": "2026-11-20T04:09:13.678Z",
+      "title": "สินค้าพร้อมรับที่ หน้าห้องพักครู (พักเที่ยง 12:00 น.)",
+      "text": "มินต์กับเพื่อน",
+      "type": "order",
+      "date": "2026-12-06T02:25:33.575Z",
       "read": false,
-      "targetType": "chat",
+      "targetType": "order",
+      "targetId": "seed-o-2-4",
       "shopId": "s1",
-      "buyerId": "student2",
-      "threadKey": "shop:s1:student2"
+      "buyerId": "student2"
     },
     {
-      "id": "n_mwoglwcs_uhbo9",
-      "to": "student3",
-      "title": "คุณได้รับเชิญเข้าร่วมทีมร้าน ตินกับกอ",
-      "text": "มินต์ ชวนคุณมาช่วยขาย",
-      "type": "invite",
-      "date": "2026-11-20T04:08:48.653Z",
+      "id": "n_mxb7yqo6_jltp0",
+      "to": "student2",
+      "title": "ร้านกำลังเตรียมสินค้าให้คุณ",
+      "text": "มินต์กับเพื่อน",
+      "type": "order",
+      "date": "2026-12-06T02:25:33.318Z",
       "read": false,
-      "targetType": "shop",
+      "targetType": "order",
+      "targetId": "seed-o-2-4",
       "shopId": "s1",
-      "targetId": "team"
+      "buyerId": "student2"
+    },
+    {
+      "id": "n_mxb7yq66_r5fls",
+      "to": "student2",
+      "title": "ร้านรับออเดอร์แล้ว",
+      "text": "มินต์กับเพื่อน · หน้าห้องพักครู (พักเที่ยง 12:00 น.)",
+      "type": "order",
+      "date": "2026-12-06T02:25:32.670Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "seed-o-2-4",
+      "shopId": "s1",
+      "buyerId": "student2"
+    },
+    {
+      "id": "n_mxb7yp6v_33oio",
+      "to": "student2",
+      "title": "ส่งมอบสำเร็จ",
+      "text": "มินต์กับเพื่อน · แวะเขียนรีวิวให้ร้านได้เลย",
+      "type": "order",
+      "date": "2026-12-06T02:25:31.399Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "seed-o-0-4",
+      "shopId": "s1",
+      "buyerId": "student2"
+    },
+    {
+      "id": "n_mxb7ymf2_v7uw1",
+      "to": "student2",
+      "title": "สินค้าพร้อมรับที่ โรงอาหารกลาง (พักเที่ยง 12:00 น.)",
+      "text": "มินต์กับเพื่อน",
+      "type": "order",
+      "date": "2026-12-06T02:25:27.806Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "seed-o-0-4",
+      "shopId": "s1",
+      "buyerId": "student2"
+    },
+    {
+      "id": "n_mxb7ylin_9sx8n",
+      "to": "student2",
+      "title": "ร้านกำลังเตรียมสินค้าให้คุณ",
+      "text": "มินต์กับเพื่อน",
+      "type": "order",
+      "date": "2026-12-06T02:25:26.639Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "seed-o-0-4",
+      "shopId": "s1",
+      "buyerId": "student2"
+    },
+    {
+      "id": "n_mxb7ykly_hf7tm",
+      "to": "student2",
+      "title": "ร้านรับออเดอร์แล้ว",
+      "text": "มินต์กับเพื่อน · โรงอาหารกลาง (พักเที่ยง 12:00 น.)",
+      "type": "order",
+      "date": "2026-12-06T02:25:25.462Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "seed-o-0-4",
+      "shopId": "s1",
+      "buyerId": "student2"
     },
     {
       "id": "n1",
@@ -4306,7 +4936,7 @@
       "title": "ครูพลอยมอบหมายงานใหม่",
       "text": "ตั้งราคาสินค้าชิ้นแรกของเรา · ส่งภายใน 12 ต.ค.",
       "type": "teacher",
-      "date": "2026-11-20T03:40:44.497Z",
+      "date": "2026-12-05T04:39:53.440Z",
       "read": true
     },
     {
@@ -4315,7 +4945,7 @@
       "title": "เริ่มต้นเล็ก ๆ เรียนรู้ได้ทุกวัน",
       "text": "เลือกเรียนบทไหนก็ได้ แล้วนำไปลองใช้กับร้านของเรา",
       "type": "lesson",
-      "date": "2026-11-20T03:40:44.497Z",
+      "date": "2026-12-05T04:39:53.440Z",
       "read": true
     }
   ],
@@ -4325,28 +4955,606 @@
       "from": "student3",
       "to": "student1",
       "text": "รับแซนด์วิชที่โรงอาหารช่วง 12:00 ได้ไหมคะ?",
-      "date": "2026-11-20T03:40:44.497Z",
+      "date": "2026-12-05T04:39:53.440Z",
       "shopId": "s1",
       "buyerId": "student3",
       "threadKey": "shop:s1:student3"
     },
     {
       "kind": "text",
-      "id": "msg_mwogmfny_ux4e0",
-      "threadKey": "shop:s1:student2",
+      "id": "msg_mxbb42rk_8n0ta",
+      "threadKey": "shop:s1:student3",
       "shopId": "s1",
-      "buyerId": "student2",
+      "buyerId": "student3",
       "from": "student1",
-      "to": "student2",
+      "to": "student3",
       "senderName": "มินต์",
-      "date": "2026-11-20T04:09:13.678Z",
-      "contextOrderId": "seed-o-0-4",
-      "text": "กดกด"
+      "date": "2026-12-06T03:53:41.120Z",
+      "text": "ไม่"
     }
   ],
   "feedback": [],
-  "promotions": [],
+  "promotions": [
+    {
+      "id": "promo-d1",
+      "shopId": "s1",
+      "type": "discount",
+      "title": "ลด ฿5 แซนด์วิชไข่ตอนเช้า",
+      "productIds": [
+        "p1"
+      ],
+      "discountType": "amount",
+      "value": 5,
+      "minSpend": 0,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 3,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student1"
+    },
+    {
+      "id": "promo-d2",
+      "shopId": "s4",
+      "type": "discount",
+      "title": "ลด 15% ชานมไข่มุก",
+      "productIds": [
+        "p101"
+      ],
+      "discountType": "percent",
+      "value": 15,
+      "minSpend": 0,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 5,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student5"
+    },
+    {
+      "id": "promo-d3",
+      "shopId": "s8",
+      "type": "discount",
+      "title": "ลด ฿10 กระเป๋าผ้าลายหัวใจ",
+      "productIds": [
+        "p115"
+      ],
+      "discountType": "amount",
+      "value": 10,
+      "minSpend": 0,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 2,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student11"
+    },
+    {
+      "id": "promo-v1",
+      "shopId": "s2",
+      "type": "voucher",
+      "title": "ซื้อครบ ฿80 ลด ฿10",
+      "productIds": [],
+      "discountType": "amount",
+      "value": 10,
+      "minSpend": 80,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 2,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student3"
+    },
+    {
+      "id": "promo-v2",
+      "shopId": "s5",
+      "type": "voucher",
+      "title": "ซื้อครบ ฿60 ลด 10%",
+      "productIds": [],
+      "discountType": "percent",
+      "value": 10,
+      "minSpend": 60,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 4,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student7"
+    },
+    {
+      "id": "promo-c1",
+      "shopId": "s2",
+      "type": "code",
+      "title": "โค้ด FAH5 ลด ฿5",
+      "productIds": [],
+      "discountType": "amount",
+      "value": 5,
+      "minSpend": 40,
+      "code": "FAH5",
+      "maxUses": 30,
+      "usedCount": 4,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student3"
+    }
+  ],
+  "marketPromosV1": true,
   "chatAppointments": [],
   "announcements": [],
-  "marketShopsV1": true
+  "marketShopsV1": true,
+  "extraCatalogV1": true,
+  "sellingRounds": [
+    {
+      "id": "r-p1-1",
+      "productId": "p1",
+      "shopId": "s1",
+      "roundNo": 1,
+      "status": "closed",
+      "startedAt": "2026-11-18T01:00:00Z",
+      "closedAt": "2026-11-24T10:00:00Z",
+      "pickupDate": "2026-11-24",
+      "targetAudience": "เพื่อน ม.4 ที่เรียนคาบเช้าแล้วหิวก่อนพักเที่ยง ซื้อแบ่งกันกินกับเพื่อน 2 คน",
+      "saleMode": "ready",
+      "unitType": "pack",
+      "piecesPerPack": 2,
+      "unitLabel": "แพ็ก",
+      "costsChecked": true,
+      "costItems": [
+        {
+          "id": "c-p1-1a",
+          "name": "ขนมปัง + ไข่ต้ม + มายองเนส",
+          "type": "variable",
+          "amount": 300,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-1b",
+          "name": "กล่องกระดาษ + สติกเกอร์ร้าน",
+          "type": "variable",
+          "amount": 80,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-1c",
+          "name": "ค่าป้ายตั้งโต๊ะและถุงหิ้วรวม",
+          "type": "fixed",
+          "amount": 100,
+          "coversUnits": null
+        }
+      ],
+      "price": 35,
+      "readyPlan": {
+        "expectedDemand": 15,
+        "demandReason": "ลองสำรวจเพื่อนในห้อง ม.4/1 มีคนสนใจประมาณ 15 คน",
+        "uncertaintyPct": 20,
+        "preparedQty": 18
+      },
+      "preorderPlan": null,
+      "initialSnapshot": {
+        "capturedAt": "2026-11-18T01:00:00Z",
+        "price": 35,
+        "preparedQty": 18,
+        "bookingCap": null
+      },
+      "archivedOrders": {
+        "orderedUnits": 16,
+        "deliveredUnits": 16,
+        "cancelledUnits": 0,
+        "orderCount": 11,
+        "deliveredRevenue": 560
+      },
+      "actuals": {
+        "producedQty": 18,
+        "leftoverQty": 2,
+        "actualTotalCost": 442,
+        "missedDemandCount": 0,
+        "note": "เหลือ 2 แพ็กช่วงบ่ายเพราะขนมปังเริ่มนิ่ม",
+        "updatedAt": "2026-11-24T10:30:00Z"
+      },
+      "nextExperiment": {
+        "focus": "quantity",
+        "plannedPrice": 35,
+        "plannedQty": 24,
+        "plannedBottleneckFix": "",
+        "reason": "รอบ 1 ขายได้ 16 แพ็ก รอบ 2 จะตั้งบูธหน้าโรงอาหารช่วงพักเช้าเพิ่ม ลองเตรียม 24 แพ็ก",
+        "savedAt": "2026-12-06T04:25:43.307Z"
+      }
+    },
+    {
+      "id": "r-p1-2",
+      "productId": "p1",
+      "shopId": "s1",
+      "roundNo": 2,
+      "status": "active",
+      "startedAt": "2026-11-26T01:00:00Z",
+      "closedAt": null,
+      "pickupDate": "2026-12-06",
+      "targetAudience": "เพื่อน ม.4–ม.5 ช่วงพัก 10 โมงที่อยากได้ของรองท้องแบบแบ่งกันกินเป็นแพ็ก",
+      "saleMode": "ready",
+      "unitType": "pack",
+      "piecesPerPack": 2,
+      "unitLabel": "แพ็ก",
+      "costsChecked": true,
+      "costItems": [
+        {
+          "id": "c-p1-2a",
+          "name": "ขนมปัง + ไข่ต้ม + มายองเนส",
+          "type": "variable",
+          "amount": 300,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-2b",
+          "name": "กล่องกระดาษ + สติกเกอร์ร้าน",
+          "type": "variable",
+          "amount": 80,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-2c",
+          "name": "ค่าป้ายโปรโมชัน + น้ำแข็งแช่เย็น",
+          "type": "fixed",
+          "amount": 120,
+          "coversUnits": null
+        }
+      ],
+      "price": 30,
+      "readyPlan": {
+        "expectedDemand": 20,
+        "demandReason": "อ้างอิงจากรอบ 1 ที่ขายได้ 16 แพ็ก และรอบนี้ย้ายมาหน้าโรงอาหาร + ทำโปรลด ฿5",
+        "uncertaintyPct": 20,
+        "preparedQty": 24
+      },
+      "preorderPlan": null,
+      "initialSnapshot": {
+        "capturedAt": "2026-11-26T01:00:00Z",
+        "price": 35,
+        "preparedQty": 24,
+        "bookingCap": null
+      },
+      "archivedOrders": {
+        "orderedUnits": 11,
+        "deliveredUnits": 9,
+        "cancelledUnits": 1,
+        "orderCount": 8,
+        "deliveredRevenue": 270
+      },
+      "actuals": {
+        "producedQty": 24,
+        "leftoverQty": 0,
+        "actualTotalCost": null,
+        "missedDemandCount": null,
+        "note": "",
+        "updatedAt": "2026-12-06T03:08:26.797Z"
+      },
+      "nextExperiment": {
+        "focus": null,
+        "plannedPrice": null,
+        "plannedQty": null,
+        "plannedBottleneckFix": "",
+        "reason": "",
+        "savedAt": null
+      }
+    },
+    {
+      "id": "r-p3-1",
+      "productId": "p3",
+      "shopId": "s1",
+      "roundNo": 1,
+      "status": "active",
+      "startedAt": "2026-11-25T01:00:00Z",
+      "closedAt": null,
+      "pickupDate": "2026-12-08",
+      "targetAudience": "เพื่อนที่ชอบจดสรุปสั้นๆ พกใส่กระเป๋ากระโปรง/กางเกงได้ เลือกลายปกได้",
+      "saleMode": "preorder",
+      "unitType": "piece",
+      "piecesPerPack": null,
+      "unitLabel": "ชิ้น",
+      "costsChecked": true,
+      "costItems": [
+        {
+          "id": "c-p3-1a",
+          "name": "กระดาษถนอมสายตา + ปกคราฟต์",
+          "type": "variable",
+          "amount": 150,
+          "coversUnits": 10
+        },
+        {
+          "id": "c-p3-1b",
+          "name": "ด้ายเย็บสัน + ซองใส",
+          "type": "variable",
+          "amount": 30,
+          "coversUnits": 10
+        },
+        {
+          "id": "c-p3-1c",
+          "name": "ตรายางลายร้าน (ใช้ซ้ำได้ทั้งรอบ)",
+          "type": "fixed",
+          "amount": 90,
+          "coversUnits": null
+        }
+      ],
+      "price": 29,
+      "readyPlan": null,
+      "preorderPlan": {
+        "capacityQty": 15,
+        "bottleneck": "ขั้นตอนเย็บสันสมุดและปั๊มลายปกด้วยมือ (ทำได้ 3 เล่ม/วัน)",
+        "bookingCap": 12,
+        "closeDate": "2026-12-06",
+        "prepDays": 4
+      },
+      "initialSnapshot": {
+        "capturedAt": "2026-11-25T01:00:00Z",
+        "price": 29,
+        "preparedQty": null,
+        "bookingCap": 12
+      },
+      "archivedOrders": {
+        "orderedUnits": 11,
+        "deliveredUnits": 9,
+        "cancelledUnits": 0,
+        "orderCount": 9,
+        "deliveredRevenue": 261
+      },
+      "actuals": {
+        "producedQty": null,
+        "leftoverQty": 0,
+        "actualTotalCost": null,
+        "missedDemandCount": 3,
+        "note": "เพื่อนขอสั่งเพิ่มหลังใกล้เต็มโควตา 3 เล่ม",
+        "updatedAt": "2026-12-04T09:00:00Z"
+      },
+      "nextExperiment": {
+        "focus": null,
+        "plannedPrice": null,
+        "plannedQty": null,
+        "plannedBottleneckFix": "",
+        "reason": "",
+        "savedAt": null
+      }
+    },
+    {
+      "id": "r-p2-1",
+      "productId": "p2",
+      "shopId": "s2",
+      "roundNo": 1,
+      "status": "active",
+      "startedAt": "2026-11-25T01:00:00Z",
+      "closedAt": null,
+      "pickupDate": "2026-12-07",
+      "targetAudience": "เพื่อนที่อยากได้กำไลโทนสีเข้ากับชุดกีฬาสีหรือของขวัญวันเกิดเพื่อน",
+      "saleMode": "preorder",
+      "unitType": "piece",
+      "piecesPerPack": null,
+      "unitLabel": "ชิ้น",
+      "costsChecked": true,
+      "costItems": [
+        {
+          "id": "c-p2-1a",
+          "name": "ลูกปัด + เอ็นยืด + ตะขอ",
+          "type": "variable",
+          "amount": 220,
+          "coversUnits": 10
+        },
+        {
+          "id": "c-p2-1b",
+          "name": "การ์ดรองกำไล + ซองซิป",
+          "type": "variable",
+          "amount": 40,
+          "coversUnits": 10
+        },
+        {
+          "id": "c-p2-1c",
+          "name": "คีมและถาดจัดลูกปัด",
+          "type": "fixed",
+          "amount": 85,
+          "coversUnits": null
+        }
+      ],
+      "price": 49,
+      "readyPlan": null,
+      "preorderPlan": {
+        "capacityQty": 12,
+        "bottleneck": "ร้อยลูกปัดตามโทนสีที่ลูกค้าสั่งและผูกปมเก็บงาน",
+        "bookingCap": 10,
+        "closeDate": "2026-12-05",
+        "prepDays": 3
+      },
+      "initialSnapshot": {
+        "capturedAt": "2026-11-25T01:00:00Z",
+        "price": 49,
+        "preparedQty": null,
+        "bookingCap": 10
+      },
+      "archivedOrders": {
+        "orderedUnits": 8,
+        "deliveredUnits": 6,
+        "cancelledUnits": 0,
+        "orderCount": 7,
+        "deliveredRevenue": 294
+      },
+      "actuals": {
+        "producedQty": null,
+        "leftoverQty": null,
+        "actualTotalCost": null,
+        "missedDemandCount": null,
+        "note": "",
+        "updatedAt": null
+      },
+      "nextExperiment": {
+        "focus": null,
+        "plannedPrice": null,
+        "plannedQty": null,
+        "plannedBottleneckFix": "",
+        "reason": "",
+        "savedAt": null
+      }
+    },
+    {
+      "id": "r-p1-3-9xn",
+      "productId": "p1",
+      "shopId": "s1",
+      "roundNo": 3,
+      "status": "closed",
+      "startedAt": "2026-12-06T04:25:43.307Z",
+      "closedAt": "2026-12-06T04:36:34.722Z",
+      "pickupDate": "2026-11-24",
+      "targetAudience": "เพื่อน ม.4 ที่เรียนคาบเช้าแล้วหิวก่อนพักเที่ยง ซื้อแบ่งกันกินกับเพื่อน 2 คน",
+      "saleMode": "ready",
+      "unitType": "pack",
+      "piecesPerPack": 2,
+      "unitLabel": "แพ็ก",
+      "costsChecked": true,
+      "costItems": [
+        {
+          "id": "c-p1-1a",
+          "name": "ขนมปัง + ไข่ต้ม + มายองเนส",
+          "type": "variable",
+          "amount": 300,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-1b",
+          "name": "กล่องกระดาษ + สติกเกอร์ร้าน",
+          "type": "variable",
+          "amount": 80,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-1c",
+          "name": "ค่าป้ายตั้งโต๊ะและถุงหิ้วรวม",
+          "type": "fixed",
+          "amount": 100,
+          "coversUnits": null
+        }
+      ],
+      "price": 35,
+      "readyPlan": {
+        "expectedDemand": 15,
+        "demandReason": "รอบ 1 ขายได้ 16 แพ็ก รอบ 2 จะตั้งบูธหน้าโรงอาหารช่วงพักเช้าเพิ่ม ลองเตรียม 24 แพ็ก",
+        "uncertaintyPct": 20,
+        "preparedQty": 24
+      },
+      "preorderPlan": null,
+      "initialSnapshot": {
+        "capturedAt": "2026-12-06T04:25:43.307Z",
+        "price": 35,
+        "preparedQty": 24,
+        "bookingCap": null
+      },
+      "archivedOrders": null,
+      "actuals": {
+        "producedQty": null,
+        "leftoverQty": null,
+        "actualTotalCost": null,
+        "missedDemandCount": null,
+        "note": "",
+        "updatedAt": null
+      },
+      "nextExperiment": {
+        "focus": "quantity",
+        "plannedPrice": 35,
+        "plannedQty": 24,
+        "plannedBottleneckFix": "",
+        "reason": "",
+        "savedAt": "2026-12-06T04:36:34.722Z"
+      }
+    },
+    {
+      "id": "r-p1-4-8ki",
+      "productId": "p1",
+      "shopId": "s1",
+      "roundNo": 4,
+      "status": "active",
+      "startedAt": "2026-12-06T04:36:34.722Z",
+      "closedAt": null,
+      "pickupDate": "2026-11-24",
+      "targetAudience": "เพื่อน ม.4 ที่เรียนคาบเช้าแล้วหิวก่อนพักเที่ยง ซื้อแบ่งกันกินกับเพื่อน 2 คน",
+      "saleMode": "ready",
+      "unitType": "pack",
+      "piecesPerPack": 2,
+      "unitLabel": "แพ็ก",
+      "costsChecked": true,
+      "costItems": [
+        {
+          "id": "c-p1-1a",
+          "name": "ขนมปัง + ไข่ต้ม + มายองเนส",
+          "type": "variable",
+          "amount": 300,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-1b",
+          "name": "กล่องกระดาษ + สติกเกอร์ร้าน",
+          "type": "variable",
+          "amount": 80,
+          "coversUnits": 20
+        },
+        {
+          "id": "c-p1-1c",
+          "name": "ค่าป้ายตั้งโต๊ะและถุงหิ้วรวม",
+          "type": "fixed",
+          "amount": 100,
+          "coversUnits": null
+        }
+      ],
+      "price": 35,
+      "readyPlan": {
+        "expectedDemand": 15,
+        "demandReason": "รอบ 1 ขายได้ 16 แพ็ก รอบ 2 จะตั้งบูธหน้าโรงอาหารช่วงพักเช้าเพิ่ม ลองเตรียม 24 แพ็ก",
+        "uncertaintyPct": 20,
+        "preparedQty": 24
+      },
+      "preorderPlan": null,
+      "initialSnapshot": {
+        "capturedAt": "2026-12-06T04:36:34.722Z",
+        "price": 35,
+        "preparedQty": 24,
+        "bookingCap": null
+      },
+      "archivedOrders": null,
+      "actuals": {
+        "producedQty": null,
+        "leftoverQty": null,
+        "actualTotalCost": null,
+        "missedDemandCount": null,
+        "note": "",
+        "updatedAt": null
+      },
+      "nextExperiment": {
+        "focus": null,
+        "plannedPrice": null,
+        "plannedQty": null,
+        "plannedBottleneckFix": "",
+        "reason": "",
+        "savedAt": null
+      },
+      "aiCoach": {
+        "ok": true,
+        "source": "gemini",
+        "model": "gemini-flash-lite-latest",
+        "fallbackReason": null,
+        "cached": false,
+        "generatedAt": "2026-12-06T05:16:17.258Z",
+        "analysis": {
+          "summary": "รอบที่ 4 ของแซนด์วิชไข่ อิ่มก่อนเรียน วางแผนเตรียมไว้ 24 แพ็ก แต่ตอนนี้ยังไม่มีการบันทึกยอดสั่งซื้อและส่งมอบเลยนะ",
+          "strengths": [
+            "มีการตั้งเป้าหมายชัดเจนว่าจะเตรียม 24 แพ็กเพื่อรองรับเพื่อน ม.4 คาบเช้า"
+          ],
+          "risks": [
+            "ยอดสั่งซื้อและส่งมอบยังไม่มีข้อมูล ห้ามใช้เลข 0 เด็ดขาด",
+            "ข้อมูลต้นทุนจริงและของเหลือยังไม่ถูกบันทึก ทำให้คำนวณกำไรไม่ได้"
+          ],
+          "nextQuestion": "ลองมาบันทึกข้อมูลยอดสั่งซื้อและส่งมอบจริงของรอบนี้กันไหม เพื่อจะได้รู้ว่าแผนที่เตรียมไว้ 24 แพ็กขายได้ตามเป้าหรือเปล่า"
+        }
+      }
+    }
+  ],
+  "sellingRoundsV1": true
 }

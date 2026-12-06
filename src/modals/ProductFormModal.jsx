@@ -33,6 +33,12 @@ export function ProductFormModal({ id, shopId }) {
   const [uploading, setUploading] = useState(false);
   const set = (key, value) => setForm({ ...form, [key]: value });
 
+  const priceNum = Number(form.price);
+  const hasCost = form.cost !== "" && form.cost !== null && form.cost !== undefined && Number.isFinite(Number(form.cost));
+  const costNum = hasCost ? Number(form.cost) : null;
+  const margin = hasCost && Number.isFinite(priceNum) && priceNum > 0 ? Math.round((priceNum - costNum) * 100) / 100 : null;
+  const marginPct = margin !== null && priceNum > 0 ? Math.round((margin / priceNum) * 100) : null;
+
   const onImage = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -96,6 +102,15 @@ export function ProductFormModal({ id, shopId }) {
           <Field label="ต้นทุนต่อชิ้น (บาท)">
             <input type="number" min="0" max="99999" step="0.01" inputMode="decimal" value={form.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="เว้นว่างได้" />
           </Field>
+          {margin !== null && (
+            <div className={"pform-margin tabular" + (margin < 0 ? " is-loss" : margin === 0 ? " is-even" : " is-profit")} role="status">
+              {margin < 0
+                ? `ราคาขายต่ำกว่าต้นทุน ฿${Math.abs(margin)}/ชิ้น`
+                : margin === 0
+                  ? "เท่าทุน (กำไร ฿0/ชิ้น)"
+                  : `กำไรเบื้องต้น ฿${margin}/ชิ้น (${marginPct}%)`}
+            </div>
+          )}
           <Field label="พร้อมส่งมอบใน (วัน)">
             <input
               type="number"

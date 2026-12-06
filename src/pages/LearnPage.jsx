@@ -38,10 +38,14 @@ export function LearnPage() {
           <h1>บทเรียน</h1>
           <p className="learn-class">{cls ? cls.name : "ยังไม่มีห้องเรียน"}</p>
         </div>
-        {!cls && (
+        {!cls ? (
           <Button variant="black" icon="plus" onClick={() => setModal({ type: "join" })}>
             เข้าห้องเรียน
           </Button>
+        ) : (
+          <span className="status-chip lime tabular">
+            จบแล้ว {Ea.filter((m) => progress.includes(m.id)).length}/{Ea.length} บท
+          </span>
         )}
       </div>
 
@@ -85,8 +89,7 @@ export function LearnPage() {
       {SHOW_TEACHER_WORK && <MissionBlock assignments={assignments} contents={contents} submissionOf={submissionOf} />}
 
       {/* Lesson grid */}
-      <section aria-label="บทเรียน">
-        <h2 className="section-h">บทเรียน</h2>
+      <section aria-label="รายการบทเรียน">
         <div className="lesson-grid">
           {Ea.map((m) => {
             const done = progress.includes(m.id);
@@ -96,7 +99,10 @@ export function LearnPage() {
                   <span className="lesson-icon" aria-hidden="true">
                     <Icon name={m.icon} size={22} />
                   </span>
-                  <h3 className="line-clamp-2">{m.title}</h3>
+                  <div className="lesson-card-titles">
+                    <h3 className="line-clamp-2">{m.title}</h3>
+                    {m.subtitle && <p className="lesson-subtitle">{m.subtitle}</p>}
+                  </div>
                 </div>
                 <div className="lesson-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={done ? 100 : 0} aria-label={`ความคืบหน้า ${m.title}`}>
                   <span style={{ width: done ? "100%" : "0%" }} />

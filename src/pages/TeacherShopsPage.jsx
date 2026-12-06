@@ -64,15 +64,15 @@ export function TeacherShopsPage() {
                 <div className="tshop-stats">
                   <div>
                     <small>ยอดขาย</small>
-                    <strong>฿{Nt(stats.revenue)}</strong>
+                    <strong className="tabular">฿{Nt(stats.revenue)}</strong>
                   </div>
                   <div>
                     <small>กำไร</small>
-                    <strong className={stats.profit < 0 ? "error" : ""}>฿{Nt(stats.profit)}</strong>
+                    <strong className={"tabular" + (stats.profit < 0 ? " error" : "")}>฿{Nt(stats.profit)}</strong>
                   </div>
                   <div>
                     <small>รีวิว</small>
-                    <strong>★ {stats.rating.toFixed(1)}</strong>
+                    <strong className="tabular">★ {stats.rating.toFixed(1)}</strong>
                   </div>
                 </div>
                 <small className="muted tshop-meta">
@@ -91,7 +91,9 @@ export function TeacherShopsPage() {
           })}
         </div>
       ) : (
-        <EmptyState>ยังไม่มีร้านค้า</EmptyState>
+        <EmptyState icon="store" hint="เมื่อนักเรียนในห้องเปิดร้านค้า ร้านทั้งหมดจะแสดงที่นี่เพื่อให้ครูติดตามและให้คะแนน">
+          ยังไม่มีร้านค้าในห้องเรียน
+        </EmptyState>
       )}
     </div>
   );

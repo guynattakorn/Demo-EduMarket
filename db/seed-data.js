@@ -21,7 +21,8 @@ var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: tru
 var seed_exports = {};
 __export(seed_exports, {
   Mn: () => Mn,
-  addMarketExtras: () => addMarketExtras
+  addMarketExtras: () => addMarketExtras,
+  addSamplePromotions: () => addSamplePromotions
 });
 module.exports = __toCommonJS(seed_exports);
 
@@ -143,6 +144,28 @@ function marketExtras(now = Date.now()) {
   });
   return { users, shops, products, reviews, orders };
 }
+var EXTRA_CATALOG = [
+  ["p24", "s5", "ซอฟต์คุกกี้สมอร์ ช็อกมาร์ชแมลโลว์", 32, 14, 18, "อาหาร & เครื่องดื่ม", "smores-cookie", "คุกกี้เนื้อนุ่ม ช็อกโกแลตเข้มข้น ท็อปมาร์ชแมลโลว์ย่างหอม", 0, 88, 16],
+  ["p19", "s4", "นมสดสตอเบอร์รี่เกาหลี", 38, 16, 18, "อาหาร & เครื่องดื่ม", "strawberry-milk", "นมสดเย็นจัด คู่ซอสสตอเบอร์รี่กวนเนื้อเน้น ๆ หวานกำลังดี", 0, 94, 19],
+  ["p21", "s8", "พวงกุญแจดอกทิวลิปไหมพรม", 49, 18, 14, "แฮนด์เมด", "tulip-keychain", "ถักมือทุกดอก สีพาสเทลละมุน ห้อยกระเป๋านักเรียนน่ารักมาก", 0, 76, 15],
+  ["p23", "s5", "วาฟเฟิลช็อกโกแลตชิป กรอบนอกนุ่มใน", 35, 15, 15, "อาหาร & เครื่องดื่ม", "choc-waffle", "อบสดใหม่ก่อนพักเที่ยง หอมเนยสด ช็อกชิปเยิ้มเต็มคำ", 0, 71, 13],
+  ["p17", "s4", "ชานมไต้หวันบราวน์ชูการ์ไข่มุก", 40, 16, 22, "อาหาร & เครื่องดื่ม", "brown-sugar-boba", "ไข่มุกเคี่ยวบราวน์ชูการ์หนึบหนับ หอมคาราเมล นมสดแท้", 0, 92, 18],
+  ["p18", "s4", "ชาเขียวมะลิส้มยูซุสดชื่น", 35, 14, 20, "อาหาร & เครื่องดื่ม", "yuzu-green-tea", "ชาเขียวมะลิหอมสดชื่น ผสมน้ำส้มยูซุแท้ เปรี้ยวอมหวานดับร้อน", 0, 64, 11],
+  ["p7", "s5", "เค้กกล้วยหอมทองครีมชีส", 38, 18, 14, "อาหาร & เครื่องดื่ม", "banana-cake", "เค้กกล้วยหอมเนื้อฉ่ำ ท็อปครีมชีสเนียนนุ่ม โรยวอลนัทอบ", 0, 68, 12],
+  ["p8", "s5", "คุกกี้ข้าวโอ๊ตแครนเบอร์รี่", 29, 12, 20, "อาหาร & เครื่องดื่ม", "oatmeal-cookie", "หอมข้าวโอ๊ต หวานน้อย แครนเบอร์รี่หนึบเต็มชิ้น กินเพลิน", 0, 52, 8],
+  ["p9", "s5", "ขนมปังปิ้งสังขยาใบเตยแท้", 32, 14, 16, "อาหาร & เครื่องดื่ม", "pandan-toast", "ขนมปังเนยสดปิ้งกรอบนอกนุ่มใน เสิร์ฟคู่สังขยาใบเตยคั้นสด", 0, 61, 10],
+  ["p25", "s5", "ปังกระเทียมครีมชีส เกาหลีโฮมเมด", 39, 18, 12, "อาหาร & เครื่องดื่ม", "garlic-cream-bread", "ขนมปังนุ่มสอดไส้ครีมชีสเต็มก้อน ชุบซอสเนยกระเทียมอบหอม", 0, 79, 14],
+  ["p20", "s8", "เคสใส่ยาดมหงส์ไทย ไหมพรมรูปเป็ด", 59, 24, 10, "แฮนด์เมด", "duck-inhaler-case", "ปลอกถักไหมพรมเป็ดน้อย พอดีกระปุกยาดมหงส์ไทย พกง่ายไม่หล่น", 1, 83, 17],
+  ["p10", "s2", "จานรองแก้วเรซิ่น ลายหินอ่อนทอง", 55, 22, 10, "แฮนด์เมด", "resin-coaster", "เรซิ่นทำมือลายหินอ่อนขาวแทรกทองคำเปลว สวยหรูวางโต๊ะเรียน", 1, 58, 11],
+  ["p11", "s2", "กริ๊บต๊อก (Griptok) ลายท้องฟ้าคราม", 45, 18, 15, "แฮนด์เมด", "sky-griptok", "ลายก้อนเมฆท้องฟ้าใส เคลือบเงาเรซิ่น จับมือถือถนัดมือ", 0, 66, 12],
+  ["p12", "s2", "พวงกุญแจชิบะดินโพลิเมอร์", 59, 24, 9, "แฮนด์เมด", "cactus-clay", "ปั้นมือด้วยดินโพลิเมอร์ เคลือบกันน้ำ แข็งแรงน่ารัก", 1, 54, 9],
+  ["p22", "s8", "กระเป๋าเหรียญไหมพรมถักมีซับใน", 65, 28, 8, "แฮนด์เมด", "crochet-basket", "ถักแน่นมีซับในผ้าคอตตอนพร้อมซิป ใส่เหรียญและหูฟังได้", 2, 47, 8],
+  ["p26", "s8", "พวงกุญแจหัวใจไหมพรม มินิมอล", 39, 15, 15, "แฮนด์เมด", "tote-bag", "หัวใจไหมพรมทรงพอง สีพาสเทลมินิมอล ห้อยกระเป๋าหรือกุญแจ", 0, 49, 9],
+  ["p13", "s10", "ชีทสรุปชีวะ ม.4: เซลล์และพันธุศาสตร์", 35, 12, 25, "เครื่องเขียน", "colored-pencils", "สรุปครบเข้าใจง่าย วาดแผนภาพสีสันอ่านเพลินก่อนสอบ", 0, 62, 13],
+  ["p14", "s10", "ชีทสรุปเคมี: ตารางธาตุและพันธะเคมี", 35, 12, 25, "เครื่องเขียน", "highlighter", "รวมจุดออกสอบบ่อย พร้อมเทคนิคจำตารางธาตุและพันธะเคมี", 0, 59, 11],
+  ["p15", "s10", "แพลนเนอร์รายเดือน B5 พิมพ์สี่สี", 45, 20, 18, "เครื่องเขียน", "notebook", "กระดาษถนอมสายตา 100 แกรม วางแผนอ่านหนังสือและส่งงานครบเดือน", 0, 55, 10],
+  ["p16", "s10", "เซ็ตกระดาษโน้ต Memo Pad ลายเบเกอรี่", 29, 10, 24, "เครื่องเขียน", "bookmark", "กระดาษโน้ตลายขนมปังน่ารัก 50 แผ่น เขียนลื่นไม่ซึม", 0, 48, 8]
+];
 function addMarketExtras(state, now = Date.now()) {
   const x = marketExtras(now);
   const add = (key) => {
@@ -150,6 +173,160 @@ function addMarketExtras(state, now = Date.now()) {
     state[key] = [...state[key] || [], ...x[key].filter((v) => !ids.has(v.id))];
   };
   ["users", "shops", "products", "reviews", "orders"].forEach(add);
+  addExtraCatalog(state, now);
+  return state;
+}
+function addExtraCatalog(state, now = Date.now()) {
+  const existing = new Set((state.products || []).map((p) => p.id));
+  const shopIds = new Set((state.shops || []).map((s) => s.id));
+  const createdAt = new Date(now - 5 * 864e5).toISOString();
+  EXTRA_CATALOG.forEach(([id, shopId, name, price, cost, stock, category, image, description, leadDays, views, wishBase], idx) => {
+    if (existing.has(id) || !shopIds.has(shopId)) return;
+    state.products.push({
+      id,
+      shopId,
+      active: true,
+      name,
+      price,
+      cost,
+      stock,
+      category,
+      description,
+      emoji: "",
+      color: "lime",
+      image: img(image),
+      createdAt,
+      views,
+      wishBase,
+      wishedBy: [],
+      leadDays
+    });
+    const revId = `rx_${id}`;
+    if (!(state.reviews || []).some((r) => r.id === revId)) {
+      state.reviews.push({
+        id: revId,
+        productId: id,
+        userId: BUYERS[idx % BUYERS.length],
+        rating: idx % 3 === 0 ? 5 : 4,
+        text: REVIEW_TEXT[idx % REVIEW_TEXT.length][1],
+        date: new Date(now - (1 + idx % 6) * 864e5).toISOString()
+      });
+    }
+  });
+  return state;
+}
+function addSamplePromotions(state, now = Date.now()) {
+  if (!Array.isArray(state.promotions)) state.promotions = [];
+  const createdAt = new Date(now - 2 * 864e5).toISOString();
+  const samples = [
+    {
+      id: "promo-d1",
+      shopId: "s1",
+      type: "discount",
+      title: "ลด ฿5 แซนด์วิชไข่ตอนเช้า",
+      productIds: ["p1"],
+      discountType: "amount",
+      value: 5,
+      minSpend: 0,
+      code: null,
+      maxUses: 0,
+      usedCount: 3,
+      expiresAt: null,
+      active: true,
+      createdAt,
+      createdBy: "student1"
+    },
+    {
+      id: "promo-d2",
+      shopId: "s4",
+      type: "discount",
+      title: "ลด 15% ชานมไข่มุก",
+      productIds: ["p101"],
+      discountType: "percent",
+      value: 15,
+      minSpend: 0,
+      code: null,
+      maxUses: 0,
+      usedCount: 5,
+      expiresAt: null,
+      active: true,
+      createdAt,
+      createdBy: "student5"
+    },
+    {
+      id: "promo-d3",
+      shopId: "s8",
+      type: "discount",
+      title: "ลด ฿10 กระเป๋าผ้าลายหัวใจ",
+      productIds: ["p115"],
+      discountType: "amount",
+      value: 10,
+      minSpend: 0,
+      code: null,
+      maxUses: 0,
+      usedCount: 2,
+      expiresAt: null,
+      active: true,
+      createdAt,
+      createdBy: "student11"
+    },
+    {
+      id: "promo-v1",
+      shopId: "s2",
+      type: "voucher",
+      title: "ซื้อครบ ฿80 ลด ฿10",
+      productIds: [],
+      discountType: "amount",
+      value: 10,
+      minSpend: 80,
+      code: null,
+      maxUses: 0,
+      usedCount: 2,
+      expiresAt: null,
+      active: true,
+      createdAt,
+      createdBy: "student3"
+    },
+    {
+      id: "promo-v2",
+      shopId: "s5",
+      type: "voucher",
+      title: "ซื้อครบ ฿60 ลด 10%",
+      productIds: [],
+      discountType: "percent",
+      value: 10,
+      minSpend: 60,
+      code: null,
+      maxUses: 0,
+      usedCount: 4,
+      expiresAt: null,
+      active: true,
+      createdAt,
+      createdBy: "student7"
+    },
+    {
+      id: "promo-c1",
+      shopId: "s2",
+      type: "code",
+      title: "โค้ด FAH5 ลด ฿5",
+      productIds: [],
+      discountType: "amount",
+      value: 5,
+      minSpend: 40,
+      code: "FAH5",
+      maxUses: 30,
+      usedCount: 4,
+      expiresAt: null,
+      active: true,
+      createdAt,
+      createdBy: "student3"
+    }
+  ];
+  const existing = new Set(state.promotions.map((p) => p.id));
+  const shopIds = new Set((state.shops || []).map((s) => s.id));
+  for (const p of samples) {
+    if (!existing.has(p.id) && shopIds.has(p.shopId)) state.promotions.push(p);
+  }
   return state;
 }
 
@@ -512,10 +689,14 @@ function Mn() {
     ],
     feedback: []
   };
-  return addMarketExtras(state);
+  addMarketExtras(state);
+  addSamplePromotions(state);
+  state.marketPromosV1 = true;
+  return state;
 }
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {
   Mn,
-  addMarketExtras
+  addMarketExtras,
+  addSamplePromotions
 });

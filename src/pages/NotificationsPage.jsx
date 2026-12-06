@@ -42,8 +42,9 @@ export function NotificationsPage() {
 
 function NotifyPanel({ notifications }) {
   const ctx = Q();
-  const { data, user, dispatch } = ctx;
-  const [filter, setFilter] = useState("all");
+  const { data, user, dispatch, notifyFilter, setNotifyFilter } = ctx;
+  const filter = notifyFilter || "all";
+  const setFilter = setNotifyFilter;
   const list = filter === "all" ? notifications : notifications.filter((n) => notificationGroup(n) === filter);
   const myShopIds = data.shops.filter((s) => s.members.includes(user.id)).map((s) => s.id);
   const activeOrders =

@@ -1,6 +1,7 @@
 // modals/ProductDetailModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { useState } from "react";
+import { ShopLogo } from "../components/Avatar.jsx";
 import { stockLabel } from "../components/ProductCard.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { PromoChips } from "../components/PromoChips.jsx";
@@ -9,29 +10,35 @@ import { Button, EmptyState, Field, Icon, SectionTitle } from "../components/ui.
 import { deliveryLabel, leadDaysOf, readyByDate } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
-import { Xu, bl } from "../state/selectors.js";
+import { Xu, bl, na, productSold } from "../state/selectors.js";
 import { Nt, Pt, St, ct } from "../utils/format.js";
 
-/** หน้าต่างรายละเอียดสินค้า — เดิมชื่อ Kh */
+/** หน้าต่างรายละเอียดสินค้า — Shop Trust Strip + Qty Picker + Sticky Buy Bar */
 export function ProductDetailModal({ id }) {
-  const { data, user, role, dispatch, setModal, cart, setCart, setCartOpen, toast, openChat } = Q();
+  const { data, user, role, dispatch, setModal, cart, addToCart, setCartOpen, toast, openChat } = Q();
   const product = data.products.find((p) => p.id === id);
   const shop = data.shops.find((s) => s.id === product?.shopId);
+  const [qty, setQty] = useState(1);
   const [rating, setRating] = useState(5);
   const [text, setText] = useState("");
   if (!product || !shop) return <EmptyState>ไม่พบสินค้า</EmptyState>;
 
   const pricing = productPricing(data, product);
+  const shopStats = na(data, shop.id);
+  const sold = productSold(data, product.id);
+  const reviewCount = data.reviews.filter((r) => r.productId === id).length;
   const isMember = shop.members.includes(user.id);
   const canBuy = role === "student" && !isMember;
   const unavailable = product.active === false || product.stock < 1;
   const inCart = cart.find((c) => c.productId === id)?.qty || 0;
+  const remaining = Math.max(0, product.stock - inCart);
+  const clampedQty = Math.max(1, Math.min(qty, Math.max(1, remaining)));
 
   const share = async () => {
     const url = `${location.origin}/?product=${encodeURIComponent(product.id)}`;
-    const text = `${product.name} ฿${Nt(pricing.price)} · ${shop.name}`;
+    const shareText = `${product.name} ฿${Nt(pricing.price)} · ${shop.name}`;
     try {
-      if (navigator.share) return await navigator.share({ title: product.name, text, url });
+      if (navigator.share) return await navigator.share({ title: product.name, text: shareText, url });
       await navigator.clipboard.writeText(url);
       toast("คัดลอกลิงก์สินค้าแล้ว");
     } catch (err) {
@@ -39,13 +46,15 @@ export function ProductDetailModal({ id }) {
     }
   };
 
-  const addToCart = () => {
-    if (inCart >= product.stock) {
-      toast("จำนวนในตะกร้าครบจำนวนที่ร้านรับได้แล้ว");
-      return false;
+  const buyNow = () => {
+    if (unavailable) return;
+    if (remaining > 0) {
+      if (!addToCart(id, clampedQty, { silent: true })) return;
+    } else if (!inCart) {
+      return;
     }
-    setCart(inCart ? cart.map((c) => (c.productId === id ? { ...c, qty: c.qty + 1 } : c)) : [...cart, { productId: id, qty: 1 }]);
-    return true;
+    setModal(null);
+    setCartOpen(true);
   };
 
   return (
@@ -63,33 +72,45 @@ export function ProductDetailModal({ id }) {
           </div>
           <div className="pdetail-title-row">
             <h2 className="pdetail-name">{product.name}</h2>
-            <button className="icon-btn" onClick={share} aria-label={"แชร์ " + product.name} title="แชร์">
+            <button type="button" className="icon-btn" onClick={share} aria-label={"แชร์ " + product.name} title="แชร์">
               <Icon name="share" />
             </button>
           </div>
-          <button className="pcard-shop" onClick={() => setModal({ type: "store", id: shop.id })}>
-            <Icon name="store" size={16} />
-            <span className="truncate">{shop.name}</span>
-          </button>
           <div className="pdetail-price">
             <strong>฿{Nt(pricing.price)}</strong>
             {pricing.discount > 0 && <s>฿{Nt(pricing.originalPrice)}</s>}
           </div>
           <p className="muted pdetail-meta">
-            ★ {Xu(data, product.id).toFixed(1)} · สนใจ {bl(product)} · เข้าชม {product.views}
+            ★ {reviewCount ? Xu(data, product.id).toFixed(1) : "–"} ({reviewCount} รีวิว)
+            {sold > 0 ? ` · ขายแล้ว ${Nt(sold)} ชิ้น` : ""} · สนใจ {bl(product)}
           </p>
           {product.description && <p className="pdetail-desc">{product.description}</p>}
+
+          {/* Shop Trust Strip */}
+          <button type="button" className="pdetail-shop-card" onClick={() => setModal({ type: "store", id: shop.id })}>
+            <ShopLogo shop={shop} size="small" />
+            <div className="pdetail-shop-text">
+              <strong className="truncate">{shop.name}</strong>
+              <small className="truncate tabular">
+                ★ {shopStats.reviewCount ? shopStats.rating.toFixed(1) : "–"} · ขายแล้ว {Nt(shopStats.sold)} ชิ้น
+                {shop.boothLocation ? ` · ${shop.boothLocation}` : ""}
+              </small>
+            </div>
+            <span className="pdetail-shop-link">ดูร้าน ›</span>
+          </button>
+
           <PromoChips shopId={shop.id} />
+
           <div className="pdetail-pickup">
             <div>
-              <Icon name="clock" size={20} />
+              <Icon name="clock" size={19} />
               <div>
                 <strong>{leadDaysOf(product) > 0 ? `พร้อมส่งมอบใน ${leadDaysOf(product)} วัน` : "พร้อมส่งมอบทันที"}</strong>
                 <small>{leadDaysOf(product) > 0 ? `สั่งวันนี้ ได้ประมาณ ${Pt(readyByDate(leadDaysOf(product)))}` : "หลังร้านยืนยันคำสั่งซื้อ"}</small>
               </div>
             </div>
             <div>
-              <Icon name="store" size={20} />
+              <Icon name="store" size={19} />
               <div>
                 <strong>รับที่บูธ</strong>
                 <small>
@@ -99,41 +120,75 @@ export function ProductDetailModal({ id }) {
               </div>
             </div>
             <div>
-              <Icon name="users" size={20} />
+              <Icon name="users" size={19} />
               <div>
                 <strong>นัดเจอในโรงเรียน</strong>
                 <small>เลือกจุดและเวลาในตะกร้า</small>
               </div>
             </div>
           </div>
+
+          {canBuy && !unavailable && (
+            <div className="pdetail-qty-row">
+              <div className="pdetail-qty-label">
+                <strong>จำนวน</strong>
+                {inCart > 0 && <small className="muted tabular">มีในตะกร้าแล้ว {inCart} ชิ้น</small>}
+              </div>
+              <div className="qty-stepper">
+                <button
+                  type="button"
+                  aria-label="ลดจำนวน"
+                  disabled={clampedQty <= 1}
+                  onClick={() => setQty((n) => Math.max(1, n - 1))}
+                >
+                  −
+                </button>
+                <b aria-live="polite">{clampedQty}</b>
+                <button
+                  type="button"
+                  aria-label="เพิ่มจำนวน"
+                  disabled={remaining <= 0 || clampedQty >= remaining}
+                  onClick={() => setQty((n) => Math.min(Math.max(1, remaining), n + 1))}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+          )}
+
           {canBuy && (
             <div className="pdetail-actions">
-              <Button variant="outline" icon="cart" disabled={unavailable} onClick={() => addToCart() && toast("เพิ่มลงตะกร้าแล้ว")}>
-                เพิ่มลงตะกร้า
-              </Button>
-              <Button
-                variant="black"
-                disabled={unavailable}
-                onClick={() => {
-                  if (inCart || addToCart()) {
-                    setModal(null);
-                    setCartOpen(true);
-                  }
-                }}
-              >
-                {unavailable ? "สินค้าหมด" : "ซื้อเลย"}
-              </Button>
-              <Button variant="ghost" icon="chat" onClick={() => openChat({ shopId: shop.id, contextProductId: product.id })}>
-                แชท
-              </Button>
               <button
-                className={"icon-btn" + (product.wishedBy.includes(user.id) ? " wished" : "")}
+                type="button"
+                className={"icon-btn pdetail-sub-btn" + (product.wishedBy.includes(user.id) ? " wished" : "")}
                 aria-pressed={product.wishedBy.includes(user.id)}
                 aria-label="สนใจสินค้านี้"
                 onClick={() => dispatch({ type: "WISH", id, user: user.id })}
               >
-                <Icon name="heart" />
+                <Icon name="heart" size={19} />
               </button>
+              <button
+                type="button"
+                className="icon-btn pdetail-sub-btn"
+                aria-label="แชทกับร้าน"
+                title="แชทกับร้าน"
+                onClick={() => openChat({ shopId: shop.id, contextProductId: product.id })}
+              >
+                <Icon name="chat" size={19} />
+              </button>
+              <Button
+                variant="outline"
+                icon="cart"
+                disabled={unavailable}
+                onClick={() => {
+                  if (addToCart(id, clampedQty)) setQty(1);
+                }}
+              >
+                {inCart > 0 ? `ใส่ตะกร้า (${inCart})` : "ใส่ตะกร้า"}
+              </Button>
+              <Button variant="black" disabled={unavailable} onClick={buyNow}>
+                {unavailable ? "สินค้าหมด" : "ซื้อเลย"}
+              </Button>
             </div>
           )}
           {isMember && <p className="hint">สินค้าของร้านคุณ</p>}

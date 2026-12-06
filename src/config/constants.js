@@ -7,7 +7,7 @@ export const Gu = "edu-marketplace-classroom-v2";
 /** รายการบทเรียนหลัก (iframe) ที่เปิดในหน้า "บทเรียน" */
 export const Ea = [
   { id: "profit-cost", title: "กำไรและต้นทุน", subtitle: "ต้นทุนต่อชิ้น ผลของสินค้าชำรุด และจุดคุ้มทุน", icon: "coin", color: "lime", src: "lessons/cost.html" },
-  { id: "stock-plan", title: "Stock", subtitle: "ความต้องการซื้อแต่ละวัน การผลิตเกิน และการผลิตขาด", icon: "box", color: "lime", src: "lessons/stock.html" },
+  { id: "stock-plan", title: "การวางแผนสต็อก", subtitle: "ความต้องการซื้อแต่ละวัน การผลิตเกิน และการผลิตขาด", icon: "box", color: "lime", src: "lessons/stock.html" },
 ];
 
 export const completedLessons = (progress = []) =>
@@ -77,6 +77,26 @@ export const SAMPLE_PRODUCT_IMAGES = {
   p4: { name: "ส้มสดใส น้ำส้มคั้น", image: "/assets/products/orange-juice.jpg" },
   p5: { name: "สติกเกอร์ วันเรียนแสนดี", image: "/assets/products/stickers.jpg" },
   p6: { name: "บราวนี ช็อกเต็มคำ", image: "/assets/products/brownie.jpg" },
+  p7: { name: "เค้กกล้วยหอมทองครีมชีส", image: "/assets/products/banana-cake.jpg" },
+  p8: { name: "คุกกี้ข้าวโอ๊ตแครนเบอร์รี่", image: "/assets/products/oatmeal-cookie.jpg" },
+  p9: { name: "ขนมปังปิ้งสังขยาใบเตยแท้", image: "/assets/products/pandan-toast.jpg" },
+  p10: { name: "จานรองแก้วเรซิ่น ลายหินอ่อนทอง", image: "/assets/products/resin-coaster.jpg" },
+  p11: { name: "กริ๊บต๊อก (Griptok) ลายท้องฟ้าคราม", image: "/assets/products/sky-griptok.jpg" },
+  p12: { name: "พวงกุญแจชิบะดินโพลิเมอร์", image: "/assets/products/cactus-clay.jpg" },
+  p13: { name: "ชีทสรุปชีวะ ม.4: เซลล์และพันธุศาสตร์", image: "/assets/products/colored-pencils.jpg" },
+  p14: { name: "ชีทสรุปเคมี: ตารางธาตุและพันธะเคมี", image: "/assets/products/highlighter.jpg" },
+  p15: { name: "แพลนเนอร์รายเดือน B5 พิมพ์สี่สี", image: "/assets/products/notebook.jpg" },
+  p16: { name: "เซ็ตกระดาษโน้ต Memo Pad ลายเบเกอรี่", image: "/assets/products/bookmark.jpg" },
+  p17: { name: "ชานมไต้หวันบราวน์ชูการ์ไข่มุก", image: "/assets/products/brown-sugar-boba.jpg" },
+  p18: { name: "ชาเขียวมะลิส้มยูซุสดชื่น", image: "/assets/products/yuzu-green-tea.jpg" },
+  p19: { name: "นมสดสตอเบอร์รี่เกาหลี", image: "/assets/products/strawberry-milk.jpg" },
+  p20: { name: "เคสใส่ยาดมหงส์ไทย ไหมพรมรูปเป็ด", image: "/assets/products/duck-inhaler-case.jpg" },
+  p21: { name: "พวงกุญแจดอกทิวลิปไหมพรม", image: "/assets/products/tulip-keychain.jpg" },
+  p22: { name: "กระเป๋าเหรียญไหมพรมถักมีซับใน", image: "/assets/products/crochet-basket.jpg" },
+  p23: { name: "วาฟเฟิลช็อกโกแลตชิป กรอบนอกนุ่มใน", image: "/assets/products/choc-waffle.jpg" },
+  p24: { name: "ซอฟต์คุกกี้สมอร์ ช็อกมาร์ชแมลโลว์", image: "/assets/products/smores-cookie.jpg" },
+  p25: { name: "ปังกระเทียมครีมชีส เกาหลีโฮมเมด", image: "/assets/products/garlic-cream-bread.jpg" },
+  p26: { name: "พวงกุญแจหัวใจไหมพรม มินิมอล", image: "/assets/products/tote-bag.jpg" },
 };
 
 /** เวลาเตรียมของ: สินค้าพร้อมส่งมอบภายในกี่วันหลังสั่ง (0 = พร้อมส่งทันที). ข้อมูลเก่าที่เป็น "พรีออเดอร์" = 1 วัน */

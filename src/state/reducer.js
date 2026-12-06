@@ -518,6 +518,125 @@ export function Up(state, action) {
       a.reviews.unshift({ id: St("r"), productId: p.id, userId: "student2", rating: 5, text: "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก", date: ct() });
       break;
     }
+
+    // ---------------------------------------------------------------- learning loop rounds
+    case "ROUND_CREATE": {
+      if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
+      if (!action.round) return state;
+      a.sellingRounds.push(action.round);
+      break;
+    }
+    case "ROUND_RECORD_ACTUALS": {
+      if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
+      const r = a.sellingRounds.find((x) => x.id === action.roundId);
+      if (!r) return state;
+      r.actuals = {
+        ...(r.actuals || {}),
+        producedQty: action.actuals.producedQty ?? null,
+        leftoverQty: action.actuals.leftoverQty ?? null,
+        actualTotalCost: action.actuals.actualTotalCost ?? null,
+        missedDemandCount: action.actuals.missedDemandCount ?? null,
+        note: String(action.actuals.note || "").trim(),
+        updatedAt: ct(),
+      };
+      break;
+    }
+    case "ROUND_SAVE_AI_COACH": {
+      if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
+      const r = a.sellingRounds.find((x) => x.id === action.roundId);
+      if (!r) return state;
+      r.aiCoach = action.aiCoach || null;
+      break;
+    }
+    case "ROUND_SAVE_EXPERIMENT": {
+      if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
+      const r = a.sellingRounds.find((x) => x.id === action.roundId);
+      if (!r) return state;
+      const now = ct();
+      const exp = {
+        focus: action.experiment.focus || null,
+        plannedPrice: action.experiment.plannedPrice ?? null,
+        plannedQty: action.experiment.plannedQty ?? null,
+        plannedBottleneckFix: String(action.experiment.plannedBottleneckFix || "").trim(),
+        reason: String(action.experiment.reason || "").trim(),
+        savedAt: now,
+      };
+      r.nextExperiment = exp;
+
+      if (action.startNextRound) {
+        r.status = "closed";
+        r.closedAt = r.closedAt || now;
+        const sameProductRounds = a.sellingRounds.filter((x) => x.productId === r.productId);
+        const nextNo = Math.max(...sameProductRounds.map((x) => Number(x.roundNo || 0)), 0) + 1;
+        const nextPrice = exp.plannedPrice !== null ? Number(exp.plannedPrice) : Number(r.price);
+        const nextQty =
+          exp.plannedQty !== null
+            ? Number(exp.plannedQty)
+            : r.saleMode === "preorder"
+              ? r.preorderPlan?.bookingCap ?? null
+              : r.readyPlan?.preparedQty ?? null;
+
+        const nextRound = {
+          ...structuredClone(r),
+          id: `r-${r.productId}-${nextNo}-${Date.now().toString(36).slice(-3)}`,
+          roundNo: nextNo,
+          status: "active",
+          startedAt: now,
+          closedAt: null,
+          price: nextPrice,
+          archivedOrders: null,
+          readyPlan:
+            r.saleMode === "ready"
+              ? {
+                  ...(r.readyPlan || {}),
+                  preparedQty: nextQty,
+                  demandReason: exp.reason || r.readyPlan?.demandReason || "",
+                }
+              : null,
+          preorderPlan:
+            r.saleMode === "preorder"
+              ? {
+                  ...(r.preorderPlan || {}),
+                  bookingCap: nextQty,
+                  bottleneck: exp.plannedBottleneckFix || r.preorderPlan?.bottleneck || "",
+                }
+              : null,
+          initialSnapshot: {
+            capturedAt: now,
+            price: nextPrice,
+            preparedQty: r.saleMode === "ready" ? nextQty : null,
+            bookingCap: r.saleMode === "preorder" ? nextQty : null,
+          },
+          actuals: {
+            producedQty: null,
+            leftoverQty: null,
+            actualTotalCost: null,
+            missedDemandCount: null,
+            note: "",
+            updatedAt: null,
+          },
+          nextExperiment: {
+            focus: null,
+            plannedPrice: null,
+            plannedQty: null,
+            plannedBottleneckFix: "",
+            reason: "",
+            savedAt: null,
+          },
+        };
+        a.sellingRounds.push(nextRound);
+        log({
+          shopId: r.shopId,
+          productId: r.productId,
+          type: `เปิดรอบขายที่ ${nextNo}`,
+          before: `รอบ ${r.roundNo}`,
+          after: `รอบ ${nextNo} (฿${nextPrice})`,
+          reason: exp.reason || "ต่อยอดแผนจาก Learning Loop",
+          actor: action.user || "student1",
+        });
+      }
+      break;
+    }
     default:
       return state;
   }

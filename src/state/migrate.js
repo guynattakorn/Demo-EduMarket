@@ -2,7 +2,8 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { DEFAULT_BOOTHS, DEFAULT_OPEN_HOURS, SAMPLE_PRODUCT_IMAGES, dmThreadKey, leadDaysOf, shopThreadKey } from "../config/constants.js";
 import { Mn } from "../data/seed.js";
-import { addMarketExtras } from "../data/market-shops.js";
+import { addExtraCatalog, addMarketExtras, addSamplePromotions } from "../data/market-shops.js";
+import { addSampleSellingRounds } from "../data/sample-rounds.js";
 
 /** Migration ของ state เก่าใน localStorage ให้ตรงกับ seed ปัจจุบัน */
 export function Qh(t) {
@@ -54,7 +55,7 @@ export function Qh(t) {
  */
 export function upgradeState(state) {
   const s = state;
-  for (const key of ["promotions", "chatAppointments", "announcements", "feedback", "logs", "messages", "notifications", "submissions", "contents", "assignments", "reviews", "orders"]) {
+  for (const key of ["promotions", "chatAppointments", "announcements", "feedback", "logs", "messages", "notifications", "submissions", "contents", "assignments", "reviews", "orders", "sellingRounds"]) {
     if (!Array.isArray(s[key])) s[key] = [];
   }
   if (!s.progress || typeof s.progress !== "object") s.progress = {};
@@ -63,6 +64,24 @@ export function upgradeState(state) {
   if (!s.marketShopsV1 && Array.isArray(s.shops) && Array.isArray(s.products)) {
     addMarketExtras(s);
     s.marketShopsV1 = true;
+  }
+
+  // สินค้าเพิ่มเติม 20 ชิ้นพร้อมภาพถ่ายจริง (p7–p26) — เติมครั้งเดียว
+  if (!s.extraCatalogV1 && Array.isArray(s.shops) && Array.isArray(s.products)) {
+    addExtraCatalog(s);
+    s.extraCatalogV1 = true;
+  }
+
+  // โปรโมชันตัวอย่าง — เติมครั้งเดียวเฉพาะตอนที่ยังไม่มีโปรโมชันเลย
+  if (!s.marketPromosV1 && Array.isArray(s.promotions)) {
+    if (s.promotions.length === 0) addSamplePromotions(s);
+    s.marketPromosV1 = true;
+  }
+
+  // ข้อมูลรอบขายตัวอย่างสำหรับ Learning Loop (พร้อมขาย 2 รอบ + พรีออเดอร์) — เติมครั้งเดียว
+  if (!s.sellingRoundsV1 && Array.isArray(s.sellingRounds)) {
+    addSampleSellingRounds(s);
+    s.sellingRoundsV1 = true;
   }
 
   s.shops.forEach((shop, index) => {
@@ -78,9 +97,9 @@ export function upgradeState(state) {
     // "พรีออเดอร์" (preorder) became a delivery lead time in days
     if (p.leadDays === undefined) p.leadDays = leadDaysOf(p);
     delete p.preorder;
-    // Sample products get a real photo once (never over an uploaded photo or one the shop removed: "")
+    // Sample products get a real photo once (never over an uploaded photo)
     const sample = SAMPLE_PRODUCT_IMAGES[p.id];
-    if (sample && sample.name === p.name && (p.image === undefined || p.image === null)) p.image = sample.image;
+    if (sample && (!p.image || p.image === "")) p.image = sample.image;
     if (!Array.isArray(p.wishedBy)) p.wishedBy = [];
   });
 

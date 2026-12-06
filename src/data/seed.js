@@ -2,9 +2,9 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { ls, vl } from "../config/constants.js";
 import { ct } from "../utils/format.js";
-import { addMarketExtras } from "./market-shops.js";
+import { addMarketExtras, addSamplePromotions } from "./market-shops.js";
 
-export { addMarketExtras };
+export { addMarketExtras, addSamplePromotions };
 
 /** ข้อมูลเริ่มต้น (seed) ของทั้งระบบ — ใช้ทั้งฝั่งหน้าเว็บและ db/seed-data.js (สร้างจากไฟล์นี้ตอน npm run build) */
 export function Mn() {
@@ -367,5 +367,8 @@ export function Mn() {
     ],
     feedback: [],
   };
-  return addMarketExtras(state);
+  addMarketExtras(state);
+  addSamplePromotions(state);
+  state.marketPromosV1 = true;
+  return state;
 }

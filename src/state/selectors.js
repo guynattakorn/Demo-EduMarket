@@ -39,6 +39,21 @@ export function na(state, shopId) {
   };
 }
 
+/** Map ยอดขายสะสม (ชิ้น) ของทุกสินค้าจากออเดอร์ที่ส่งมอบสำเร็จ */
+export function soldCountMap(state) {
+  const map = new Map();
+  for (const o of state.orders || []) {
+    if (o.status !== "delivered") continue;
+    for (const it of o.items || []) {
+      map.set(it.productId, (map.get(it.productId) || 0) + (Number(it.qty) || 0));
+    }
+  }
+  return map;
+}
+
+/** ยอดขายสะสม (ชิ้น) ของสินค้าหนึ่งรายการ */
+export const productSold = (state, productId) => soldCountMap(state).get(productId) || 0;
+
 /** คำนวณกำไร/จุดคุ้มทุนแบบง่ายสำหรับเครื่องคิดเลข */
 export const Qu = (t, e, a = 100, l = 20) => ({
   profit: (t - l) * e - a,

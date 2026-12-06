@@ -4,12 +4,12 @@
 .myshop {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 .shop-switcher {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .shop-switcher .pill-row {
   flex: 1;
@@ -21,23 +21,23 @@
 .shop-head-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 16px;
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 10px;
 }
 .shop-head-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+  gap: 10px;
 }
 .shop-head-id {
   display: flex;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   min-width: 0;
   flex: 1;
 }
@@ -46,25 +46,78 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
+  gap: 2px;
 }
 .shop-head-text h1 {
-  font-size: 22px;
+  font-size: 18px;
+  line-height: 1.25;
   max-width: 100%;
+  margin: 0;
 }
 .shop-head-meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 12px;
-  font-size: 13px;
+  gap: 2px 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.shop-head-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.shop-settings-icon {
+  flex-shrink: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #f8f9f6;
   color: var(--ink-2);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.shop-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 .shop-add-product {
-  min-height: 48px;
+  flex: 1;
+  min-height: 40px;
+  padding: 8px 14px;
 }
-@media (max-width: 767px) {
+.shop-team-toggle {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: #f8f9f6;
+  color: var(--ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.shop-team-toggle.open {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: #ffffff;
+}
+@media (min-width: 768px) {
+  .shop-head-card {
+    padding: 16px;
+  }
+  .shop-head-text h1 {
+    font-size: 20px;
+  }
   .shop-add-product {
-    width: 100%;
+    flex: 0 0 auto;
   }
 }
 .team-bar {
@@ -130,27 +183,28 @@
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
+  gap: 8px;
 }
 .kpi {
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
-  padding: 12px 14px;
+  padding: 10px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
 }
 .kpi span {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--muted);
   font-weight: 600;
 }
 .kpi strong {
-  font-size: clamp(16px, 4.2vw, 24px);
-  font-weight: 800;
+  font-size: clamp(16px, 4.2vw, 22px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -164,29 +218,37 @@
   gap: 4px;
   overflow-x: auto;
   scrollbar-width: none;
-  border-bottom: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(28, 54, 14, 0.08);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 2px 8px -4px rgba(28, 54, 14, 0.10);
 }
 .shop-tabs::-webkit-scrollbar {
   display: none;
 }
 .shop-tabs button {
-  flex-shrink: 0;
-  min-height: var(--tap);
+  flex: 1 0 auto;
+  min-height: 38px;
   border: 0;
+  border-radius: 9px;
   background: transparent;
-  padding: 8px 12px;
-  font-size: 14px;
-  font-weight: 700;
+  padding: 6px 12px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  border-bottom: 3px solid transparent;
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 .shop-tabs button.selected {
-  color: var(--ink);
-  border-bottom-color: var(--ink);
+  background: var(--ink);
+  color: #ffffff;
+  font-weight: 700;
 }
 .section-h {
   font-size: 17px;

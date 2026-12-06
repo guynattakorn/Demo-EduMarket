@@ -44,8 +44,17 @@ function getLocalState() {
     return seed;
   }
   try {
-    const raw = fs.readFileSync(LOCAL_DB_PATH, 'utf8');
-    return JSON.parse(raw);
+    const raw = fs.readFileSync(LOCAL_DB_PATH, 'utf8').replace(/^\uFEFF/, '');
+    const parsed = JSON.parse(raw);
+    if (!parsed.marketPromosV1 && Array.isArray(parsed.promotions)) {
+      if (parsed.promotions.length === 0) {
+        const { addSamplePromotions } = require('./seed-data');
+        if (typeof addSamplePromotions === 'function') addSamplePromotions(parsed);
+      }
+      parsed.marketPromosV1 = true;
+      saveLocalState(parsed);
+    }
+    return parsed;
   } catch (e) {
     const seed = getSeedData();
     fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(seed, null, 2), 'utf8');

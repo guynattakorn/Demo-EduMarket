@@ -1,6 +1,9 @@
 /* ==========================================================================
    Base — typography, controls, cards, utilities (monochrome marketplace theme)
    ========================================================================== */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
 html {
   -webkit-text-size-adjust: 100%;
   background: var(--bg);
@@ -44,17 +47,63 @@ textarea {
   min-height: 96px;
   resize: vertical;
 }
-input:focus,
-select:focus,
-textarea:focus {
-  outline: 1px solid var(--ink);
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ink);
   outline-offset: 0;
   border-color: var(--ink);
 }
 button:focus-visible,
 a:focus-visible {
-  outline: 3px solid var(--ink);
+  outline: 2px solid var(--ink);
   outline-offset: 2px;
+}
+
+/* Tabular numerals across all financial, rating, and count readouts */
+.tabular,
+.pcard-price,
+.pcard-rating,
+.pdetail-price,
+.pdetail-meta,
+.cart-line-price,
+.cart-summary,
+.cart-shop-totals,
+.qty-stepper b,
+.badge-count,
+.stat strong,
+.kpi strong {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mobile app feel: hide bulky desktop scrollbars on mobile viewports while preserving scrolling */
+@media (max-width: 767px) {
+  html,
+  body,
+  .sheet-body,
+  .modal,
+  .modal-body {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  html::-webkit-scrollbar,
+  body::-webkit-scrollbar,
+  .sheet-body::-webkit-scrollbar,
+  .modal::-webkit-scrollbar,
+  .modal-body::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 h1 {
@@ -121,12 +170,13 @@ p {
 }
 .btn.black,
 .btn.dark {
-  background: var(--ink) !important;
-  color: #fff !important;
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: transparent;
 }
 .btn.black:hover:not(:disabled),
 .btn.dark:hover:not(:disabled) {
-  background: var(--primary-hover) !important;
+  background: var(--primary-hover);
 }
 .btn:disabled {
   opacity: 1;
@@ -267,14 +317,14 @@ p {
   color: var(--violet);
 }
 .status-chip.lime {
-  background: var(--ink);
-  color: #fff;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
 }
 
-/* Palette utilities (legacy class names) — monochrome ramp; also used as chart bar/legend colors */
+/* Palette utilities (legacy class names) — restrained ramp */
 .lime {
-  background: var(--ink) !important;
-  color: #fff;
+  background: var(--primary-soft);
+  color: var(--primary-strong);
 }
 .peach {
   background: var(--danger-soft) !important;
@@ -473,13 +523,40 @@ p {
   overscroll-behavior: contain;
 }
 
-/* Toast above bottom nav */
+/* Toast in thumb zone above bottom nav */
 .toast {
   background: var(--ink);
   color: #fff;
-  border-radius: var(--radius-sm);
-  bottom: calc(var(--nav-h) + var(--safe-bottom) + 16px);
+  border-radius: 999px;
+  padding: 8px 14px 8px 16px;
+  bottom: calc(var(--nav-h) + var(--safe-bottom) + 14px);
   z-index: 200;
+  font-weight: 600;
+  gap: 8px;
+  pointer-events: auto;
+}
+.toast svg {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.toast-text {
+  min-width: 0;
+}
+.toast-action {
+  border: 0;
+  background: rgb(255 255 255 / 0.12);
+  color: var(--primary);
+  border-radius: 999px;
+  padding: 5px 10px;
+  min-height: 30px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.toast-action:active {
+  transform: scale(0.95);
 }
 @media (min-width: 768px) {
   .toast {

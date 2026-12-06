@@ -6,6 +6,7 @@ import { OrderList } from "../components/OrderList.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { PromotionsTab } from "../components/PromotionsTab.jsx";
 import { ReviewList } from "../components/ReviewList.jsx";
+import { LearningLoop } from "../components/LearningLoop.jsx";
 import { ShopInsights } from "../components/ShopInsights.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
@@ -33,6 +34,7 @@ export function MyShopPage() {
   const shop = myShops.find((s) => s.id === activeShopId) || myShops[0];
   const [tab, sub] = String(shopTab || "orders").split(":");
   const [orderFilter, setOrderFilter] = useState(sub || "pending");
+  const [teamOpen, setTeamOpen] = useState(false);
   useEffect(() => {
     if (sub) setOrderFilter(sub);
   }, [shopTab]);
@@ -76,46 +78,66 @@ export function MyShopPage() {
         </Button>
       </div>
 
-      {/* Block 1: shop header + team */}
+      {/* Block 1: compact shop header + collapsible team */}
       <section className="shop-head-card">
         <div className="shop-head-top">
           <div className="shop-head-id">
-            <ShopLogo shop={shop} />
+            <ShopLogo shop={shop} size="small" />
             <div className="shop-head-text">
               <h1 className="truncate">{shop.name}</h1>
               <div className="shop-head-meta">
                 <span>
-                  <Icon name="pin" size={14} /> {shop.boothLocation || "ยังไม่ระบุบูธ"}
+                  <Icon name="pin" size={13} /> {shop.boothLocation || "ยังไม่ระบุบูธ"}
                 </span>
                 <span>
-                  <Icon name="clock" size={14} /> {shop.openHours || "ยังไม่ระบุเวลา"}
+                  <Icon name="clock" size={13} /> {shop.openHours || "ยังไม่ระบุเวลา"}
                 </span>
               </div>
-              <Button variant="link small" icon="settings" onClick={() => setModal({ type: "shopForm", id: shop.id })}>
-                ตั้งค่าร้าน
-              </Button>
             </div>
           </div>
+          <button
+            type="button"
+            className="shop-settings-icon"
+            onClick={() => setModal({ type: "shopForm", id: shop.id })}
+            aria-label="ตั้งค่าร้าน"
+            title="ตั้งค่าร้าน"
+          >
+            <Icon name="settings" size={18} />
+          </button>
+        </div>
+
+        <div className="shop-head-actions">
           <Button variant="black" icon="plus" className="btn black shop-add-product" onClick={() => setModal({ type: "productForm", shopId: shop.id })}>
             เพิ่มสินค้า
           </Button>
+          <button
+            type="button"
+            className={"shop-team-toggle" + (teamOpen ? " open" : "")}
+            aria-expanded={teamOpen}
+            onClick={() => setTeamOpen((v) => !v)}
+          >
+            <Icon name="users" size={15} />
+            <span>ทีม {shop.members.length} คน</span>
+            <Icon name="chevronDown" size={14} />
+          </button>
         </div>
-        <TeamBar shop={shop} />
+
+        {teamOpen && <TeamBar shop={shop} />}
       </section>
 
       {/* Block 2: KPI */}
       <div className="kpi-grid">
         <div className="kpi">
           <span>ยอดขาย</span>
-          <strong>฿{Nt(stats.revenue)}</strong>
+          <strong className="tabular">฿{Nt(stats.revenue)}</strong>
         </div>
         <div className="kpi">
           <span>รอส่งมอบ</span>
-          <strong>{pending.length}</strong>
+          <strong className="tabular">{pending.length}</strong>
         </div>
         <div className="kpi">
           <span>สินค้า</span>
-          <strong>{products.length}</strong>
+          <strong className="tabular">{products.length}</strong>
           <small>เปิดขาย {products.filter((p) => p.active !== false).length}</small>
         </div>
       </div>
@@ -161,7 +183,21 @@ export function MyShopPage() {
       )}
       {tab === "inventory" && (
         <div className="inventory">
-          {products.length ? products.map((p) => <InventoryRow product={p} key={p.id} />) : <EmptyState>ยังไม่มีสินค้า</EmptyState>}
+          {products.length ? (
+            products.map((p) => <InventoryRow product={p} key={p.id} />)
+          ) : (
+            <EmptyState
+              icon="box"
+              hint="เพิ่มสินค้าชิ้นแรกพร้อมรูปถ่ายและต้นทุนเพื่อเริ่มขายในตลาดนัด"
+              action={
+                <Button variant="black small" icon="plus" onClick={() => setModal({ type: "productForm", shopId: shop.id })}>
+                  เพิ่มสินค้าชิ้นแรก
+                </Button>
+              }
+            >
+              ยังไม่มีสินค้าในร้าน
+            </EmptyState>
+          )}
         </div>
       )}
       {tab === "promotions" && <PromotionsTab shop={shop} />}
@@ -355,17 +391,46 @@ function ShopAlerts({ shop }) {
 
 function InsightsTab({ shop }) {
   const { data, setModal } = Q();
+  const [view, setView] = useState("rounds"); // "rounds" (Learning Loop) | "overview" (ProjectInsights)
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
   return (
     <div className="stack insights-tab">
-      <div className="tools-callout">
-        <strong>คำนวณต้นทุนและจุดคุ้มทุน</strong>
-        <Button variant="link small" onClick={() => setModal({ type: "calculator" })}>
-          เปิด
-        </Button>
+      <div className="insights-subnav" role="tablist" aria-label="มุมมองสรุปผล">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "rounds"}
+          className={view === "rounds" ? "active" : ""}
+          onClick={() => setView("rounds")}
+        >
+          สรุปรอบขาย
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "overview"}
+          className={view === "overview" ? "active" : ""}
+          onClick={() => setView("overview")}
+        >
+          ภาพรวมร้าน
+        </button>
       </div>
-      <ShopAlerts shop={shop} />
-      <ShopInsights shop={shop} />
+
+      {view === "rounds" ? (
+        <LearningLoop shop={shop} />
+      ) : (
+        <>
+          <div className="tools-callout">
+            <strong>คำนวณต้นทุนและจุดคุ้มทุน</strong>
+            <Button variant="link small" onClick={() => setModal({ type: "calculator" })}>
+              เปิด
+            </Button>
+          </div>
+          <ShopAlerts shop={shop} />
+          <ShopInsights shop={shop} />
+        </>
+      )}
+
       {feedback.length > 0 && (
         <section className="card teacher-feedback">
           <h2 className="section-h">ความเห็นจากครู</h2>

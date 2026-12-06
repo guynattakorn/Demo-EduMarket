@@ -92,11 +92,16 @@ export function App() {
   const [adminView, setAdminView] = useState("admin"); // admin: "admin" | "student" | "teacher"
   const [tab, setTab] = useState("market");
   const [modal, setModalRaw] = useState(null);
-  const [toastText, toast] = useState("");
+  const [toastState, setToastState] = useState(null);
+  const toast = useCallback((next) => {
+    if (!next) return setToastState(null);
+    setToastState(typeof next === "string" ? { text: next } : next);
+  }, []);
   const [cart, setCart] = useState([]);
   const [lesson, setLesson] = useState(null);
   const [cartOpen, setCartOpen] = useState(false);
-  const [inboxMode, setInboxMode] = useState("notify"); // "chat" | "notify"
+  const [inboxMode, setInboxMode] = useState("chat"); // "chat" | "notify"
+  const [notifyFilter, setNotifyFilter] = useState("all");
   const [chat, setChat] = useState(null); // { threadKey, shopId, buyerId, peerId, contextProductId, contextOrderId }
   const [shopTab, setShopTab] = useState("orders");
   const [activeShopId, setActiveShopIdRaw] = useState(null);
@@ -138,10 +143,10 @@ export function App() {
   const online = useOnline();
 
   useEffect(() => {
-    if (!toastText) return;
-    const timer = setTimeout(() => toast(""), 4200);
+    if (!toastState) return;
+    const timer = setTimeout(() => setToastState(null), 4200);
     return () => clearTimeout(timer);
-  }, [toastText]);
+  }, [toastState]);
 
   const role = account?.role === "admin" ? adminView : account?.role;
   // Admins "view as" the demo student/teacher account.
@@ -173,6 +178,16 @@ export function App() {
     setTab(nextTab);
     setLesson(null);
     setCartOpen(false);
+    window.scrollTo?.({ top: 0 });
+  }, []);
+
+  const openMyOrders = useCallback(() => {
+    setNotifyFilter("orders");
+    setInboxMode("notify");
+    setTab("messages");
+    setLesson(null);
+    setCartOpen(false);
+    setModalRaw(null);
     window.scrollTo?.({ top: 0 });
   }, []);
 
@@ -265,7 +280,38 @@ export function App() {
     else if (role !== "admin" && tab !== homeTab) navigate(homeTab);
   });
 
+  const addToCart = useCallback(
+    (productId, deltaQty = 1, { silent = false } = {}) => {
+      const product = data.products.find((p) => p.id === productId);
+      if (!product || product.active === false || product.stock < 1) {
+        toast("สินค้านี้ไม่พร้อมจำหน่ายแล้ว");
+        return false;
+      }
+      const existing = cart.find((c) => c.productId === productId);
+      const currentQty = existing?.qty || 0;
+      const nextQty = currentQty + Math.max(1, Number(deltaQty) || 1);
+      if (nextQty > product.stock) {
+        toast(`จำนวนในตะกร้าครบสต็อกแล้ว (${product.stock} ชิ้น)`);
+        return false;
+      }
+      setCart(existing ? cart.map((c) => (c.productId === productId ? { ...c, qty: nextQty } : c)) : [...cart, { productId, qty: nextQty }]);
+      if (!silent) {
+        toast({
+          text: deltaQty > 1 ? `เพิ่ม ${deltaQty} ชิ้นลงตะกร้าแล้ว` : "เพิ่มลงตะกร้าแล้ว",
+          actionLabel: "ดูตะกร้า ›",
+          onAction: () => {
+            setModalRaw(null);
+            setCartOpen(true);
+          },
+        });
+      }
+      return true;
+    },
+    [data.products, cart, toast],
+  );
+
   const unread = data.notifications.filter((n) => n.to === user?.id && !n.read).length;
+  const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
   const navItems = role === "admin" ? [] : NAV[role] || NAV.student;
 
   const ctx = {
@@ -279,14 +325,19 @@ export function App() {
     modal,
     setModal,
     toast,
+    logout,
     cart,
     setCart,
+    addToCart,
     lesson,
     setLesson,
     cartOpen,
     setCartOpen,
     inboxMode,
     setInboxMode,
+    notifyFilter,
+    setNotifyFilter,
+    openMyOrders,
     chat,
     setChat,
     openChat,
@@ -366,15 +417,28 @@ export function App() {
           </aside>
 
           <div className="shell-main">
-            <header className="mobile-topbar">
-              {brand}
-              <div className="mobile-topbar-user">
-                <Avatar name={user?.name} size="small" />
-                <button className="icon-btn" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
-                  <Icon name="logout" />
-                </button>
-              </div>
-            </header>
+            {tab !== "market" && (
+              <header className="mobile-topbar">
+                {brand}
+                <div className="mobile-topbar-user">
+                  {role === "student" && (
+                    <button
+                      type="button"
+                      className="icon-btn topbar-cart-btn"
+                      onClick={() => setCartOpen(true)}
+                      aria-label={`ตะกร้าสินค้า ${cartCount} ชิ้น`}
+                    >
+                      <Icon name="cart" size={21} />
+                      {cartCount > 0 && <b className="badge-count">{cartCount}</b>}
+                    </button>
+                  )}
+                  <Avatar name={user?.name} size="small" />
+                  <button type="button" className="icon-btn" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
+                    <Icon name="logout" size={19} />
+                  </button>
+                </div>
+              </header>
+            )}
 
             {account.role === "admin" && (
               <div className="admin-viewbar">
@@ -440,10 +504,23 @@ export function App() {
       ) : (
         <LoginPage onLogin={login} />
       )}
-      {toastText && (
+      {toastState && (
         <div className="toast" role="status">
-          <Icon name="check" />
-          {toastText}
+          <Icon name="check" size={18} />
+          <span className="toast-text">{toastState.text}</span>
+          {toastState.actionLabel && toastState.onAction && (
+            <button
+              type="button"
+              className="toast-action"
+              onClick={() => {
+                const fn = toastState.onAction;
+                setToastState(null);
+                fn();
+              }}
+            >
+              {toastState.actionLabel}
+            </button>
+          )}
         </div>
       )}
       {modal && account && <ModalRouter modal={modal} />}

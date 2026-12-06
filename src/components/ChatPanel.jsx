@@ -84,14 +84,26 @@ export function ChatPanel() {
               </span>
             </button>
           ))}
-          {!visible.length && <EmptyState>ยังไม่มีห้องแชท</EmptyState>}
+          {!visible.length && (
+            <EmptyState icon="chat" hint="เมื่อคุณแชทกับร้านค้าหรือลูกค้า ห้องสนทนาจะปรากฏที่นี่">
+              ยังไม่มีห้องแชท
+            </EmptyState>
+          )}
         </div>
       </aside>
       <section className="chat-room" aria-label="หน้าต่างสนทนา">
         {selected ? (
           <ChatRoom thread={selected} onBack={() => setChat(null)} key={selected.key} />
         ) : (
-          <div className="chat-placeholder">เลือกห้องแชทเพื่อเริ่มคุย</div>
+          <div className="chat-placeholder">
+            <div className="chat-placeholder-box">
+              <span className="empty-icon" aria-hidden="true">
+                <Icon name="chat" size={24} />
+              </span>
+              <strong>เลือกห้องแชทเพื่อเริ่มคุย</strong>
+              <small>คลิกรายชื่อทางซ้ายเพื่อดูข้อความ สอบถามสินค้า หรือนัดรับที่บูธ</small>
+            </div>
+          </div>
         )}
       </section>
     </div>

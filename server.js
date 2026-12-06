@@ -6,6 +6,7 @@ const db = require('./db/supabase');
 const { supabase, sb } = db;
 const auth = require('./db/auth');
 const uploads = require('./db/uploads');
+const aiCoach = require('./db/ai-coach');
 
 const PORT = process.env.PORT || 3000;
 
@@ -173,6 +174,16 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, result);
       }
 
+      // 6. Hybrid AI Coach for Learning Loop (Gemini Free Tier + Cache + Graceful Fallback)
+      if (cleanUrl === '/api/ai/analyze-round' && req.method === 'POST') {
+        const body = await parseBody(req, 256 * 1024);
+        if (!body || !body.payload) {
+          return sendJson(res, 400, { ok: false, error: 'Missing round payload' });
+        }
+        const result = await aiCoach.analyzeRound(body.payload, { forceRefresh: Boolean(body.forceRefresh) });
+        return sendJson(res, 200, result);
+      }
+
       return sendJson(res, 404, { error: 'API endpoint not found' });
     } catch (err) {
       const status = err.statusCode || 500;
@@ -238,7 +249,11 @@ const server = http.createServer(async (req, res) => {
       res.end('Server Error: ' + err.message);
       return;
     }
-    res.writeHead(200, { 'Content-Type': contentType });
+    const noStore = ext === '.html' || ext === '.css' || ext === '.js';
+    res.writeHead(200, {
+      'Content-Type': contentType,
+      ...(noStore ? { 'Cache-Control': 'no-store' } : {}),
+    });
     res.end(content);
   });
 });

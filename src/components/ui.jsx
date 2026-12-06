@@ -53,6 +53,9 @@ export const Bp = {
   grid: "M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z",
   box: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8",
   sparkle: "M12 3v18M3 12h18",
+  info: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20zM12 16v-4M12 8h.01",
+  eye: "M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
+  eyeOff: "M17.9 17.9A10.7 10.7 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.1-5.9M9.9 4.2A10 10 0 0 1 12 5c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2M3 3l18 18",
 };
 
 /** ไอคอน SVG — เดิมชื่อ _t */
@@ -88,11 +91,18 @@ export function Chip({ children: t, color: e = "" }) {
   return <span className={"chip " + e}>{t}</span>;
 }
 
-/** กล่องแสดงสถานะว่าง — เดิมชื่อ Xt */
-export function EmptyState({ children: t }) {
+/** กล่องแสดงสถานะว่าง (รองรับไอคอน คำอธิบาย และปุ่มนำทาง) — เดิมชื่อ Xt */
+export function EmptyState({ children: t, icon, hint, action }) {
   return (
     <div className="empty">
+      {icon && (
+        <span className="empty-icon" aria-hidden="true">
+          <Icon name={icon} size={24} />
+        </span>
+      )}
       <p>{t}</p>
+      {hint && <small className="empty-hint">{hint}</small>}
+      {action && <div className="empty-action">{action}</div>}
     </div>
   );
 }
