@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
-import { CATEGORIES, MAX_LEAD_DAYS, leadDaysOf } from "../config/constants.js";
+import { CATEGORIES, DESC_MAX, MAX_LEAD_DAYS, NAME_MAX, categoryOf, leadDaysOf } from "../config/constants.js";
 import { Q } from "../state/context.js";
 import { St, ct } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -14,7 +14,7 @@ export function ProductFormModal({ id, shopId }) {
   const existing = data.products.find((p) => p.id === id);
   const [form, setForm] = useState(
     existing
-      ? { ...existing, cost: existing.cost ?? "", leadDays: leadDaysOf(existing), images: existing.images?.length ? existing.images : existing.image ? [existing.image] : [] }
+      ? { ...existing, category: categoryOf(existing), cost: existing.cost ?? "", leadDays: leadDaysOf(existing), images: existing.images?.length ? existing.images : existing.image ? [existing.image] : [] }
       : {
           name: "",
           price: 25,
@@ -91,7 +91,7 @@ export function ProductFormModal({ id, shopId }) {
       <div className="two-col">
         <div>
           <Field label="ชื่อสินค้า">
-            <input required maxLength={70} value={form.name} onChange={(e) => set("name", e.target.value)} />
+            <input required maxLength={NAME_MAX} value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
           <Field label="หมวดหมู่">
             <select value={form.category} onChange={(e) => set("category", e.target.value)}>
@@ -114,10 +114,10 @@ export function ProductFormModal({ id, shopId }) {
           {margin !== null && (
             <div className={"pform-margin tabular" + (margin < 0 ? " is-loss" : margin === 0 ? " is-even" : " is-profit")} role="status">
               {margin < 0
-                ? `ราคาขายต่ำกว่าต้นทุน ฿${Math.abs(margin)}/ชิ้น`
+                ? `ราคาขายต่ำกว่าต้นทุน ${Math.abs(margin)} บาท/ชิ้น`
                 : margin === 0
-                  ? "เท่าทุน (กำไร ฿0/ชิ้น)"
-                  : `กำไรเบื้องต้น ฿${margin}/ชิ้น (${marginPct}%)`}
+                  ? "เท่าทุน (กำไร 0 บาท/ชิ้น)"
+                  : `กำไรเบื้องต้น ${margin} บาท/ชิ้น (${marginPct}%)`}
             </div>
           )}
           <Field label="พร้อมส่งมอบใน (วัน)">
@@ -163,7 +163,7 @@ export function ProductFormModal({ id, shopId }) {
             </div>
           </div>
           <Field label="รายละเอียด">
-            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={600} />
+            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={DESC_MAX} />
           </Field>
         </div>
       </div>

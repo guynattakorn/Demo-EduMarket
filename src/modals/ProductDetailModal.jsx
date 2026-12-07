@@ -2,15 +2,16 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // หน้าสินค้าแบบเต็มจอ (แนวเดียวกับแอป SASOM): แถบบนมีปุ่มย้อนกลับ · รูปหลายรูปเลื่อนดูได้ + แถวรูปย่อ ·
 // ชื่อ · ราคา/ขายแล้ว สองช่อง · รายละเอียดแบบพับได้ · แถวเมนู › · การ์ดร้าน · สินค้าอื่น · แถบล่าง หัวใจ | ใส่ตะกร้า | ซื้อเลย
+import { isShopOpen } from "../lib/shop-verify.js";
 import { useEffect, useRef, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
-import { PromoChips } from "../components/PromoChips.jsx";
+import { dealsOf } from "../lib/deals.js";
 import { ReviewList } from "../components/ReviewList.jsx";
 import { Button, EmptyState, Field, Icon } from "../components/ui.jsx";
-import { deliveryLabel, leadDaysOf, readyByDate } from "../config/constants.js";
-import { stockLabel } from "../components/ProductCard.jsx";
-import { livePromotions, productPricing } from "../lib/pricing.js";
+import { categoryOf, leadDaysOf, readyByDate, shopThreadKey } from "../config/constants.js";
+import { productPricing } from "../lib/pricing.js";
+import { pickupOf } from "../lib/pickup.js";
 import { Q } from "../state/context.js";
 import { Xu, bl, na, productSold } from "../state/selectors.js";
 import { Nt, Pt, St, ct } from "../utils/format.js";
@@ -18,7 +19,8 @@ import { Nt, Pt, St, ct } from "../utils/format.js";
 /** รูปทั้งหมดของสินค้า (สินค้าเก่ามีรูปเดียวใน image) */
 export const imagesOf = (p) => (p?.images?.length ? p.images : p?.image ? [p.image] : []);
 
-function Gallery({ product }) {
+// v54: ปุ่มหัวใจ (corner) วางบนรูป มุมขวาล่าง
+function Gallery({ product, corner }) {
   const imgs = imagesOf(product);
   const [idx, setIdx] = useState(0);
   const track = useRef(null);
@@ -31,6 +33,7 @@ function Gallery({ product }) {
     return (
       <div className="pp-gallery is-empty">
         <ProductImage p={product} large />
+        {corner}
       </div>
     );
   return (
@@ -56,6 +59,7 @@ function Gallery({ product }) {
             {idx + 1}/{imgs.length}
           </span>
         )}
+        {corner}
       </div>
       {imgs.length > 1 && (
         <div className="pp-thumbs" role="group" aria-label="รูปสินค้า">
@@ -84,8 +88,79 @@ function Row({ title, extra, open, onToggle, children }) {
   );
 }
 
+/** ส่งข้อความหาผู้ขายจากหน้าสินค้า (แบบ Facebook Marketplace): พิมพ์หรือแตะคำถามสำเร็จรูป แล้วส่งได้ทันที */
+const QUICK_ASK = ["ยังมีของอยู่ไหม", "นัดรับที่ไหนได้บ้าง", "ได้ของวันไหน"];
+function AskSeller({ product, shop, own = false }) {
+  const { user, dispatch, openChat, setModal } = Q();
+  const [msg, setMsg] = useState(QUICK_ASK[0]);
+  const [sent, setSent] = useState(false);
+  const goChat = () => {
+    setModal(null);
+    openChat({ shopId: shop.id, contextProductId: product.id });
+  };
+  const send = (ev) => {
+    ev.preventDefault();
+    const text = msg.trim();
+    if (!text) return;
+    dispatch({
+      type: "MESSAGE",
+      item: {
+        id: St("msg"),
+        threadKey: shopThreadKey(shop.id, user.id),
+        shopId: shop.id,
+        buyerId: user.id,
+        from: user.id,
+        to: shop.ownerId || shop.members[0] || null,
+        senderName: user.name,
+        date: ct(),
+        text,
+        contextProductId: product.id,
+      },
+    });
+    setSent(true);
+  };
+  return (
+    <section className="pp-ask" aria-label="ส่งข้อความหาผู้ขาย">
+      <h3 className="pp-ask-h">
+        <span className="pp-ask-ic">
+          <Icon name="chat" size={17} />
+        </span>
+        ส่งข้อความหาผู้ขาย
+      </h3>
+      {own ? (
+        <p className="pp-own-note">สินค้าของร้านคุณ ลูกค้าจะเห็นช่องนี้และทักร้านได้จากตรงนี้</p>
+      ) : sent ? (
+        <div className="pp-ask-sent">
+          <span>
+            <Icon name="check" size={16} /> ส่งถึง {shop.name} แล้ว
+          </span>
+          <button type="button" className="pp-ask-go" onClick={goChat}>
+            ดูแชท
+          </button>
+        </div>
+      ) : (
+        <>
+          <div className="pp-ask-quick">
+            {QUICK_ASK.map((q) => (
+              <button type="button" className={msg === q ? "is-on" : ""} onClick={() => setMsg(q)} key={q}>
+                {q}
+              </button>
+            ))}
+          </div>
+          <form className="pp-ask-form" onSubmit={send}>
+            <input value={msg} onChange={(e) => setMsg(e.target.value)} maxLength={300} aria-label="ข้อความถึงผู้ขาย" placeholder="พิมพ์ข้อความ" />
+            <button type="submit" className="pp-ask-send" disabled={!msg.trim()}>
+              ส่ง
+            </button>
+          </form>
+        </>
+      )}
+    </section>
+  );
+}
+
 export function ProductDetailModal({ id }) {
-  const { data, user, role, dispatch, setModal, cart, addToCart, setCartOpen, toast, openChat } = Q();
+  const { data, user, role, dispatch, setModal, cart, addToCart, setCartOpen, toast, openChat, buyNow: openBuyNow } = Q();
   const product = data.products.find((p) => p.id === id);
   const shop = data.shops.find((s) => s.id === product?.shopId);
   const [open, setOpen] = useState({ detail: true });
@@ -123,21 +198,22 @@ export function ProductDetailModal({ id }) {
 
   const pricing = productPricing(data, product);
   const shopStats = na(data, shop.id);
-  const sold = productSold(data, product.id);
   const reviews = data.reviews.filter((r) => r.productId === id);
   const isMember = shop.members.includes(user.id);
   const canBuy = role === "student" && !isMember;
+  // v53: หน้าสินค้าทุกอันมีช่องทักผู้ขาย + ปุ่มซื้อเหมือนกัน · สินค้าร้านตัวเองเห็นหน้าตาเดียวกันแต่กดไม่ได้ (ซื้อของร้านตัวเองไม่ได้)
+  const showBuy = role === "student";
   const unavailable = product.active === false || product.stock < 1;
   const inCart = cart.find((c) => c.productId === id)?.qty || 0;
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
   const wished = product.wishedBy.includes(user.id);
   const lead = leadDaysOf(product);
-  const hasPromo = livePromotions(data, shop.id).some((p) => p.type === "voucher" || p.type === "code");
+  const deals = dealsOf(data, product, pricing);
   const toggle = (key) => setOpen((o) => ({ ...o, [key]: !o[key] }));
 
   // สินค้าอื่น: ร้านเดียวกันก่อน แล้วตามด้วยหมวดเดียวกัน
-  const others = data.products.filter((p) => p.id !== product.id && p.active !== false && p.stock > 0);
-  const similar = [...others.filter((p) => p.shopId === shop.id), ...others.filter((p) => p.shopId !== shop.id && p.category === product.category)].slice(0, 8);
+  const others = data.products.filter((p) => p.id !== product.id && p.active !== false && p.stock > 0 && isShopOpen(data.shops.find((s) => s.id === p.shopId)));
+  const similar = [...others.filter((p) => p.shopId === shop.id), ...others.filter((p) => p.shopId !== shop.id && categoryOf(p) === categoryOf(product))].slice(0, 8);
 
   const share = async () => {
     const url = `${location.origin}/?product=${encodeURIComponent(product.id)}`;
@@ -153,11 +229,11 @@ export function ProductDetailModal({ id }) {
     if (inCart >= product.stock) return toast(`ในตะกร้ามีครบ ${product.stock} ชิ้นแล้ว`);
     addToCart(id, 1);
   };
-  const buyNow = () => {
+  // v60: ซื้อเลย = หน้าสั่งซื้อของชิ้นนี้ชิ้นเดียว (ของในตะกร้าไม่ถูกสั่งไปด้วย)
+  const meet = pickupOf(product, shop);
+  const buyNowClick = () => {
     if (unavailable) return;
-    if (!inCart && !addToCart(id, 1, { silent: true })) return;
-    close();
-    setCartOpen(true);
+    openBuyNow(id);
   };
 
   return (
@@ -186,98 +262,96 @@ export function ProductDetailModal({ id }) {
 
       <div className="pp-scroll" ref={scroller}>
         <div className="pp-main">
-          <Gallery product={product} key={product.id} />
+          <Gallery
+            product={product}
+            key={product.id}
+            corner={
+              canBuy && (
+                <button
+                  type="button"
+                  className={"pp-heart pp-photo-heart" + (wished ? " is-on" : "")}
+                  aria-pressed={wished}
+                  aria-label="สนใจสินค้านี้"
+                  onClick={() => dispatch({ type: "WISH", id, user: user.id })}
+                >
+                  <Icon name="heart" size={20} />
+                  <span className="tabular">{bl(product)}</span>
+                </button>
+              )
+            }
+          />
 
           <div className="pp-info">
-            <div className="pp-chips">
-              <span className={"status-chip " + (product.stock <= 0 ? "red" : "green")}>{stockLabel(product)}</span>
-              <span className={"status-chip " + (lead > 0 ? "lime" : "gray")}>{deliveryLabel(product)}</span>
-              {pricing.discount > 0 && <span className="status-chip red">{pricing.label}</span>}
-              {product.active === false && <span className="status-chip gray">ปิดการขาย</span>}
-            </div>
+            {(product.stock <= 0 || product.active === false) && (
+              <div className="pp-chips">
+                {product.stock <= 0 && <span className="status-chip red">สินค้าหมด</span>}
+                {product.active === false && <span className="status-chip gray">ปิดการขาย</span>}
+              </div>
+            )}
             <h2 className="pp-name">{product.name}</h2>
-            <div className="pp-stats">
+            {/* v61: ราคา / เหลือ / ดาว ในแถวเดียว แล้วตามด้วยโปรโมชันทั้งหมดของชิ้นนี้ */}
+            <div className="pp-stats is-3">
               <div>
                 <small>ราคา</small>
-                <strong className="tabular">
+                <strong className={"tabular" + (pricing.discount > 0 ? " is-sale-price" : "")}>
                   {Nt(pricing.price)} บาท
                   {pricing.discount > 0 && <s>{Nt(pricing.originalPrice)}</s>}
                 </strong>
               </div>
               <div>
-                <small>ขายแล้ว</small>
-                <strong className="tabular">{Nt(sold)} ชิ้น</strong>
+                <small>เหลือ</small>
+                <strong className="tabular">{product.stock > 0 ? `${Nt(product.stock)} ชิ้น` : "หมด"}</strong>
+              </div>
+              <div>
+                <small>รีวิว</small>
+                <strong className="tabular">
+                  {reviews.length ? (
+                    <>
+                      <span className="pp-star-ic">★</span> {Xu(data, product.id).toFixed(1)}
+                    </>
+                  ) : (
+                    "-"
+                  )}
+                </strong>
               </div>
             </div>
+            {deals.length > 0 && (
+              <section className="pp-deals" aria-label="โปรโมชัน">
+                <small>โปรโมชัน</small>
+                <ul>
+                  {deals.map((d) => (
+                    <li key={d.id}>
+                      <b>{d.kind === "discount" ? `${d.text} ชิ้นนี้` : d.text}</b>
+                      <span>{d.kind === "discount" ? `จาก ${Nt(pricing.originalPrice)} เหลือ ${Nt(pricing.price)} บาท` : "นับรวมทุกชิ้นในร้านนี้ ลดให้เองตอนสั่งซื้อ"}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+            {/* v60: จุดนัดรับที่ร้านกำหนด แสดงชัดในหน้าโพสต์ */}
+            <section className="pp-meet" aria-label="นัดรับสินค้า">
+              <span className="pp-meet-ic" aria-hidden="true">
+                <Icon name="pin" size={20} />
+              </span>
+              <div className="pp-meet-body">
+                <small>นัดรับที่</small>
+                <strong>{meet.place || "ร้านยังไม่ระบุจุดนัดรับ"}</strong>
+                {meet.times.length > 0 && <p className="pp-meet-times">{meet.times.map((t) => t.label).join(" · ")}</p>}
+                <p className="pp-meet-lead">{lead > 0 ? `สั่งล่วงหน้า ${lead} วัน ได้ประมาณ ${Pt(readyByDate(lead))}` : "รับได้หลังร้านรับออเดอร์"}</p>
+              </div>
+            </section>
+            {showBuy && !unavailable && <AskSeller product={product} shop={shop} own={isMember} key={product.id} />}
           </div>
         </div>
 
         <div className="pp-sheet">
           <Row title="รายละเอียดสินค้า" open={open.detail} onToggle={() => toggle("detail")}>
-            <dl className="pp-spec">
-              <div>
-                <dt>ร้าน</dt>
-                <dd>
-                  <button type="button" className="pp-link" onClick={() => setModal({ type: "store", id: shop.id })}>
-                    {shop.name} <Icon name="chevronRight" size={14} />
-                  </button>
-                </dd>
-              </div>
-              <div>
-                <dt>หมวด</dt>
-                <dd>{product.category || "-"}</dd>
-              </div>
-            </dl>
             {product.description && <p className="pp-desc">{product.description}</p>}
+            {/* v64: ไม่เขียนชื่อร้าน/หมวดแล้ว มีแค่ปุ่มไปหน้าร้าน */}
+            <button type="button" className="pp-shop-btn" onClick={() => setModal({ type: "store", id: shop.id, back: { type: "product", id: product.id } })}>
+              <Icon name="store" size={18} /> ดูหน้าร้าน <Icon name="chevronRight" size={16} />
+            </button>
           </Row>
-
-          <Row title="การรับสินค้า" open={open.pickup} onToggle={() => toggle("pickup")}>
-            <div className="pdetail-pickup">
-              <div>
-                <Icon name="clock" size={19} />
-                <div>
-                  <strong>{lead > 0 ? `พร้อมส่งมอบใน ${lead} วัน` : "พร้อมส่งมอบทันที"}</strong>
-                  <small>{lead > 0 ? `สั่งวันนี้ ได้ประมาณ ${Pt(readyByDate(lead))}` : "หลังร้านยืนยันคำสั่งซื้อ"}</small>
-                </div>
-              </div>
-              {product.pickupPlace ? (
-                <div>
-                  <Icon name="pin" size={19} />
-                  <div>
-                    <strong>จุดนัดรับ</strong>
-                    <small>
-                      {product.pickupPlace}
-                      {product.pickupSlots?.length ? ` · ${product.pickupSlots.join(", ")}` : ""}
-                    </small>
-                  </div>
-                </div>
-              ) : (
-                <div>
-                  <Icon name="store" size={19} />
-                  <div>
-                    <strong>รับที่บูธ</strong>
-                    <small>
-                      {shop.boothLocation || "ยังไม่ระบุบูธ"}
-                      {shop.openHours ? ` · ${shop.openHours}` : ""}
-                    </small>
-                  </div>
-                </div>
-              )}
-              <div>
-                <Icon name="users" size={19} />
-                <div>
-                  <strong>นัดเจอในโรงเรียน</strong>
-                  <small>เลือกจุดและเวลาในตะกร้า</small>
-                </div>
-              </div>
-            </div>
-          </Row>
-
-          {hasPromo && (
-            <Row title="โปรโมชันร้าน" open={open.promo} onToggle={() => toggle("promo")}>
-              <PromoChips shopId={shop.id} />
-            </Row>
-          )}
 
           <Row
             title="รีวิว"
@@ -313,17 +387,6 @@ export function ProductDetailModal({ id }) {
             )}
           </Row>
 
-          <button type="button" className="pdetail-shop-card pp-shop" onClick={() => setModal({ type: "store", id: shop.id })}>
-            <ShopLogo shop={shop} size="small" />
-            <div className="pdetail-shop-text">
-              <strong className="truncate">{shop.name}</strong>
-              <small className="truncate tabular">
-                ★ {shopStats.reviewCount ? shopStats.rating.toFixed(1) : "–"} · ขายแล้ว {Nt(shopStats.sold)} ชิ้น
-                {shop.boothLocation ? ` · ${shop.boothLocation}` : ""}
-              </small>
-            </div>
-            <span className="pdetail-shop-link">ดูร้าน ›</span>
-          </button>
           {isMember && <p className="pp-mine">สินค้าของร้านคุณ</p>}
         </div>
 
@@ -365,22 +428,13 @@ export function ProductDetailModal({ id }) {
         )}
       </div>
 
-      {canBuy && (
+      {showBuy && (
         <footer className="pp-bar">
-          <button
-            type="button"
-            className={"pp-heart" + (wished ? " is-on" : "")}
-            aria-pressed={wished}
-            aria-label="สนใจสินค้านี้"
-            onClick={() => dispatch({ type: "WISH", id, user: user.id })}
-          >
-            <Icon name="heart" size={22} />
-            <span className="tabular">{bl(product)}</span>
-          </button>
-          <Button variant="outline" icon="cart" disabled={unavailable} onClick={addOne}>
+          {isMember && <p className="pp-own-bar">สินค้าของร้านคุณ ซื้อเองไม่ได้</p>}
+          <Button variant="outline" icon="cart" disabled={unavailable || isMember} onClick={addOne}>
             {inCart > 0 ? `ใส่ตะกร้า (${inCart})` : "ใส่ตะกร้า"}
           </Button>
-          <Button variant="black" disabled={unavailable} onClick={buyNow}>
+          <Button variant="primary pp-buy-btn" disabled={unavailable || isMember} onClick={buyNowClick}>
             {unavailable ? "สินค้าหมด" : "ซื้อเลย"}
           </Button>
         </footer>

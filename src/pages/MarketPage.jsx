@@ -1,11 +1,13 @@
 // pages/MarketPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { voucherText } from "../lib/deals.js";
+import { isShopOpen } from "../lib/shop-verify.js";
 import { Art } from "../components/Art.jsx";
 import { useMemo, useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
-import { ACTIVE_ORDER_STATUSES, CATEGORIES, leadDaysOf } from "../config/constants.js";
+import { ACTIVE_ORDER_STATUSES, CATEGORIES, categoryOf, leadDaysOf } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
 import { Xu, soldCountMap } from "../state/selectors.js";
@@ -15,14 +17,11 @@ const ALL = "ทั้งหมด";
 
 /** หมวดในตลาดนัดใช้ภาพประกอบชุดเดียวกับหน้าปั้นร้าน */
 const CAT_ART = {
-  all: ["cart", "t-lime"],
-  food: ["bake", "t-tan"],
-  craft: ["mold", "t-vio"],
-  stationery: ["clip", "t-sky"],
-  sale: ["coin", "t-red"],
-  ready: ["clock", "t-amb"],
-  wish: ["star", "t-amb"],
-  myclass: ["team", "t-sky"],
+  all: ["stall", "t-lime"],
+  food: ["bowl", "t-sky"],
+  drink: ["drink", "t-amb"],
+  sweet: ["sweet", "t-red"],
+  other: ["more", "t-vio"],
 };
 
 /** หน้า "ตลาดนัด" — Grab-style Clean White Header + Circular Monochrome SVG Categories + 4-Tab Sort Bar + Tight 2-Col Grid */
@@ -48,10 +47,10 @@ export function MarketPage() {
 
   const products = useMemo(() => {
     const list = data.products.filter((p) => {
-      if (p.active === false) return false;
-      if (category !== ALL && p.category !== category) return false;
+      if (p.active === false || !isShopOpen(shopOf(p))) return false; // v52: ร้านที่ครูยังไม่อนุมัติไม่ขึ้นในตลาด
+      if (category !== ALL && categoryOf(p) !== category) return false;
       const shop = shopOf(p);
-      if (q && !`${p.name} ${shop?.name || ""} ${shop?.boothLocation || ""}`.toLowerCase().includes(q)) return false;
+      if (q && !`${p.name} ${shop?.name || ""} ${p.pickupPlace || shop?.boothLocation || ""}`.toLowerCase().includes(q)) return false;
       if (myClassOnly && !myClassIds.includes(shop?.classId)) return false;
       if (readyToday && (leadDaysOf(p) > 0 || p.stock <= 0)) return false;
       if (onSale && productPricing(data, p).discount <= 0) return false;
@@ -85,10 +84,10 @@ export function MarketPage() {
   const showInGridPoster = false; // เจ้าของสั่งเอาการ์ดไฮไลต์ (ดีลเด็ดวันนี้) ออกจากฟีด
 
   const posters = useMemo(() => {
-    const active = data.products.filter((p) => p.active !== false && p.stock > 0);
+    const active = data.products.filter((p) => p.active !== false && p.stock > 0 && isShopOpen(shopOf(p)));
     const saleItems = active.map((p) => ({ p, pr: productPricing(data, p) })).filter((x) => x.pr.discount > 0);
     const readyItems = active.filter((p) => leadDaysOf(p) === 0);
-    const voucherPromo = (data.promotions || []).find((pr) => !pr.deleted && pr.active !== false && (pr.type === "code" || pr.type === "voucher"));
+    const voucherPromo = (data.promotions || []).find((pr) => !pr.deleted && pr.active !== false && pr.type === "voucher");
     const voucherShop = voucherPromo ? data.shops.find((s) => s.id === voucherPromo.shopId) : null;
     const list = [];
     if (saleItems.length > 0) {
@@ -98,7 +97,7 @@ export function MarketPage() {
         id: "sale",
         tag: "ดีลเด็ดวันนี้",
         headline: `ลดสูงสุด 15%`,
-        sub: `${saleItems.length} รายการ · เริ่ม ฿${Nt(Math.min(...saleItems.map((x) => x.pr.price)))}`,
+        sub: `${saleItems.length} รายการ · เริ่ม ${Nt(Math.min(...saleItems.map((x) => x.pr.price)))} บาท`,
         cta: "ดูโปรลด ›",
         image: hero.image,
         onClick: () => setOnSale(true),
@@ -120,9 +119,9 @@ export function MarketPage() {
       const hero = active.find((p) => p.shopId === voucherShop.id && p.image);
       list.push({
         id: "voucher",
-        tag: voucherPromo.code ? `โค้ด ${voucherPromo.code}` : "คูปองร้าน",
+        tag: "ซื้อครบลด",
         headline: voucherShop.name,
-        sub: voucherPromo.title || "รับส่วนลดเมื่อช้อปในร้าน",
+        sub: voucherText(voucherPromo),
         cta: "เข้าร้านเลย ›",
         image: hero?.image,
         onClick: () => setModal({ type: "store", id: voucherShop.id }),
@@ -148,65 +147,26 @@ export function MarketPage() {
     setMyClassOnly(false);
   };
 
+  const pickCat = (c) => setCategory((cur) => (cur === c ? ALL : c));
   const shortcuts = [
     {
       key: "all",
       label: "ทั้งหมด",
-      active: category === ALL && !onSale && !readyToday && !wishedOnly,
+      active: category === ALL,
       onClick: () => {
         setCategory(ALL);
         setOnSale(false);
         setReadyToday(false);
         setWishedOnly(false);
+        setMyClassOnly(false);
       },
     },
-    {
-      key: "food",
-      label: "อาหาร & น้ำ",
-      active: category === CATEGORIES[0],
-      onClick: () => setCategory((c) => (c === CATEGORIES[0] ? ALL : CATEGORIES[0])),
-    },
-    {
-      key: "craft",
-      label: "แฮนด์เมด",
-      active: category === CATEGORIES[1],
-      onClick: () => setCategory((c) => (c === CATEGORIES[1] ? ALL : CATEGORIES[1])),
-    },
-    {
-      key: "stationery",
-      label: "เครื่องเขียน",
-      active: category === CATEGORIES[2],
-      onClick: () => setCategory((c) => (c === CATEGORIES[2] ? ALL : CATEGORIES[2])),
-    },
-    {
-      key: "sale",
-      label: "โปรลดราคา",
-      active: onSale,
-      onClick: () => setOnSale((v) => !v),
-    },
-    {
-      key: "ready",
-      label: "รับวันนี้",
-      active: readyToday,
-      onClick: () => setReadyToday((v) => !v),
-    },
-    ...(!isTeacher
-      ? [
-          {
-            key: "wish",
-            label: "ที่สนใจ",
-            active: wishedOnly,
-            onClick: () => setWishedOnly((v) => !v),
-          },
-        ]
-      : [
-          {
-            key: "myclass",
-            label: "ห้องของฉัน",
-            active: myClassOnly,
-            onClick: () => setMyClassOnly((v) => !v),
-          },
-        ]),
+    ...[
+      ["food", CATEGORIES[0]],
+      ["drink", CATEGORIES[1]],
+      ["sweet", CATEGORIES[2]],
+      ["other", CATEGORIES[3]],
+    ].map(([key, c]) => ({ key, label: c, active: category === c, onClick: () => pickCat(c) })),
   ];
 
 
@@ -249,9 +209,9 @@ export function MarketPage() {
             <button
               type="button"
               className="m-topbar-btn m-topbar-logout"
-              onClick={logout}
-              aria-label="ออกจากระบบ"
-              title={`ออกจากระบบ (${user?.name || ""})`}
+              onClick={() => setModal({ type: "profile" })}
+              aria-label={`โปรไฟล์ ${user?.name || ""}`}
+              title="โปรไฟล์"
             >
               <Avatar name={user?.name} size="small" />
             </button>
@@ -267,7 +227,7 @@ export function MarketPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาอาหาร ขนม ร้าน หรือบูธ..."
+              placeholder="ค้นหาอาหาร ขนม ร้าน หรือจุดนัดรับ..."
               aria-label="ค้นหาสินค้าหรือร้านค้า"
               enterKeyHint="search"
             />

@@ -1,0 +1,85 @@
+// components/PromptPayQr.jsx
+// แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+// v52: QR พร้อมเพย์มียอดเงิน ของร้าน 1 ร้าน + ปุ่มบันทึกรูป (เปิดในแอปธนาคารจากรูปได้) + ปุ่มแนบสลิป
+import { useMemo, useState } from "react";
+import { isDemoPromptpay, maskPromptpay, promptpayPayload } from "../lib/promptpay.js";
+import { qrSvg } from "../lib/qr.js";
+import { Nt } from "../utils/format.js";
+import { uploadImage } from "../utils/upload.js";
+import { Icon } from "./ui.jsx";
+
+/** QR พร้อมเพย์ (SVG) */
+export function PromptPayQr({ id, amount, name, shopName }) {
+  const qr = useMemo(() => {
+    try {
+      return qrSvg(promptpayPayload(id, amount));
+    } catch {
+      return null;
+    }
+  }, [id, amount]);
+  if (!qr) return <p className="error">ร้านนี้ยังไม่มีพร้อมเพย์ที่ใช้ได้</p>;
+  const demo = isDemoPromptpay(id);
+
+  const save = () => {
+    // วาด QR ลง canvas แล้วบันทึกเป็น PNG (ขาวล้วน ขอบกว้าง สแกนจากรูปในแอปธนาคารได้)
+    const scale = 12;
+    const c = document.createElement("canvas");
+    c.width = c.height = qr.dim * scale;
+    const ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = "#000";
+    ctx.fill(new Path2D(qr.d));
+    const a = document.createElement("a");
+    a.href = c.toDataURL("image/png");
+    a.download = `QR-${shopName || "promptpay"}-${amount}บาท.png`;
+    a.click();
+  };
+
+  return (
+    <div className="ppq">
+      <div className="ppq-card">
+        <span className="ppq-brand">พร้อมเพย์</span>
+        <svg className="ppq-img" viewBox={qr.viewBox} role="img" aria-label={`QR พร้อมเพย์ ${Nt(amount)} บาท`} shapeRendering="crispEdges">
+          <rect width="100%" height="100%" fill="#fff" />
+          <path d={qr.d} fill="#000" />
+        </svg>
+        <strong className="ppq-amt tabular">{Number(amount).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท</strong>
+        <small className="ppq-to">
+          {name} · {maskPromptpay(id)}
+        </small>
+      </div>
+      {demo && <p className="ppq-demo">ร้านตัวอย่าง: เบอร์นี้ไม่มีบัญชีจริง ห้ามโอนจริง ใช้ลองระบบเท่านั้น</p>}
+      <button type="button" className="ppq-save" onClick={save}>
+        <Icon name="download" size={16} /> บันทึกรูป QR
+      </button>
+    </div>
+  );
+}
+
+/** ปุ่มแนบสลิป (รูป) คืน url ผ่าน onDone */
+export function SlipPicker({ url, onDone, toast, label = "แนบสลิป" }) {
+  const [busy, setBusy] = useState(false);
+  const pick = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const res = await uploadImage(file, { maxSide: 1400, maxBytes: 400 * 1024 });
+      if (res?.url) onDone(res.url);
+    } catch (err) {
+      toast?.(err?.message || "แนบสลิปไม่สำเร็จ");
+    }
+    setBusy(false);
+  };
+  return (
+    <div className={"slip" + (url ? " has" : "")}>
+      {url && <img className="slip-img" src={url} alt="สลิปที่แนบ" />}
+      <label className={"slip-btn" + (url ? " is-line" : "") + (busy ? " is-busy" : "")}>
+        <Icon name={url ? "refresh" : "image"} size={17} />
+        {busy ? "กำลังแนบ…" : url ? "เปลี่ยนสลิป" : label}
+        <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => (pick(e.target.files?.[0]), (e.target.value = ""))} />
+      </label>
+    </div>
+  );
+}

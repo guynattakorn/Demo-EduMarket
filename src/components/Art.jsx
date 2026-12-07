@@ -1,6 +1,6 @@
 // components/Art.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// ภาพประกอบเล็ก ๆ ชุดเดียวกับหน้าภารกิจปั้นร้าน (setup/art.js) ใช้ในหน้าภาพรวมและ Learning Loop
+// ภาพประกอบเล็ก ๆ ชุดเดียวกับหน้าปั้นร้าน (setup/art.js) ใช้ในหน้าภาพรวมและ Learning Loop
 import ART from "../../setup/art.js";
 
 /** กรอบภาพประกอบพื้นสีอ่อน: tint = t-lime | t-sky | t-vio | t-tan | t-amb | t-red, size = "" | "sm" | "xs" | "lg" */

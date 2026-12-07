@@ -4,7 +4,7 @@
 /** คีย์ localStorage ของ state ทั้งแอป (sync-bridge.js ใช้คีย์เดียวกัน) */
 export const Gu = "edu-marketplace-classroom-v2";
 
-/** คู่มือเสริม (iframe) ที่เปิดจากหน้า "ภารกิจปั้นร้าน" */
+/** คู่มือเสริม (iframe) ที่เปิดจากหน้า "ปั้นร้าน" */
 export const Ea = [
   { id: "profit-cost", title: "กำไรและต้นทุน", subtitle: "ต้นทุนต่อชิ้น ผลของสินค้าชำรุด และจุดคุ้มทุน", icon: "coin", color: "lime", src: "lessons/cost.html" },
   { id: "stock-plan", title: "การวางแผนสต็อก", subtitle: "ความต้องการซื้อแต่ละวัน การผลิตเกิน และการผลิตขาด", icon: "box", color: "lime", src: "lessons/stock.html" },
@@ -19,8 +19,23 @@ export const vl = ["โรงอาหารกลาง", "ศาลาหน�
 /** รอบเวลานัดรับแบบสำเร็จรูป */
 export const ls = ["10:30", "12:00", "16:00"];
 
-/** หมวดหมู่สินค้า */
-export const CATEGORIES = ["อาหาร & เครื่องดื่ม", "แฮนด์เมด", "เครื่องเขียน"];
+/** หมวดหมู่สินค้า (แถบหมวดในตลาดนัด: ทั้งหมด / อาหาร / น้ำ / ขนม / อื่นๆ) */
+export const CATEGORIES = ["อาหาร", "น้ำ", "ขนม", "อื่นๆ"];
+
+/** v67: ความยาวสูงสุดตอนลงโพสต์ ให้การ์ดทุกใบหน้าตาเท่ากัน (ชื่อ 2 บรรทัดพอดี) */
+export const NAME_MAX = 36;
+export const DESC_MAX = 300;
+
+/** หมวดของสินค้า — สินค้าเก่าที่ยังเป็น "อาหาร & เครื่องดื่ม" / แฮนด์เมด / เครื่องเขียน จะจัดเข้าหมวดใหม่จากชื่อสินค้า */
+export function categoryOf(p) {
+  const cat = p?.category || "";
+  if (CATEGORIES.includes(cat)) return cat;
+  if (!/อาหาร|เครื่องดื่ม|ขนม|น้ำ/.test(cat)) return "อื่นๆ";
+  const name = p?.name || "";
+  if (/ขนม|คุกกี้|เค้ก|บราวนี|ครัวซองต์|มัฟฟิน|วาฟเฟิล|โดนัท|ปัง|ทาร์ต|พุดดิ้ง|เยลลี่|ไอศกรีม|ข้าวเหนียวมะม่วง|ผลไม้|แตงโม|สังขยา/.test(name)) return "ขนม";
+  if (/น้ำ|ชา|กาแฟ|นม|โซดา|โกโก้|สมูท|ปั่น|ลาเต้|เครื่องดื่ม/.test(name)) return "น้ำ";
+  return "อาหาร";
+}
 
 /** จุดนัดเจอในโรงเรียน (ตัวเลือกสำเร็จรูป + "อื่นๆ (ระบุเอง)") */
 export const MEETUP_POINTS = vl;
@@ -28,6 +43,7 @@ export const CUSTOM_OPTION = "__custom__";
 
 /** รอบเวลานัดรับ */
 export const PICKUP_TIMES = [
+  { value: "07:30", label: "ก่อนเข้าเรียน 07:30" },
   { value: "10:30", label: "พักเช้า 10:30" },
   { value: "12:00", label: "พักเที่ยง 12:00" },
   { value: "16:00", label: "หลังเลิกเรียน 16:00" },
@@ -42,25 +58,25 @@ export const PICKUP_TYPES = {
 
 /** ค่าเริ่มต้นของบูธ/เวลาเปิดร้าน */
 export const DEFAULT_BOOTHS = {
-  s1: "บูธ A1 ลานอเนกประสงค์",
-  s2: "บูธ B2 หน้าโรงอาหาร",
-  s3: "บูธ C3 ใต้ตึกเรียน 3",
+  s1: "ลานอเนกประสงค์",
+  s2: "หน้าโรงอาหาร",
+  s3: "ใต้ตึกเรียน 3",
 };
 export const DEFAULT_OPEN_HOURS = "พักเที่ยง 12:00–13:00 น.";
 
 /** สถานะคำสั่งซื้อ (Phase 3) */
+// v51: เหลือ 3 ขั้น รับออเดอร์ -> ทำเสร็จ -> ส่งมอบ (ออเดอร์เก่าที่เป็น preparing นับเป็นขั้นรับออเดอร์)
 export const ORDER_STEPS = [
-  { status: "confirmed", label: "รับออเดอร์แล้ว" },
-  { status: "preparing", label: "กำลังเตรียมของ" },
-  { status: "ready", label: "พร้อมรับที่จุดนัด" },
-  { status: "delivered", label: "ส่งมอบสำเร็จ" },
+  { status: "confirmed", also: ["preparing"], label: "รับออเดอร์" },
+  { status: "ready", label: "ทำเสร็จ" },
+  { status: "delivered", label: "ส่งมอบ" },
 ];
 export const ORDER_STATUS = {
   awaiting: { label: "รอร้านค้ายืนยัน", color: "yellow" },
   confirmed: { label: "รับออเดอร์แล้ว", color: "blue" },
-  preparing: { label: "กำลังเตรียมของ", color: "violet" },
-  ready: { label: "พร้อมรับ ณ จุดนัด", color: "lime" },
-  delivered: { label: "ส่งมอบสำเร็จ", color: "green" },
+  preparing: { label: "รับออเดอร์แล้ว", color: "blue" },
+  ready: { label: "ทำเสร็จแล้ว", color: "lime" },
+  delivered: { label: "ส่งมอบแล้ว", color: "green" },
   cancelled: { label: "ยกเลิกแล้ว", color: "red" },
 };
 export const ACTIVE_ORDER_STATUSES = ["awaiting", "confirmed", "preparing", "ready"];

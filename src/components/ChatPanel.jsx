@@ -1,5 +1,6 @@
 // components/ChatPanel.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { formatPhone, phoneOfUser } from "../lib/phone.js";
 import { useEffect, useRef, useState } from "react";
 import { CUSTOM_OPTION, MEETUP_POINTS, ORDER_STATUS, PICKUP_TIMES, timeLabel } from "../config/constants.js";
 import { activeOrderBetween, describeThread, threadMessages, threadsForUser } from "../lib/chat.js";
@@ -18,7 +19,9 @@ const ROLE_FILTERS = [
   ["all", "ทั้งหมด"],
   ["buyer", "ผู้ซื้อ"],
   ["shop", "ร้านค้า"],
+  ["teacher", "ครู"],
 ];
+const matchRole = (t, f) => f === "all" || (f === "teacher" ? t.kind === "dm" && t.peer?.role === "teacher" : t.as === f);
 
 /** ห้อง "แจ้งเตือนจากระบบ": งานจากอาจารย์ คำสั่งซื้อ ฯลฯ ส่งเข้ามาเหมือนข้อความแชท ปักไว้บนสุดเสมอ */
 const SYSTEM_KEY = "system";
@@ -51,7 +54,7 @@ function ThreadAvatar({ thread }) {
 
 /** แชทซื้อขายแบบ Shopee: รายชื่อห้อง (ซ้าย) + หน้าต่างสนทนา (ขวา / เต็มจอบนมือถือ) */
 export function ChatPanel() {
-  const { data, user, role, chat, setChat, dispatch } = Q();
+  const { data, user, role, chat, setChat, closeChat, dispatch } = Q();
   const [roleFilter, setRoleFilter] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -62,11 +65,12 @@ export function ChatPanel() {
   if (selected && !isSys && !threads.some((t) => t.key === selected.key)) threads = [{ ...selected, last: null, unread: 0 }, ...threads];
   const q = query.trim().toLowerCase();
   const visible = threads.filter(
-    (t) => (roleFilter === "all" || t.as === roleFilter) && (!q || `${t.title} ${t.label}`.toLowerCase().includes(q)),
+    (t) => matchRole(t, roleFilter) && (!q || `${t.title} ${t.label}`.toLowerCase().includes(q)),
   );
   // ข้อความจากระบบอยู่บนสุดเสมอ แม้มีข้อความจากเพื่อนเข้ามาพร้อมกัน
   if (sys && roleFilter === "all" && (!q || `${sys.title} ${sys.label}`.toLowerCase().includes(q))) visible.unshift(sys);
-  const selectedUnread = isSys ? 0 : threads.find((t) => t.key === selected?.key)?.unread || 0;
+  // นับจากแจ้งเตือนตรง ๆ (ห้องที่ยังไม่มีข้อความในรายการก็ล้างจุดแดงได้)
+  const selectedUnread = isSys || !selected ? 0 : (data.notifications || []).filter((n) => n.to === user.id && !n.read && n.type === "message" && n.threadKey === selected.key).length;
 
   // Opening a room marks its chat notifications as read.
   useEffect(() => {
@@ -107,14 +111,14 @@ export function ChatPanel() {
                   <strong className="truncate">{t.title}</strong>
                   {t.label && <span className={"thread-tag " + t.as}>{t.label}</span>}
                 </span>
-                <small className="truncate">
-                  {t.last ? (t.last.kind === "system" ? t.last.text : t.last.imageUrl ? "รูปภาพ" : t.last.text) : "ยังไม่มีข้อความ"}
+                <small className="chat-thread-sub">
+                  <span className="truncate">
+                    {t.last ? (t.last.kind === "system" ? t.last.text : t.last.imageUrl ? "รูปภาพ" : t.last.text) : "ยังไม่มีข้อความ"}
+                  </span>
+                  {t.last && <span className="chat-thread-time">· {timeAgo(t.last.date)}</span>}
                 </small>
               </span>
-              <span className="chat-thread-meta">
-                {t.last && <small>{timeAgo(t.last.date)}</small>}
-                {t.unread > 0 && <b className="badge-count">{t.unread}</b>}
-              </span>
+              <span className="chat-thread-meta">{t.unread > 0 && <b className="badge-count">{t.unread}</b>}</span>
             </button>
           ))}
           {!visible.length && (
@@ -126,9 +130,9 @@ export function ChatPanel() {
       </aside>
       <section className="chat-room" aria-label="หน้าต่างสนทนา">
         {selected?.kind === "system" ? (
-          <SystemRoom thread={selected} onBack={() => setChat(null)} />
+          <SystemRoom thread={selected} onBack={closeChat} />
         ) : selected ? (
-          <ChatRoom thread={selected} onBack={() => setChat(null)} key={selected.key} />
+          <ChatRoom thread={selected} onBack={closeChat} key={selected.key} />
         ) : (
           <div className="chat-placeholder">
             <div className="chat-placeholder-box">
@@ -211,6 +215,12 @@ function ChatRoom({ thread, onBack }) {
   const recipient =
     thread.kind === "shop" ? (thread.as === "shop" ? thread.buyerId : shop?.ownerId || shop?.members[0] || null) : thread.peerId;
 
+  // v63: ปุ่มโทร = เบอร์ของอีกฝั่ง (แชทร้าน: เจ้าของร้านก่อน แล้วสมาชิกคนอื่นที่มีเบอร์)
+  const callPhone =
+    thread.kind === "shop" && thread.as === "buyer"
+      ? [shop?.ownerId, ...(shop?.members || [])].map((id) => phoneOfUser(data, id)).find(Boolean) || ""
+      : phoneOfUser(data, recipient);
+
   const send = (extra) => {
     // Persist the pinned context on the message so the other side sees the same card.
     const pinCtx = {};
@@ -259,6 +269,15 @@ function ChatRoom({ thread, onBack }) {
           <strong className="truncate">{thread.title}</strong>
           {thread.label && <span className={"thread-tag " + thread.as}>{thread.label}</span>}
         </div>
+        {callPhone ? (
+          <a className="icon-btn chat-call" href={`tel:${callPhone}`} aria-label={`โทรหา ${thread.title} ${formatPhone(callPhone)}`} title={`โทร ${formatPhone(callPhone)}`}>
+            <Icon name="phone" size={20} />
+          </a>
+        ) : (
+          <button type="button" className="icon-btn chat-call is-off" onClick={() => toast(`${thread.title} ยังไม่ได้ใส่เบอร์โทร`)} aria-label={`โทรหา ${thread.title} (ยังไม่มีเบอร์)`}>
+            <Icon name="phone" size={20} />
+          </button>
+        )}
         {thread.kind === "shop" && thread.as === "buyer" && (
           <Button variant="ghost small" onClick={() => setModal({ type: "store", id: thread.shopId })}>
             ดูร้าน
@@ -274,7 +293,7 @@ function ChatRoom({ thread, onBack }) {
               คำสั่งซื้อ #{String(pinnedOrder.id).slice(-5)} · {pinnedOrder.items.map((i) => `${i.name}×${i.qty}`).join(", ")}
             </strong>
             <small>
-              <StatusChip color={ORDER_STATUS[pinnedOrder.status]?.color}>{ORDER_STATUS[pinnedOrder.status]?.label}</StatusChip> ฿{Nt(orderTotal(pinnedOrder))}
+              <StatusChip color={ORDER_STATUS[pinnedOrder.status]?.color}>{ORDER_STATUS[pinnedOrder.status]?.label}</StatusChip> {Nt(orderTotal(pinnedOrder))} บาท
             </small>
           </div>
           <Button variant="link small" onClick={() => setModal({ type: "orderDetail", id: pinnedOrder.id })}>
@@ -289,7 +308,7 @@ function ChatRoom({ thread, onBack }) {
           </span>
           <div className="chat-context-info">
             <strong className="truncate">{pinnedProduct.name}</strong>
-            <small>฿{Nt(productPricing(data, pinnedProduct).price)}</small>
+            <small>{Nt(productPricing(data, pinnedProduct).price)} บาท</small>
           </div>
           <Button variant="link small" onClick={() => setModal({ type: "product", id: pinnedProduct.id })}>
             ดูสินค้า

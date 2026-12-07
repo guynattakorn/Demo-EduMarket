@@ -1,398 +1,290 @@
 // modals/CartDrawer.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { useEffect, useRef, useState } from "react";
+// v60: หน้าสั่งซื้อแบบใหม่ (CSS `ck-*` ท้าย tone.css)
+//  - ไม่มีช่องติ๊กเลือก: ของในตะกร้าสั่งทั้งหมด ไม่อยากได้ก็ลดจำนวนจนลบออก
+//  - ไม่มีโค้ดส่วนลด (โปรลดราคา/คูปองซื้อครบของร้านยังคิดให้อัตโนมัติ)
+//  - จุดนัดรับมาจากโพสต์ของร้าน (lib/pickup.js) ลูกค้าเลือกแค่ช่วงเวลา
+//  - "ซื้อเลย" จากหน้าสินค้า = สั่งเฉพาะชิ้นนั้น (buyNowLine) ของในตะกร้าไม่ถูกสั่งไปด้วย
+//  - ขั้นจ่ายเงิน (v52): QR พร้อมเพย์ + แนบสลิป หรือเงินสดตอนรับของ
+import { voucherGapText, voucherNeedText, voucherText } from "../lib/deals.js";
+import { useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
-import { PromoChips, promoValueText } from "../components/PromoChips.jsx";
-import { Button, EmptyState, Icon, Sheet } from "../components/ui.jsx";
-import { ACTIVE_ORDER_STATUSES, CUSTOM_OPTION, MEETUP_POINTS, PICKUP_TIMES, PICKUP_TYPES } from "../config/constants.js";
+import { PromptPayQr, SlipPicker } from "../components/PromptPayQr.jsx";
+import { Icon, Sheet } from "../components/ui.jsx";
+import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
+import { pickupOf } from "../lib/pickup.js";
 import { productPricing, shopTotals } from "../lib/pricing.js";
+import { isShopOpen } from "../lib/shop-verify.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
 
-const defaultChoice = (shop) => ({
-  pickupType: shop?.boothLocation ? "booth" : "meetup",
-  point: MEETUP_POINTS[0],
-  customPoint: "",
-  time: "12:00",
-  customTime: "",
-  codeInput: "",
-  promoCode: "",
-});
-
-/** ค่าที่จะบันทึกในออเดอร์จากตัวเลือกของร้าน */
-export function resolvePickup(shop, c) {
-  const pickup = c.pickupType === "booth" ? shop?.boothLocation || "" : c.point === CUSTOM_OPTION ? c.customPoint.trim() : c.point;
-  const time = c.time === CUSTOM_OPTION ? c.customTime.trim() : c.time;
-  return { pickupType: c.pickupType, pickup, time };
-}
-
-/** Checkbox ที่มีสถานะ indeterminate สำหรับหัวร้าน (Modern Web Guidance) */
-function TriCheckbox({ checked, indeterminate = false, onChange, ariaLabel }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (ref.current) ref.current.indeterminate = indeterminate;
-  }, [indeterminate]);
+/** ปุ่มเลือกแบบข้อความล้วน (เลือกได้ข้อเดียว) */
+function Choice({ options, value, onChange, label }) {
   return (
-    <label className="cart-check-hit">
-      <input
-        ref={ref}
-        type="checkbox"
-        className="cart-check"
-        checked={checked}
-        onChange={onChange}
-        aria-label={ariaLabel}
-      />
-    </label>
+    <div className="ck-choice" role="radiogroup" aria-label={label}>
+      {options.map((o) => (
+        <button type="button" role="radio" aria-checked={value === o.value} className={value === o.value ? "is-on" : ""} onClick={() => onChange(o.value)} key={o.value}>
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
-/** ตะกร้าสินค้าแบบ Bottom Sheet (iPhone) / Slide-over Drawer — ติ๊กเลือกจ่ายรายชิ้น/รายร้าน + แถบคูปอง + ย้ายไปที่สนใจ */
 export function CartDrawer() {
-  const { data, user, cart, setCart, dispatch, setCartOpen, setModal, toast } = Q();
-  const [choices, setChoices] = useState({});
-  const [unchecked, setUnchecked] = useState(() => new Set());
-  const [openPanel, setOpenPanel] = useState({});
-  const togglePanel = (shopId, key) => setOpenPanel((prev) => ({ ...prev, [shopId]: prev[shopId] === key ? null : key }));
+  const { data, user, cart, setCart, setCartOpen, setModal, toast, dispatch, buyNowLine, setBuyNowLine } = Q();
+  const [times, setTimes] = useState({}); // เวลานัดรับที่ลูกค้าเลือก ต่อกลุ่ม
+  const [step, setStep] = useState("cart");
+  const [pay, setPay] = useState({});
   const close = () => setCartOpen(false);
+  const quick = Boolean(buyNowLine);
+  const lines = quick ? [buyNowLine] : cart;
 
-  const isChecked = (productId) => !unchecked.has(productId);
-  const toggleItem = (productId) => {
-    setUnchecked((prev) => {
-      const next = new Set(prev);
-      if (next.has(productId)) next.delete(productId);
-      else next.add(productId);
-      return next;
-    });
-  };
-  const toggleShop = (itemIds, allChecked) => {
-    setUnchecked((prev) => {
-      const next = new Set(prev);
-      for (const id of itemIds) {
-        if (allChecked) next.add(id);
-        else next.delete(id);
-      }
-      return next;
-    });
-  };
-
-  // Group cart lines by shop.
-  const byShop = new Map();
-  for (const line of cart) {
-    const p = data.products.find((x) => x.id === line.productId);
-    if (!p) continue;
-    if (!byShop.has(p.shopId)) byShop.set(p.shopId, []);
-    byShop.get(p.shopId).push(line);
+  // จัดกลุ่มตามร้าน + จุดนัดรับ (ร้านเดียวกันแต่โพสต์นัดคนละที่ = แยกออเดอร์)
+  const byKey = new Map();
+  for (const line of lines) {
+    const product = data.products.find((x) => x.id === line.productId);
+    if (!product) continue;
+    const shop = data.shops.find((s) => s.id === product.shopId);
+    const meet = pickupOf(product, shop);
+    const key = `${product.shopId}|${meet.place}`;
+    if (!byKey.has(key)) byKey.set(key, { key, shopId: product.shopId, shop, meet, items: [] });
+    byKey.get(key).items.push({ ...line, product, ...productPricing(data, product) });
   }
 
-  const groups = [...byShop.entries()].map(([shopId, items]) => {
-    const shop = data.shops.find((s) => s.id === shopId);
-    const choice = choices[shopId] || defaultChoice(shop);
-    const allLines = items
-      .map((it) => {
-        const product = data.products.find((x) => x.id === it.productId);
-        if (!product) return null;
-        const pricing = productPricing(data, product);
-        return { ...it, product, ...pricing, checked: isChecked(it.productId) };
-      })
-      .filter(Boolean);
-
-    const selectedItems = items.filter((it) => isChecked(it.productId));
-    const totals = shopTotals(data, shopId, selectedItems, choice.promoCode);
-    const pickup = resolvePickup(shop, choice);
+  const groups = [...byKey.values()].map((g) => {
+    const totals = shopTotals(data, g.shopId, g.items.map(({ productId, qty }) => ({ productId, qty })), "");
+    // ร้านไม่ได้ระบุช่วงเวลาเลย = ตกลงเวลากันในแชท
+    const time = g.meet.times.length ? times[g.key] ?? (g.meet.times.length === 1 ? g.meet.times[0].value : "") : "นัดเวลาในแชท";
     const problems = [];
-    if (selectedItems.length > 0) {
-      for (const l of totals.lines) {
-        if (l.product.active === false) problems.push(`${l.product.name} ปิดการขายชั่วคราว`);
-        else if (l.qty > l.product.stock) problems.push(`${l.product.name} เหลือ ${l.product.stock} ชิ้น`);
-      }
-      if (shop?.members.includes(user.id)) problems.push("สินค้าของร้านที่คุณเป็นสมาชิก");
-      if (!pickup.pickup) problems.push(choice.pickupType === "booth" ? "ร้านยังไม่ระบุบูธ" : "ระบุจุดนัดพบ");
-      if (!pickup.time) problems.push("ระบุเวลานัดรับ");
+    for (const it of g.items) {
+      if (it.product.active === false) problems.push(`${it.product.name} ปิดการขายชั่วคราว`);
+      else if (it.qty > it.product.stock) problems.push(`${it.product.name} เหลือ ${it.product.stock} ชิ้น`);
     }
-
-    const allChecked = allLines.length > 0 && selectedItems.length === allLines.length;
-    const someChecked = selectedItems.length > 0 && selectedItems.length < allLines.length;
-
-    return { shopId, shop, items, allLines, selectedItems, allChecked, someChecked, choice, totals, pickup, problems };
+    if (g.shop?.members.includes(user.id)) problems.push("สินค้าของร้านคุณเอง ซื้อเองไม่ได้");
+    if (!isShopOpen(g.shop)) problems.push("ร้านนี้ยังไม่เปิดขาย");
+    if (!g.meet.place) problems.push("ร้านยังไม่ระบุจุดนัดรับ ทักแชทถามร้านก่อน");
+    return { ...g, totals, time, problems, needTime: !time };
   });
 
-  const setChoice = (shopId, patch) =>
-    setChoices((prev) => ({ ...prev, [shopId]: { ...(prev[shopId] || defaultChoice(data.shops.find((s) => s.id === shopId))), ...patch } }));
   const setQty = (productId, qty) => {
-    if (qty <= 0) {
-      setUnchecked((prev) => {
-        if (!prev.has(productId)) return prev;
-        const next = new Set(prev);
-        next.delete(productId);
-        return next;
-      });
-      setCart(cart.filter((c) => c.productId !== productId));
-    } else {
-      setCart(cart.map((c) => (c.productId === productId ? { ...c, qty } : c)));
+    if (quick) {
+      if (qty <= 0) return close();
+      return setBuyNowLine({ ...buyNowLine, qty });
     }
-  };
-  const moveToWishlist = (product) => {
-    if (!product.wishedBy.includes(user.id)) {
-      dispatch({ type: "WISH", id: product.id, user: user.id });
-    }
-    setQty(product.id, 0);
-    toast("ย้ายไปรายการที่สนใจแล้ว");
+    setCart(qty <= 0 ? cart.filter((c) => c.productId !== productId) : cart.map((c) => (c.productId === productId ? { ...c, qty } : c)));
   };
 
-  const activeGroups = groups.filter((g) => g.selectedItems.length > 0);
-  const selectedQty = activeGroups.reduce((sum, g) => sum + g.selectedItems.reduce((s, it) => s + it.qty, 0), 0);
-  const originalSum = activeGroups.reduce((s, g) => s + g.totals.originalSubtotal, 0);
-  const discountSum = activeGroups.reduce((s, g) => s + g.totals.productDiscount + g.totals.discountAmount, 0);
-  const grandTotal = activeGroups.reduce((s, g) => s + g.totals.total, 0);
-  const blocked = !activeGroups.length || activeGroups.some((g) => g.problems.length > 0);
+  const count = lines.reduce((s, l) => s + l.qty, 0);
+  const grandTotal = groups.reduce((s, g) => s + g.totals.total, 0);
+  const saved = groups.reduce((s, g) => s + g.totals.productDiscount + g.totals.discountAmount, 0);
+  const blocked = !groups.length || groups.some((g) => g.problems.length || g.needTime);
+
+  // วิธีจ่ายของแต่ละกลุ่ม: ค่าเริ่มต้น = พร้อมเพย์ (ร้านที่อนุมัติแล้วมีพร้อมเพย์ทุกร้าน)
+  const payOf = (g) => {
+    const p = pay[g.key] || {};
+    const canQr = Boolean(g.shop?.verify?.promptpay);
+    return { method: canQr ? p.method || "promptpay" : "cash", slipUrl: p.slipUrl || "", canQr };
+  };
+  const setPayOf = (key, patch) => setPay((prev) => ({ ...prev, [key]: { ...(prev[key] || {}), ...patch } }));
+  const payReady = groups.every((g) => payOf(g).method === "cash" || payOf(g).slipUrl);
 
   const checkout = () => {
-    if (blocked) return;
-    const checkedIds = new Set(activeGroups.flatMap((g) => g.selectedItems.map((it) => it.productId)));
+    if (blocked || !payReady) return;
     dispatch({
       type: "ORDER",
       user: user.id,
-      groups: activeGroups.map((g) => ({
+      groups: groups.map((g) => ({
         shopId: g.shopId,
-        items: g.selectedItems.map((it) => ({ productId: it.productId, qty: it.qty })),
-        ...g.pickup,
-        promoCode: g.totals.codePromo?.code || "",
+        items: g.items.map((it) => ({ productId: it.productId, qty: it.qty })),
+        pickupType: g.meet.place === g.shop?.boothLocation ? "booth" : "meetup",
+        pickup: g.meet.place,
+        time: g.time,
+        promoCode: "",
+        payment: { method: payOf(g).method, slipUrl: payOf(g).method === "promptpay" ? payOf(g).slipUrl : "" },
       })),
     });
-    setCart(cart.filter((c) => !checkedIds.has(c.productId)));
+    if (!quick) setCart([]);
     close();
     setModal({ type: "orders" });
-    toast(activeGroups.length > 1 ? `ส่งคำสั่งซื้อ ${activeGroups.length} ร้านแล้ว` : "ส่งคำสั่งซื้อแล้ว รอร้านค้ายืนยัน");
+    toast(groups.length > 1 ? `ส่งคำสั่งซื้อ ${groups.length} ร้านแล้ว` : "ส่งคำสั่งซื้อแล้ว รอร้านตรวจยอดและยืนยัน");
   };
 
-  const totalCount = cart.reduce((s, c) => s + c.qty, 0);
-  const allIds = cart.map((c) => c.productId);
-  const everyChecked = allIds.length > 0 && allIds.every((id) => isChecked(id));
-  const toggleAll = () => setUnchecked(everyChecked ? new Set(allIds) : new Set());
   const activeOrders = data.orders.filter((o) => o.buyer === user.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length;
-  const openOrders = () => {
-    close();
-    setModal({ type: "orders" });
-  };
-  const pickupText = (g) => {
-    const where = g.pickup.pickup || (g.choice.pickupType === "booth" ? "ร้านยังไม่ระบุบูธ" : "เลือกจุดนัด");
-    return `${PICKUP_TYPES[g.choice.pickupType].short} · ${where} · ${g.pickup.time || "เลือกเวลา"}`;
-  };
+  const openOrders = () => (close(), setModal({ type: "orders" }));
+  const timeText = (g) => g.meet.times.find((t) => t.value === g.time)?.label || g.time;
 
+  // ---------------------------------------------------------------- ขั้นจ่ายเงิน
+  if (step === "pay" && !blocked)
+    return (
+      <Sheet
+        title="จ่ายเงิน"
+        onClose={close}
+        className="cart-sheet ck ck-pay"
+        footer={
+          <div className="ck-bar">
+            <button type="button" className="ck-back" onClick={() => setStep("cart")}>
+              <Icon name="back" size={18} /> กลับ
+            </button>
+            <div className="ck-total">
+              <small>{payReady ? "ยอดที่ต้องจ่าย" : "แนบสลิปให้ครบก่อน"}</small>
+              <b className="tabular">{Nt(grandTotal)} บาท</b>
+            </div>
+            <button type="button" className="ck-go" disabled={!payReady} onClick={checkout}>
+              ยืนยันสั่งซื้อ
+            </button>
+          </div>
+        }
+      >
+        {groups.map((g) => {
+          const p = payOf(g);
+          return (
+            <section className="ck-card" key={g.key}>
+              <header className="ck-shop is-static">
+                <ShopLogo shop={g.shop} size="mini" />
+                <strong className="truncate">{g.shop?.name}</strong>
+                <b className="tabular">{Nt(g.totals.total)} บาท</b>
+              </header>
+              <p className="ck-pay-meet">
+                <Icon name="pin" size={16} /> {g.meet.place} · {timeText(g)}
+              </p>
+              {p.canQr && (
+                <Choice
+                  label={`วิธีจ่ายร้าน ${g.shop?.name}`}
+                  value={p.method}
+                  onChange={(method) => setPayOf(g.key, { method })}
+                  options={[
+                    { value: "promptpay", label: "โอนพร้อมเพย์" },
+                    { value: "cash", label: "เงินสดตอนรับของ" },
+                  ]}
+                />
+              )}
+              {p.method === "promptpay" ? (
+                <div className="ck-qr">
+                  <PromptPayQr id={g.shop.verify.promptpay} amount={g.totals.total} name={g.shop.verify.payName} shopName={g.shop.name} />
+                  <ol className="ck-steps">
+                    <li>สแกน QR ด้วยแอปธนาคาร หรือบันทึกรูปแล้วเปิดในแอป</li>
+                    <li>โอน {Nt(g.totals.total)} บาท</li>
+                    <li>แนบสลิป ร้านตรวจยอดแล้วรับออเดอร์</li>
+                  </ol>
+                  <SlipPicker url={p.slipUrl} toast={toast} onDone={(url) => setPayOf(g.key, { slipUrl: url })} />
+                </div>
+              ) : (
+                <p className="ck-cash">เตรียมเงินสด {Nt(g.totals.total)} บาท จ่ายตอนรับของ</p>
+              )}
+            </section>
+          );
+        })}
+        <p className="ck-foot">สั่งแล้วยกเลิกไม่ได้ เช็กของและจุดนัดรับก่อนยืนยัน</p>
+      </Sheet>
+    );
+
+  // ---------------------------------------------------------------- ตะกร้า / สั่งซื้อ
   return (
     <Sheet
-      title={`ตะกร้า${totalCount ? ` (${totalCount})` : ""}`}
+      title={quick ? "สั่งซื้อ" : `ตะกร้า${count ? ` ${count} ชิ้น` : ""}`}
       onClose={close}
-      className="cart-sheet cx"
+      className="cart-sheet ck"
       footer={
         groups.length > 0 && (
-          <div className="cx-bar">
-            <label className="cx-all">
-              <input type="checkbox" className="cart-check" checked={everyChecked} onChange={toggleAll} />
-              ทั้งหมด
-            </label>
-            <div className="cx-total">
-              <span>
-                รวม <b className="tabular">{Nt(grandTotal)} บาท</b>
-              </span>
-              {discountSum > 0 && <small className="tabular">ประหยัด {Nt(discountSum)} บาท</small>}
+          <div className="ck-bar">
+            <div className="ck-total">
+              <small>{saved > 0 ? `รวม (ลดแล้ว ${Nt(saved)} บาท)` : "รวม"}</small>
+              <b className="tabular">{Nt(grandTotal)} บาท</b>
             </div>
-            <button type="button" className="cx-checkout" disabled={blocked} onClick={checkout}>
-              สั่งซื้อ{selectedQty > 0 ? ` (${selectedQty})` : ""}
+            <button type="button" className="ck-go" disabled={blocked} onClick={() => setStep("pay")}>
+              ไปจ่ายเงิน
             </button>
           </div>
         )
       }
     >
-      <button type="button" className="cx-orders" onClick={openOrders}>
-        <Icon name="file" size={18} />
-        <span>คำสั่งซื้อของฉัน</span>
-        {activeOrders > 0 && <b className="tabular">{activeOrders} รายการกำลังดำเนินการ</b>}
-        <Icon name="chevronRight" size={18} />
-      </button>
+      {!quick && (
+        <button type="button" className="ck-orders" onClick={openOrders}>
+          <span>คำสั่งซื้อของฉัน</span>
+          {activeOrders > 0 && <small className="tabular">กำลังดำเนินการ {activeOrders}</small>}
+          <Icon name="chevronRight" size={18} />
+        </button>
+      )}
 
       {!groups.length ? (
-        <EmptyState>ตะกร้ายังว่าง กดดูสินค้าในตลาดนัดแล้วเพิ่มลงตะกร้า</EmptyState>
+        <p className="ck-empty">ตะกร้ายังว่าง เลือกสินค้าในตลาดนัดแล้วกด "ใส่ตะกร้า"</p>
       ) : (
-        <div className="cx-groups">
-          {groups.map((g) => {
-            const hasSelected = g.selectedItems.length > 0;
-            const open = openPanel[g.shopId];
-            const nextV = g.totals.nextVoucher;
-            const vRemain = nextV ? Math.max(0, (Number(nextV.minSpend) || 0) - g.totals.subtotal) : 0;
-            return (
-              <section className={"cx-shop" + (hasSelected ? "" : " is-muted")} key={g.shopId}>
-                <header className="cx-shop-head">
-                  <TriCheckbox
-                    checked={g.allChecked}
-                    indeterminate={g.someChecked}
-                    onChange={() => toggleShop(g.items.map((it) => it.productId), g.allChecked)}
-                    ariaLabel={`เลือกสินค้าทั้งหมดของร้าน ${g.shop?.name}`}
-                  />
-                  <button type="button" className="cx-shop-name" onClick={() => (close(), setModal({ type: "store", id: g.shopId }))}>
-                    <ShopLogo shop={g.shop} size="mini" />
-                    <strong className="truncate">{g.shop?.name}</strong>
-                    <Icon name="chevronRight" size={16} />
+        groups.map((g) => {
+          const nextV = g.totals.nextVoucher;
+          return (
+            <section className="ck-card" key={g.key}>
+              <button type="button" className="ck-shop" onClick={() => (close(), setModal({ type: "store", id: g.shopId }))}>
+                <ShopLogo shop={g.shop} size="mini" />
+                <strong className="truncate">{g.shop?.name}</strong>
+                <Icon name="chevronRight" size={16} />
+              </button>
+
+              {g.items.map((it) => (
+                <div className="ck-item" key={it.productId}>
+                  <button type="button" className="ck-thumb" onClick={() => (close(), setModal({ type: "product", id: it.productId }))} aria-label={"ดู " + it.product.name}>
+                    <ProductImage p={it.product} />
                   </button>
-                </header>
-
-                {g.allLines.map((l) => (
-                  <div className={"cx-item" + (l.checked ? "" : " is-off")} key={l.productId}>
-                    <TriCheckbox checked={l.checked} onChange={() => toggleItem(l.productId)} ariaLabel={`เลือก ${l.product.name}`} />
-                    <button type="button" className="cx-thumb" onClick={() => (close(), setModal({ type: "product", id: l.productId }))} aria-label={"ดู " + l.product.name}>
-                      <ProductImage p={l.product} />
-                    </button>
-                    <div className="cx-info">
-                      <strong className="line-clamp-2">{l.product.name}</strong>
-                      {l.checked && l.qty > l.product.stock && <small className="cx-warn">เหลือ {l.product.stock} ชิ้น</small>}
-                      {l.product.active === false && <small className="cx-warn">ปิดการขายชั่วคราว</small>}
-                      <div className="cx-row">
-                        <span className="cx-price tabular">
-                          {Nt(l.price)} บาท
-                          {l.discount > 0 && <s>{Nt(l.originalPrice)}</s>}
-                        </span>
-                        <div className="cx-step">
-                          <button type="button" aria-label={(l.qty === 1 ? "ลบ " : "ลดจำนวน ") + l.product.name} onClick={() => setQty(l.productId, l.qty - 1)}>
-                            {l.qty === 1 ? <Icon name="trash" size={15} /> : <Icon name="minus" size={15} />}
-                          </button>
-                          <b className="tabular" aria-live="polite">{l.qty}</b>
-                          <button type="button" aria-label={"เพิ่มจำนวน " + l.product.name} disabled={l.qty >= l.product.stock} onClick={() => setQty(l.productId, l.qty + 1)}>
-                            <Icon name="plus" size={15} />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                  <div className="ck-info">
+                    <strong className="line-clamp-2">{it.product.name}</strong>
+                    <span className="ck-price tabular">
+                      {Nt(it.price)} บาท{it.discount > 0 && <s>{Nt(it.originalPrice)}</s>}
+                    </span>
                   </div>
-                ))}
-
-                {hasSelected && (
-                  <div className="cx-opts">
-                    {g.totals.voucher ? (
-                      <p className="cx-voucher is-on">
-                        <Icon name="ticket" size={16} /> ได้คูปองร้าน ลด {Nt(g.totals.voucherDiscount)} บาท
-                      </p>
-                    ) : nextV ? (
-                      <p className="cx-voucher">
-                        <Icon name="ticket" size={16} /> ซื้อเพิ่ม {Nt(vRemain)} บาท ได้คูปอง {promoValueText(nextV)}
-                      </p>
-                    ) : null}
-
-                    <button type="button" className={"cx-opt" + (open === "pickup" ? " is-open" : "") + (!g.pickup.pickup || !g.pickup.time ? " is-need" : "")} onClick={() => togglePanel(g.shopId, "pickup")}>
-                      <span>รับสินค้า</span>
-                      <em className="truncate">{pickupText(g)}</em>
-                      <Icon name="chevronRight" size={16} />
+                  <div className="ck-qty">
+                    <button type="button" aria-label={(it.qty === 1 ? "ลบ " : "ลดจำนวน ") + it.product.name} onClick={() => setQty(it.productId, it.qty - 1)}>
+                      <Icon name={it.qty === 1 ? "trash" : "minus"} size={15} />
                     </button>
-                    {open === "pickup" && (
-                      <div className="cx-panel">
-                        <div className="cx-seg" role="radiogroup" aria-label="วิธีรับสินค้า">
-                          {Object.entries(PICKUP_TYPES).map(([key, t]) => (
-                            <button
-                              type="button"
-                              role="radio"
-                              aria-checked={g.choice.pickupType === key}
-                              className={g.choice.pickupType === key ? "is-on" : ""}
-                              disabled={key === "booth" && !g.shop?.boothLocation}
-                              onClick={() => setChoice(g.shopId, { pickupType: key })}
-                              key={key}
-                            >
-                              <Icon name={t.icon} size={16} /> {t.label}
-                            </button>
-                          ))}
-                        </div>
-                        {g.choice.pickupType === "booth" ? (
-                          <p className="cx-note">
-                            {g.shop?.boothLocation || "ร้านยังไม่ระบุบูธ"}
-                            {g.shop?.openHours ? ` · เปิด ${g.shop.openHours}` : ""}
-                          </p>
-                        ) : (
-                          <label className="cx-field">
-                            <span>จุดนัดพบ</span>
-                            <select value={g.choice.point} onChange={(e) => setChoice(g.shopId, { point: e.target.value })}>
-                              {MEETUP_POINTS.map((p) => (
-                                <option key={p}>{p}</option>
-                              ))}
-                              <option value={CUSTOM_OPTION}>อื่น ๆ</option>
-                            </select>
-                          </label>
-                        )}
-                        {g.choice.pickupType === "meetup" && g.choice.point === CUSTOM_OPTION && (
-                          <input className="cx-input" value={g.choice.customPoint} onChange={(e) => setChoice(g.shopId, { customPoint: e.target.value })} placeholder="เช่น ม้าหินอ่อนหน้าตึก 2" maxLength={80} aria-label="พิมพ์จุดนัดพบเอง" />
-                        )}
-                        <label className="cx-field">
-                          <span>เวลารับ</span>
-                          <select value={g.choice.time} onChange={(e) => setChoice(g.shopId, { time: e.target.value })}>
-                            {PICKUP_TIMES.map((t) => (
-                              <option value={t.value} key={t.value}>
-                                {t.label}
-                              </option>
-                            ))}
-                            <option value={CUSTOM_OPTION}>ระบุเวลาเอง</option>
-                          </select>
-                        </label>
-                        {g.choice.time === CUSTOM_OPTION && (
-                          <input className="cx-input" value={g.choice.customTime} onChange={(e) => setChoice(g.shopId, { customTime: e.target.value })} placeholder="เช่น 12:30" maxLength={40} aria-label="พิมพ์เวลานัดรับเอง" />
-                        )}
-                      </div>
-                    )}
-
-                    <button type="button" className={"cx-opt" + (open === "code" ? " is-open" : "")} onClick={() => togglePanel(g.shopId, "code")}>
-                      <span>โค้ดส่วนลด</span>
-                      <em className={"truncate" + (g.totals.codePromo ? " is-ok" : "")}>
-                        {g.totals.codePromo ? `${g.totals.codePromo.code} ลด ${Nt(g.totals.codeDiscount)} บาท` : "ใส่โค้ด"}
-                      </em>
-                      <Icon name="chevronRight" size={16} />
+                    <b className="tabular" aria-live="polite">
+                      {it.qty}
+                    </b>
+                    <button type="button" aria-label={"เพิ่มจำนวน " + it.product.name} disabled={it.qty >= it.product.stock} onClick={() => setQty(it.productId, it.qty + 1)}>
+                      <Icon name="plus" size={15} />
                     </button>
-                    {open === "code" && (
-                      <div className="cx-panel">
-                        <PromoChips shopId={g.shopId} onApply={(code) => setChoice(g.shopId, { codeInput: code, promoCode: code })} />
-                        <form
-                          className="cx-code"
-                          onSubmit={(e) => {
-                            e.preventDefault();
-                            setChoice(g.shopId, { promoCode: g.choice.codeInput.trim().toUpperCase() });
-                          }}
-                        >
-                          <input
-                            className="cx-input"
-                            value={g.choice.codeInput}
-                            onChange={(e) => setChoice(g.shopId, { codeInput: e.target.value.toUpperCase() })}
-                            placeholder="โค้ดส่วนลด"
-                            aria-label={"โค้ดส่วนลดของร้าน " + g.shop?.name}
-                            autoCapitalize="characters"
-                            maxLength={20}
-                          />
-                          <Button variant="black small" disabled={!g.choice.codeInput.trim()}>
-                            ใช้โค้ด
-                          </Button>
-                        </form>
-                        {g.choice.promoCode && g.totals.codeError && <small className="cx-warn">{g.totals.codeError}</small>}
-                        {g.totals.codePromo && (
-                          <button type="button" className="cx-link" onClick={() => setChoice(g.shopId, { promoCode: "", codeInput: "" })}>
-                            ยกเลิกโค้ด
-                          </button>
-                        )}
-                      </div>
-                    )}
-
-                    <div className="cx-sub">
-                      <span>รวมร้านนี้</span>
-                      <b className="tabular">{Nt(g.totals.total)} บาท</b>
-                    </div>
-                    {g.problems
-                      .filter((p) => !/ปิดการขาย|เหลือ/.test(p))
-                      .map((p) => (
-                        <small className="cx-warn" key={p}>
-                          {p}
-                        </small>
-                      ))}
                   </div>
+                </div>
+              ))}
+
+              <div className="ck-meet">
+                <div className="ck-meet-place">
+                  <Icon name="pin" size={18} />
+                  <div>
+                    <small>นัดรับที่ (ร้านกำหนด)</small>
+                    <strong>{g.meet.place || "ร้านยังไม่ระบุ"}</strong>
+                  </div>
+                </div>
+                {g.meet.times.length > 0 && (
+                  <>
+                    <span className="ck-label">{g.meet.times.length > 1 ? "เลือกเวลารับ" : "เวลารับ"}</span>
+                    <Choice label={`เวลารับของร้าน ${g.shop?.name}`} value={g.time} onChange={(v) => setTimes((t) => ({ ...t, [g.key]: v }))} options={g.meet.times} />
+                  </>
                 )}
-              </section>
-            );
-          })}
-          <p className="cx-hint">จ่ายเงินตอนรับของ</p>
-        </div>
+              </div>
+
+              <div className="ck-sum">
+                {g.totals.voucher && (
+                  <p>
+                    {voucherNeedText(g.totals.voucher)} <span className="tabular">−{Nt(g.totals.voucherDiscount)} บาท</span>
+                  </p>
+                )}
+                {!g.totals.voucher && nextV && <p className="ck-tip">{voucherText(nextV)} ({voucherGapText(nextV, g.totals.qty, g.totals.subtotal)})</p>}
+                <p className="ck-sub">
+                  รวมร้านนี้ <b className="tabular">{Nt(g.totals.total)} บาท</b>
+                </p>
+              </div>
+
+              {(g.problems.length > 0 || g.needTime) && (
+                <ul className="ck-warn">
+                  {g.problems.map((p) => (
+                    <li key={p}>{p}</li>
+                  ))}
+                  {g.needTime && !g.problems.length && <li>เลือกเวลารับก่อน</li>}
+                </ul>
+              )}
+            </section>
+          );
+        })
       )}
     </Sheet>
   );

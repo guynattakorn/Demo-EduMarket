@@ -22,7 +22,8 @@ export function livePromotions(data, shopId, now = Date.now()) {
 export function unitDiscount(promo, price) {
   const value = Number(promo.value) || 0;
   const off = promo.discountType === "percent" ? (price * Math.min(value, 100)) / 100 : value;
-  return round2(Math.max(0, Math.min(price, off)));
+  // v60: ปัดเป็นบาทเต็ม ราคาที่เห็น QR และออเดอร์จะได้ตรงกัน (ไม่มีสตางค์)
+  return Math.round(Math.max(0, Math.min(price, off)));
 }
 
 /** ราคาหลังลดของสินค้า (ใช้ส่วนลดรายสินค้าที่ลดมากที่สุด) */
@@ -43,7 +44,7 @@ export function productPricing(data, product, now = Date.now()) {
     originalPrice: price,
     discount: bestOff,
     promo: best,
-    label: best ? (best.discountType === "percent" ? `ลด ${Number(best.value)}%` : `-฿${Number(best.value)}`) : "",
+    label: best ? (best.discountType === "percent" ? `ลด ${Number(best.value)}%` : `-${Number(best.value)} บาท`) : "",
   };
 }
 
@@ -51,7 +52,7 @@ export function productPricing(data, product, now = Date.now()) {
 export function orderDiscount(promo, subtotal) {
   const value = Number(promo.value) || 0;
   const off = promo.discountType === "percent" ? (subtotal * Math.min(value, 100)) / 100 : value;
-  return round2(Math.max(0, Math.min(subtotal, off)));
+  return Math.round(Math.max(0, Math.min(subtotal, off)));
 }
 
 /** ตรวจโค้ดส่วนลดของร้าน คืน { promo } หรือ { error } */
@@ -67,7 +68,7 @@ export function checkPromoCode(data, shopId, code, subtotal, now = Date.now()) {
   if (Number(promo.maxUses) > 0 && Number(promo.usedCount || 0) >= Number(promo.maxUses))
     return { error: "สิทธิ์ใช้โค้ดนี้เต็มแล้ว" };
   if (subtotal < (Number(promo.minSpend) || 0))
-    return { error: `ซื้อในร้านนี้ให้ครบ ฿${Number(promo.minSpend)} ก่อนใช้โค้ด` };
+    return { error: `ซื้อในร้านนี้ให้ครบ ${Number(promo.minSpend)} บาท ก่อนใช้โค้ด` };
   return { promo };
 }
 
@@ -89,11 +90,13 @@ export function shopTotals(data, shopId, items, promoCode = "", now = Date.now()
   const originalSubtotal = round2(lines.reduce((sum, l) => sum + l.originalPrice * l.qty, 0));
   const subtotal = round2(lines.reduce((sum, l) => sum + l.lineTotal, 0));
 
-  // Min-spend shop voucher: the best eligible one applies automatically.
+  // v61: โปรซื้อครบของร้าน (ครบ N ชิ้น หรือข้อมูลเก่าแบบครบ X บาท) ลดให้เองอันที่คุ้มที่สุด
+  const qty = lines.reduce((sum, l) => sum + l.qty, 0);
+  const reached = (promo) => (Number(promo.minQty) > 0 ? qty >= Number(promo.minQty) : subtotal >= (Number(promo.minSpend) || 0));
   let voucher = null;
   let voucherDiscount = 0;
   for (const promo of livePromotions(data, shopId, now)) {
-    if (promo.type !== "voucher" || subtotal < (Number(promo.minSpend) || 0)) continue;
+    if (promo.type !== "voucher" || !reached(promo)) continue;
     const off = orderDiscount(promo, subtotal);
     if (off > voucherDiscount) {
       voucher = promo;
@@ -109,11 +112,12 @@ export function shopTotals(data, shopId, items, promoCode = "", now = Date.now()
 
   // Next voucher the buyer could unlock (for a gentle hint in the cart).
   const nextVoucher = livePromotions(data, shopId, now)
-    .filter((p) => p.type === "voucher" && subtotal < (Number(p.minSpend) || 0))
-    .sort((a, b) => Number(a.minSpend) - Number(b.minSpend))[0];
+    .filter((p) => p.type === "voucher" && !reached(p))
+    .sort((a, b) => (Number(a.minQty) || 0) - (Number(b.minQty) || 0) || Number(a.minSpend) - Number(b.minSpend))[0];
 
   return {
     lines,
+    qty,
     originalSubtotal,
     productDiscount: round2(originalSubtotal - subtotal),
     subtotal,

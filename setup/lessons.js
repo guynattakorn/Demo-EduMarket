@@ -1,5 +1,5 @@
 'use strict';
-/* เนื้อหาแต่ละภารกิจ (รอบ 6): ขายออนไลน์ในแอป ไม่มีหน้าร้าน
+/* เนื้อหาแต่ละขั้น (รอบ 6): ขายออนไลน์ในแอป ไม่มีหน้าร้าน
    หนึ่งเรื่องอยู่หน้าเดียว: ด้านบน "เรียนรู้" (ตัวอย่างอยู่ในกล่องสีฟ้า) → ด้านล่างกรอบ "ของเรา" สีเขียวมะนาว ใส่ค่าจริง
    ไม่มีหน้าเปิดขั้น ไม่มีควิซ ลำดับขั้น (n) กำหนดใน screens()
    missing() คืน [หน้า, ชื่อข้อมูล, ตัวเลือก CSS ของช่องนั้น] เพื่อให้กดจากหน้าตรวจแผนแล้วกระโดดไปที่ช่องได้เลย */
@@ -61,7 +61,7 @@ function sProd() {
       <p class="sub">เลือกแบบไหนดี ให้ดู 3 เรื่องนี้</p>
       <div class="card krows">${FITK.map(([k, t, h, s]) => `<div class="krow">${art(k, t, 'sm2')}<div><p class="kr-t">${h}</p><p>${s}</p></div></div>`).join('')}</div>
       ${note('ในกรอบด้านล่าง ตอบ 3 ข้อนี้ตามสินค้าของเรา แอปจะช่วยดูว่าเหมาะกับแบบไหน แล้วเราเลือกเอง')}`)}
-    ${mine('สินค้าของเรา', `<div class="card">${field('d.name', 'ขายอะไร', { type: 'text', ph: 'เช่น คุกกี้เนยสด ช็อกชิป', max: 60 })}<p class="hint">ตั้งชื่อที่บอกว่าเป็นอะไร และมีอะไรพิเศษ</p></div>
+    ${mine('สินค้าของเรา', `<div class="card">${field('d.name', 'ขายอะไร', { type: 'text', ph: 'เช่น คุกกี้เนยสด ช็อกชิป', max: 36 })}<p class="hint">ตั้งชื่อที่บอกว่าเป็นอะไร และมีอะไรพิเศษ</p></div>
       <p class="mh">ใครจะเป็นคนสั่ง<small>เลือกได้หลายกลุ่ม</small></p>${rowsMulti('d.who', WHO, 'd.whoX', 'เพิ่มกลุ่มอื่นเอง เช่น เพื่อนในชมรม')}
       <p class="mh">ของเราเหมาะกับแบบไหน<small>ตอบตามสินค้าของเรา</small></p><div class="card qs">${qs}</div>
       <div class="card fit">${P('fit', fitPart())}</div>
@@ -175,7 +175,7 @@ function sPrice() {
     ? calcBox(`ใช้ต้นทุนของ${esc(NM())}: ต่อชิ้น ${fmt(src.V)} บาท ครั้งเดียว ${fmt(src.F)} บาท`, 'ลองเลื่อนราคาและจำนวน หรือพิมพ์ราคาขายในกรอบด้านล่าง กราฟจะขยับตามราคาที่พิมพ์',
       `${P('lab', labPart())}${P('sliders', sliders)}${P('use', usePart())}`)
     : exBox('ต้นทุนต่อชิ้น 8 บาท ต้นทุนครั้งเดียว 120 บาท', `${P('lab', labPart())}${sliders}<div class="ms"><p class="ms-h">ลองทำดู</p>${P('ms', missionsPart())}</div>`,
-      'ตัวเลขสมมติ ใส่ต้นทุนในภารกิจที่ 2 แล้วกล่องนี้จะใช้ต้นทุนของเราแทน');
+      'ตัวเลขสมมติ ใส่ต้นทุนในขั้นที่ 2 แล้วกล่องนี้จะใช้ต้นทุนของเราแทน');
   const read = `<div class="legend"><span class="lg loss">เส้นอยู่ใต้ 0<b>ยังขาดทุน</b></span><span class="lg be">เส้นแตะ 0<b>คืนทุนพอดี</b></span><span class="lg gain">เส้นอยู่เหนือ 0<b>ได้กำไร</b></span></div>`;
   return `<div class="topic">${learn('ราคาและจุดคุ้มทุน', `<p class="lead">ขายได้ 1 ชิ้น เราได้เงินมาเท่ากับราคา หักต้นทุนต่อชิ้นแล้ว ส่วนที่เหลือจะค่อย ๆ ใช้คืนต้นทุนครั้งเดียว เมื่อขายได้ครบจำนวนหนึ่ง เงินที่จ่ายไปจะได้คืนทั้งหมด จำนวนนั้นเรียกว่า <b>จุดคุ้มทุน</b> ขายเกินจากนั้นจึงเป็นกำไร</p>
       <div class="card formula"><div class="fm"><span class="fm-n">1</span><p><b>ขาย 1 ชิ้นเหลือ</b> = ราคา − ต้นทุนต่อชิ้น</p></div><div class="fm"><span class="fm-n">2</span><p><b>จุดคุ้มทุน</b> = ต้นทุนครั้งเดียว ÷ เงินที่เหลือต่อชิ้น (ปัดขึ้น)</p></div></div>
@@ -187,7 +187,7 @@ function sPrice() {
 
 /* ===== 4. จำนวนที่จะทำ (ทำของไว้ก่อน) / การรับจอง (รับจองก่อน) ===== */
 function wantMax(Q) { return Math.max(50, niceMax((Q || 0) * 2, 5)); }
-/* ภารกิจ 4 พูดเป็น "ทำเกินกี่ชิ้น / ทำขาดกี่ชิ้น" เทียบกับคนที่อยากซื้อจริง (ไม่พูดว่าทำกี่ชิ้นตรง ๆ) */
+/* ขั้น 4 พูดเป็น "ทำเกินกี่ชิ้น / ทำขาดกี่ชิ้น" เทียบกับคนที่อยากซื้อจริง (ไม่พูดว่าทำกี่ชิ้นตรง ๆ) */
 const EXD = 25;
 const diffTxt = (n) => (n > 0 ? `ทำเกิน ${n} ชิ้น` : n < 0 ? `ทำขาด ${-n} ชิ้น` : 'ทำพอดี');
 function diffHead(n, who) {
@@ -199,7 +199,7 @@ function diffHead(n, who) {
 }
 function needPrev() {
   const p = plan(), need = [p.V == null ? ['s-cost', 'ต้นทุน'] : null, p.P == null ? ['s-price', 'ราคา'] : null].filter(Boolean);
-  return need.length ? `${warn(`ยังขาด${need.map(([, t]) => t).join('และ')}จากภารกิจก่อนหน้า จึงยังคิดเงินไม่ได้`)}<div class="gos">${need.map(([go, t]) => `<button type="button" class="btn-g" data-go="${go}">ไปใส่${t}</button>`).join('')}</div>` : '';
+  return need.length ? `${warn(`ยังขาด${need.map(([, t]) => t).join('และ')}จากขั้นก่อนหน้า จึงยังคิดเงินไม่ได้`)}<div class="gos">${need.map(([go, t]) => `<button type="button" class="btn-g" data-go="${go}">ไปใส่${t}</button>`).join('')}</div>` : '';
 }
 function qtyRPart() {
   const p = plan(), Q = p.qR;
@@ -279,13 +279,13 @@ function qtyPre() {
 function sQty() {
   if (S.d.mode === 'pre') return qtyPre();
   if (S.d.mode === 'ready') return qtyReady();
-  return `${note('เลือกวิธีขายในภารกิจที่ 1 ก่อน หน้านี้จะเปลี่ยนตามวิธีที่เลือก ทำของไว้ก่อน = คิดว่าจะทำกี่ชิ้น รับจองก่อน = คิดวันปิดรับจองและจำนวนที่รับได้')}<button type="button" class="btn-g" data-go="s-prod">ไปเลือกวิธีขาย</button>`;
+  return `${note('เลือกวิธีขายในขั้นที่ 1 ก่อน หน้านี้จะเปลี่ยนตามวิธีที่เลือก ทำของไว้ก่อน = คิดว่าจะทำกี่ชิ้น รับจองก่อน = คิดวันปิดรับจองและจำนวนที่รับได้')}<button type="button" class="btn-g" data-go="s-prod">ไปเลือกวิธีขาย</button>`;
 }
 
 /* ===== 5. หน้าประกาศ ===== */
 const SLOTS = ['ก่อนเข้าเรียน', 'พักเช้า', 'พักเที่ยง', 'หลังเลิกเรียน'];
 /* เปิดในแอป: ใช้หมวดสินค้าและจุดนัดรับชุดเดียวกับตลาดนัดของแอป จะได้ค้นเจอและเทียบกับร้านอื่นในหมวดเดียวกันได้ */
-const CATS = (HOST && HOST.categories && HOST.categories.length) ? HOST.categories : ['ขนม', 'เครื่องดื่ม', 'อาหาร', 'ของทำมือ', 'เครื่องเขียน'];
+const CATS = (HOST && HOST.categories && HOST.categories.length) ? HOST.categories : ['อาหาร', 'น้ำ', 'ขนม', 'อื่นๆ'];
 const PLACES = (HOST && HOST.places && HOST.places.length) ? ['หน้าห้องเรียนของเรา', ...HOST.places] : ['หน้าห้องเรียนของเรา', 'โรงอาหาร', 'ใต้อาคารเรียน'];
 const TIPS = [
   ['camera', 't-red', 'รูปชัด เห็นของจริง', 'ถ่ายในที่สว่าง เห็นทั้งชิ้น คนซื้อดูรูปก่อนอ่านอย่างอื่น'],
@@ -362,7 +362,7 @@ function sReview() {
   const d = S.d, p = plan();
   if (d.published) {
     return `<section class="card done"><span class="done-t">${I('check', 30, 2.6)}</span><h1 class="t">ลงขายแล้ว</h1><p>${HOST ? `สินค้าขึ้นขายในตลาดนัดแล้ว${HOST.shopName ? ` ในร้าน ${esc(HOST.shopName)}` : ''} นี่คือหน้าประกาศที่คนอื่นจะเห็น` : 'นี่คือหน้าประกาศที่คนอื่นจะเห็นในแอป'}</p></section>${listing()}
-      ${HOST ? `<div class="nextup">${art('loop', 't-lime', 'sm2')}<div><b>ภารกิจต่อไป: ขายจริง แล้วกลับมาดูผล</b><p>เมื่อมีคนเข้ามาดูและสั่งซื้อ หน้า "ร้านของฉัน" จะเทียบผลของเรากับร้านอื่นในตลาด บอกสาเหตุที่เป็นไปได้ และแนะนำสิ่งที่ควรลองในรอบถัดไป</p></div></div>` : '<p class="hint">ต้นแบบนี้เก็บข้อมูลไว้ในเครื่องนี้เท่านั้น ยังไม่ได้ส่งขึ้นระบบจริง</p>'}`;
+      ${HOST ? `<div class="nextup">${art('loop', 't-lime', 'sm2')}<div><b>ต่อไป: ขายจริง แล้วกลับมาดูผล</b><p>เมื่อมีคนเข้ามาดูและสั่งซื้อ หน้า "ร้านของฉัน" จะเทียบผลของเรากับร้านอื่นในตลาด บอกสาเหตุที่เป็นไปได้ และแนะนำสิ่งที่ควรลองในรอบถัดไป</p></div></div>` : '<p class="hint">ต้นแบบนี้เก็บข้อมูลไว้ในเครื่องนี้เท่านั้น ยังไม่ได้ส่งขึ้นระบบจริง</p>'}`;
   }
   const miss = missing(), prob = problems(), sel = (t) => (miss.find((x) => x[1] === t) || [])[2];
   const row = (l, v, go, mk) => `<button type="button" class="rv ${v ? 'ok' : 'no'}" ${jump(go, v ? '' : sel(mk || l))}><span class="rv-i">${I(v ? 'check' : 'alert', 15, v ? 3 : 2.4)}</span><span class="rv-l">${l}</span><span class="rv-v">${v ? esc(v) : 'ยังไม่ได้ใส่'}</span>${I('chev', 18)}</button>`;

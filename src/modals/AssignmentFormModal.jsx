@@ -6,7 +6,7 @@ import { Button, Field } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
 
-/** ฟอร์มสร้าง/แก้ไขภารกิจ (assignForm) + แนบ PDF/Canva — เดิมชื่อ r1 */
+/** ฟอร์มสร้าง/แก้ไขงาน (assignForm) + แนบ PDF/Canva — เดิมชื่อ r1 */
 export function AssignmentFormModal({ classId, id }) {
   const { data, user, dispatch, setModal, toast } = Q();
   const existing = data.assignments.find((a) => a.id === id);

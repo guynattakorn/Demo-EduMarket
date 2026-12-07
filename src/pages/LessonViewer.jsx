@@ -95,7 +95,7 @@ export function LessonViewer({ moduleId }) {
   return (
     <div className="lesson-page page-enter">
       <header className="lesson-head">
-        <button className="icon-btn" onClick={() => setLesson(null)} aria-label="กลับไปหน้าภารกิจปั้นร้าน">
+        <button className="icon-btn" onClick={() => setLesson(null)} aria-label="กลับไปหน้าปั้นร้าน">
           <Icon name="back" />
         </button>
         <span className="lesson-icon" aria-hidden="true">

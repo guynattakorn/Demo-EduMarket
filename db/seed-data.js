@@ -223,7 +223,7 @@ function addSamplePromotions(state, now = Date.now()) {
       id: "promo-d1",
       shopId: "s1",
       type: "discount",
-      title: "ลด ฿5 แซนด์วิชไข่ตอนเช้า",
+      title: "ลด 5 บาท แซนด์วิชไข่ตอนเช้า",
       productIds: ["p1"],
       discountType: "amount",
       value: 5,
@@ -257,7 +257,7 @@ function addSamplePromotions(state, now = Date.now()) {
       id: "promo-d3",
       shopId: "s8",
       type: "discount",
-      title: "ลด ฿10 กระเป๋าผ้าลายหัวใจ",
+      title: "ลด 10 บาท กระเป๋าผ้าลายหัวใจ",
       productIds: ["p115"],
       discountType: "amount",
       value: 10,
@@ -274,7 +274,7 @@ function addSamplePromotions(state, now = Date.now()) {
       id: "promo-v1",
       shopId: "s2",
       type: "voucher",
-      title: "ซื้อครบ ฿80 ลด ฿10",
+      title: "ซื้อครบ 80 บาท ลด 10 บาท",
       productIds: [],
       discountType: "amount",
       value: 10,
@@ -291,7 +291,7 @@ function addSamplePromotions(state, now = Date.now()) {
       id: "promo-v2",
       shopId: "s5",
       type: "voucher",
-      title: "ซื้อครบ ฿60 ลด 10%",
+      title: "ซื้อครบ 60 บาท ลด 10%",
       productIds: [],
       discountType: "percent",
       value: 10,
@@ -308,7 +308,7 @@ function addSamplePromotions(state, now = Date.now()) {
       id: "promo-c1",
       shopId: "s2",
       type: "code",
-      title: "โค้ด FAH5 ลด ฿5",
+      title: "โค้ด FAH5 ลด 5 บาท",
       productIds: [],
       discountType: "amount",
       value: 5,
@@ -338,40 +338,50 @@ function Mn() {
       name: "มินต์",
       role: "student",
       avatar: "👩🏻",
-      classId: "c1"
+      classId: "c1",
+      gender: "F",
+      grade: "ม.4"
     },
     {
       id: "student2",
       name: "ปัน",
       role: "student",
       avatar: "👦🏻",
-      classId: "c1"
+      classId: "c1",
+      gender: "M",
+      grade: "ม.4"
     },
     {
       id: "student3",
       name: "ฟ้า",
       role: "student",
       avatar: "👩🏽",
-      classId: "c1"
+      classId: "c1",
+      gender: "F",
+      grade: "ม.4"
     },
     {
       id: "student4",
       name: "ต้น",
       role: "student",
       avatar: "👨🏻",
-      classId: "c2"
+      classId: "c2",
+      gender: "M",
+      grade: "ม.5"
     },
     {
       id: "teacher1",
       name: "ครูพลอย",
       role: "teacher",
-      avatar: "👩🏻‍🏫"
+      avatar: "👩🏻‍🏫",
+      gender: "F"
     },
     {
       id: "teacher2",
       name: "ครูนนท์",
       role: "teacher",
-      avatar: "👨🏻‍🏫"
+      avatar: "👨🏻‍🏫",
+      gender: "M"
     },
     {
       id: "admin1",
@@ -389,7 +399,7 @@ function Mn() {
       emoji: "🥑",
       color: "lime",
       ownerId: "student1",
-      boothLocation: "บูธ A1 ลานอเนกประสงค์",
+      boothLocation: "ลานอเนกประสงค์",
       openHours: "พักเที่ยง 12:00–13:00 น."
     },
     {
@@ -401,7 +411,7 @@ function Mn() {
       emoji: "🌸",
       color: "lavender",
       ownerId: "student3",
-      boothLocation: "บูธ B2 หน้าโรงอาหาร",
+      boothLocation: "หน้าโรงอาหาร",
       openHours: "พักเช้า 10:30–11:00 น."
     },
     {
@@ -413,7 +423,7 @@ function Mn() {
       emoji: "🍊",
       color: "peach",
       ownerId: "student4",
-      boothLocation: "บูธ C3 ใต้ตึกเรียน 3",
+      boothLocation: "ใต้ตึกเรียน 3",
       openHours: "หลังเลิกเรียน 16:00–16:30 น."
     }
   ], a = [
@@ -690,6 +700,23 @@ function Mn() {
     feedback: []
   };
   addMarketExtras(state);
+  for (const s of state.shops) {
+    if (s.approval) continue;
+    const first = s.members[0];
+    const cls = state.classes.find((c) => c.id === s.classId);
+    s.verify = {
+      realName: `${state.users.find((u) => u.id === first)?.name || "นักเรียน"} (ชื่อตัวอย่าง)`,
+      room: cls?.name || "",
+      studentNo: "",
+      payName: "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      payOwner: "self",
+      promptpay: "0000000000",
+      submittedBy: first,
+      submittedAt: "2026-11-20T08:00:00.000Z",
+      ...s.id === "s2" ? {} : { reviewedBy: cls?.teacherId || "admin1", reviewedAt: "2026-11-21T08:00:00.000Z" }
+    };
+    s.approval = s.id === "s2" ? "pending" : "approved";
+  }
   addSamplePromotions(state);
   state.marketPromosV1 = true;
   return state;

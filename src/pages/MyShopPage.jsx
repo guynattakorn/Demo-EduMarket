@@ -4,13 +4,15 @@ import { useEffect, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { OrderList } from "../components/OrderList.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
-import { PromotionsTab } from "../components/PromotionsTab.jsx";
-import { ReviewList } from "../components/ReviewList.jsx";
+import { ProductsTab } from "../components/ProductsTab.jsx";
 import { LearningLoop } from "../components/LearningLoop.jsx";
 import { ShopAnalysis } from "../components/ShopAnalysis.jsx";
 import { ShopInsights } from "../components/ShopInsights.jsx";
-import { Kpi } from "../components/Art.jsx";
-import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
+import { ShopProfile } from "../components/ShopProfile.jsx";
+import { SetupRoad } from "../components/SetupRoad.jsx";
+import { freshDraftForNewProduct } from "../lib/setup-flow.js";
+import { approvalOf } from "../lib/shop-verify.js";
+import { Button, Icon } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
 import { na } from "../state/selectors.js";
@@ -18,27 +20,27 @@ import { Nt, Pt, ct } from "../utils/format.js";
 
 const TABS = [
   ["orders", "คำสั่งซื้อ"],
-  ["inventory", "สินค้า"],
-  ["promotions", "โปรโมชัน"],
+  ["inventory", "สินค้าและโปรโมชัน"],
   ["insights", "Learning Loop"],
 ];
+// ตัวกรองคำสั่งซื้อ (v51: ไม่มียกเลิก สั่งแล้วคือซื้อเลย · v48: เอาช่อง "รีวิว" ออก เพราะรีวิวร้านอยู่ในหน้าร้านด้านบนแล้ว)
 const ORDER_FILTERS = [
-  ["pending", "รอดำเนินการ"],
-  ["delivered", "ส่งมอบแล้ว"],
-  ["cancelled", "ยกเลิก"],
-  ["reviews", "รีวิว"],
+  ["pending", "ต้องส่ง"],
+  ["delivered", "ส่งแล้ว"],
 ];
 
 /** หน้า "ร้านของฉัน" (Seller Center) — เดิมชื่อ Ph */
 export function MyShopPage() {
-  const { data, user, setModal, activeShopId, setActiveShopId, shopTab, setShopTab } = Q();
+  const { data, user, setModal, activeShopId, setActiveShopId, shopTab, setShopTab, newProduct, openNewProduct, closeNewProduct } = Q();
   const myShops = data.shops.filter((s) => s.members.includes(user.id));
   const shop = myShops.find((s) => s.id === activeShopId) || myShops[0];
-  const [tab, sub] = String(shopTab || "orders").split(":");
-  const [orderFilter, setOrderFilter] = useState(sub || "pending");
-  const [teamOpen, setTeamOpen] = useState(false);
+  const [rawTab, sub] = String(shopTab || "orders").split(":");
+  const tab = rawTab === "promotions" ? "inventory" : rawTab; // v44: โปรโมชันรวมอยู่ในแท็บสินค้า
+  const [orderFilter, setOrderFilter] = useState(sub && sub !== "reviews" ? sub : "pending");
   useEffect(() => {
-    if (sub) setOrderFilter(sub);
+    // แจ้งเตือนรีวิว ("orders:reviews") = เลื่อนไปที่รีวิวในหน้าร้านด้านบน
+    if (sub === "reviews") requestAnimationFrame(() => document.querySelector(".sp-reviews")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+    else if (sub) setOrderFilter(sub);
   }, [shopTab]);
 
   if (!shop)
@@ -63,6 +65,26 @@ export function MyShopPage() {
   const products = data.products.filter((p) => p.shopId === shop.id);
   const pending = data.orders.filter((o) => o.shopId === shop.id && ACTIVE_ORDER_STATUSES.includes(o.status));
   const selectTab = (key) => setShopTab(key);
+  const addProduct = () => (freshDraftForNewProduct(user.id), openNewProduct());
+  const orderCount = {
+    pending: pending.length,
+    delivered: data.orders.filter((o) => o.shopId === shop.id && o.status === "delivered").length,
+  };
+  const goOrders = (f) => (setShopTab("orders"), setOrderFilter(f));
+
+  // กด "เพิ่มสินค้า" = หน้าตั้งร้านค้าใหม่ (เส้นทาง 6 ขั้นเดิมของปั้นร้าน) แทนฟอร์มเพิ่มสินค้าแบบเดิม
+  if (newProduct)
+    return (
+      <div className="myshop lp-sub page-enter">
+        <div className="lp-back-row">
+          <button type="button" className="lp-back" onClick={closeNewProduct} aria-label="กลับไปร้านของฉัน">
+            <Icon name="back" size={20} />
+          </button>
+          <h1>ตั้งร้านค้าใหม่</h1>
+        </div>
+        <SetupRoad shop={shop} />
+      </div>
+    );
 
   return (
     <div className="myshop page-enter">
@@ -80,59 +102,37 @@ export function MyShopPage() {
         </Button>
       </div>
 
-      {/* Block 1: compact shop header + collapsible team */}
-      <section className="shop-head-card">
-        <div className="shop-head-top">
-          <div className="shop-head-id">
-            <ShopLogo shop={shop} size="small" />
-            <div className="shop-head-text">
-              <h1 className="truncate">{shop.name}</h1>
-              <div className="shop-head-meta">
-                <span>
-                  <Icon name="pin" size={13} /> {shop.boothLocation || "ยังไม่ระบุบูธ"}
-                </span>
-                <span>
-                  <Icon name="clock" size={13} /> {shop.openHours || "ยังไม่ระบุเวลา"}
-                </span>
-              </div>
-            </div>
+      {/* v52: ร้านต้องให้ครูอนุมัติก่อนเปิดขาย */}
+      <ApprovalBanner shop={shop} />
+
+      {/* Block 1: หัวโปรไฟล์ร้านแบบเฟซบุ๊ก (ภาพปก · โลโก้ · ปุ่มเพิ่มสินค้า/แก้ไขร้าน · ข้อมูลร้าน · เจ้าของร้าน) */}
+      <ShopProfile shop={shop} mine />
+
+      {/* หลังร้าน (เห็นเฉพาะเจ้าของ): ตัวเลขสำคัญ 2 ตัว ตัวใหญ่ */}
+      <section className="bo" aria-label="หลังร้าน">
+        <div className="bo-head">
+          <h2>หลังร้าน</h2>
+          <span>
+            <Icon name="eye" size={14} /> เห็นเฉพาะเจ้าของร้าน
+          </span>
+        </div>
+        <div className="bo-stats">
+          <div className="bo-stat bo-sales">
+            <span className="bo-l">ยอดขายรวม</span>
+            <strong className="bo-n tabular">
+              {Nt(stats.revenue)} <small>บาท</small>
+            </strong>
+            <span className="bo-s">{stats.orders ? `จาก ${Nt(stats.orders)} คำสั่งซื้อที่ส่งของแล้ว` : "ยังไม่มีคำสั่งซื้อที่ส่งของแล้ว"}</span>
           </div>
-          <button
-            type="button"
-            className="shop-settings-icon"
-            onClick={() => setModal({ type: "shopForm", id: shop.id })}
-            aria-label="ตั้งค่าร้าน"
-            title="ตั้งค่าร้าน"
-          >
-            <Icon name="settings" size={18} />
+          <button type="button" className={"bo-stat bo-todo" + (pending.length ? " is-due" : "")} onClick={() => goOrders("pending")}>
+            <span className="bo-l">ต้องส่งของ</span>
+            <strong className="bo-n tabular">
+              {Nt(pending.length)} <small>คำสั่งซื้อ</small>
+            </strong>
+            <span className="bo-s">{pending.length ? "แตะเพื่อดูว่าต้องส่งอะไร" : "ไม่มีของค้างส่ง"}</span>
           </button>
         </div>
-
-        <div className="shop-head-actions">
-          <Button variant="black" icon="plus" className="btn black shop-add-product" onClick={() => setModal({ type: "productForm", shopId: shop.id })}>
-            เพิ่มสินค้า
-          </Button>
-          <button
-            type="button"
-            className={"shop-team-toggle" + (teamOpen ? " open" : "")}
-            aria-expanded={teamOpen}
-            onClick={() => setTeamOpen((v) => !v)}
-          >
-            <Icon name="users" size={15} />
-            <span>ทีม {shop.members.length} คน</span>
-            <Icon name="chevronDown" size={14} />
-          </button>
-        </div>
-
-        {teamOpen && <TeamBar shop={shop} />}
       </section>
-
-      {/* Block 2: KPI */}
-      <div className="kpi-grid">
-        <Kpi art="coin" tint="t-amb" label="ยอดขาย" value={`฿${Nt(stats.revenue)}`} />
-        <Kpi art="cart" tint="t-sky" label="รอส่งมอบ" value={pending.length} />
-        <Kpi art="bag" tint="t-lime" label="สินค้า" value={products.length} note={`เปิดขาย ${products.filter((p) => p.active !== false).length}`} />
-      </div>
 
       {/* Block 3: management tabs */}
       <div className="shop-tabs" role="tablist" aria-label="จัดการร้าน">
@@ -147,190 +147,54 @@ export function MyShopPage() {
       {/* Block 4: tab content */}
       {tab === "orders" && (
         <div className="stack">
-          <div className="pill-row" role="tablist" aria-label="กรองคำสั่งซื้อ">
+          <div className="of-row" role="tablist" aria-label="สถานะคำสั่งซื้อ">
             {ORDER_FILTERS.map(([key, label]) => (
-              <button role="tab" aria-selected={orderFilter === key} className={orderFilter === key ? "selected" : ""} onClick={() => setOrderFilter(key)} key={key}>
-                {label}
+              <button type="button" role="tab" aria-selected={orderFilter === key} className={"of" + (orderFilter === key ? " is-on" : "")} onClick={() => setOrderFilter(key)} key={key}>
+                {label} <b className="tabular">{Nt(orderCount[key])}</b>
               </button>
             ))}
           </div>
-          {orderFilter === "reviews" ? (
-            <section className="card">
-              <div className="review-summary">
-                <strong>★ {stats.rating.toFixed(1)}</strong>
-                <span className="muted">จาก {stats.reviewCount} รีวิว</span>
-              </div>
-              <ReviewList shopId={shop.id} />
-            </section>
-          ) : (
-            <OrderList
-              sellerShop={shop.id}
-              filter={(o) =>
-                orderFilter === "pending" ? ACTIVE_ORDER_STATUSES.includes(o.status) : o.status === orderFilter
-              }
-              empty="ไม่มีคำสั่งซื้อ"
-            />
-          )}
+          <OrderList
+            sellerShop={shop.id}
+            filter={(o) => (orderFilter === "pending" ? ACTIVE_ORDER_STATUSES.includes(o.status) : o.status === orderFilter)}
+            empty={orderFilter === "pending" ? "ไม่มีของค้างส่ง" : "ไม่มีคำสั่งซื้อ"}
+          />
         </div>
       )}
-      {tab === "inventory" && (
-        <div className="inventory">
-          {products.length ? (
-            products.map((p) => <InventoryRow product={p} key={p.id} />)
-          ) : (
-            <EmptyState
-              icon="box"
-              hint="เพิ่มสินค้าชิ้นแรกพร้อมรูปถ่ายและต้นทุนเพื่อเริ่มขายในตลาดนัด"
-              action={
-                <Button variant="black small" icon="plus" onClick={() => setModal({ type: "productForm", shopId: shop.id })}>
-                  เพิ่มสินค้าชิ้นแรก
-                </Button>
-              }
-            >
-              ยังไม่มีสินค้าในร้าน
-            </EmptyState>
-          )}
-        </div>
-      )}
-      {tab === "promotions" && <PromotionsTab shop={shop} />}
+      {tab === "inventory" && <ProductsTab shop={shop} onAddProduct={addProduct} />}
       {tab === "insights" && <InsightsTab shop={shop} />}
     </div>
   );
 }
 
-/** แถวทีมงานร้านค้า (Co-sellers) */
-function TeamBar({ shop }) {
-  const { data, user, dispatch, setModal, toast, setActiveShopId } = Q();
-  const ownerId = shop.ownerId || shop.members[0];
-  const isOwner = ownerId === user.id;
-  const members = shop.members.map((id) => data.users.find((u) => u.id === id)).filter(Boolean);
-  const remove = (member) =>
-    setModal({
-      type: "confirm",
-      title: member.id === user.id ? `ออกจากร้าน ${shop.name}?` : `นำ ${member.name} ออกจากทีม?`,
-      body: member.id === user.id ? "คุณจะไม่เห็นออเดอร์และแชทของร้านนี้อีก" : "สมาชิกจะไม่สามารถจัดการร้านนี้ได้อีก",
-      confirmLabel: member.id === user.id ? "ออกจากร้าน" : "นำออก",
-      action: () => {
-        dispatch({ type: "SHOP_MEMBER_REMOVE", shopId: shop.id, userId: member.id, by: user.id });
-        if (member.id === user.id) setActiveShopId(null);
-        toast(member.id === user.id ? "ออกจากร้านแล้ว" : "นำสมาชิกออกจากทีมแล้ว");
-      },
-    });
-  return (
-    <div className="team-bar">
-      <div className="team-members">
-        {members.map((m) => (
-          <span className="team-member" key={m.id}>
-            <Avatar name={m.name} size="small" />
-            <span className="team-name">
-              {m.name}
-              {m.id === ownerId && <small>ผู้สร้างร้าน</small>}
-            </span>
-            {members.length > 1 && (isOwner ? m.id !== user.id : m.id === user.id) && (
-              <button className="team-remove" onClick={() => remove(m)} aria-label={m.id === user.id ? "ออกจากร้าน" : `นำ ${m.name} ออกจากทีม`}>
-                <Icon name="close" size={14} />
-              </button>
-            )}
-          </span>
-        ))}
-      </div>
-      <div className="team-actions">
-        <Button variant="outline small" icon="plus" onClick={() => setModal({ type: "addMember", shopId: shop.id })}>
-          รหัสเชิญเพื่อน
-        </Button>
-        {isOwner && members.length > 1 && (
-          <Button variant="text small" onClick={() => remove(members.find((m) => m.id === user.id))}>
-            ออกจากร้าน
-          </Button>
-        )}
-      </div>
-    </div>
-  );
-}
 
-/** แถวสินค้าในคลัง: แก้สต็อก/ราคาแบบ Inline + เปิด/ปิดการขาย */
-function InventoryRow({ product }) {
-  const { user, dispatch, setModal, toast } = Q();
-  const [price, setPrice] = useState(String(product.price));
-  const [stock, setStock] = useState(String(product.stock));
-  useEffect(() => setPrice(String(product.price)), [product.price]);
-  useEffect(() => setStock(String(product.stock)), [product.stock]);
-  const active = product.active !== false;
-  const status = !active ? ["gray", "ปิดการขาย"] : product.stock <= 0 ? ["red", "สินค้าหมด"] : ["green", "กำลังขาย"];
-  const save = (patch, message) => {
-    dispatch({ type: "PRODUCT_QUICK", id: product.id, patch, user: user.id });
-    if (message) toast(message);
-  };
-  const commitStock = (value) => {
-    const n = Math.max(0, Math.round(Number(value)));
-    if (!Number.isFinite(n)) return setStock(String(product.stock));
-    if (n !== product.stock) save({ stock: n }, `บันทึกสต็อก ${product.name}: ${n} ชิ้น`);
-    setStock(String(n));
-  };
-  const commitPrice = () => {
-    const n = Math.round(Number(price) * 100) / 100;
-    if (!Number.isFinite(n) || n <= 0) return setPrice(String(product.price));
-    if (n !== product.price) save({ price: n }, `บันทึกราคา ${product.name}: ฿${Nt(n)}`);
-  };
+/** แถบสถานะการอนุมัติร้าน (ไม่ขึ้นเมื่ออนุมัติแล้ว) */
+function ApprovalBanner({ shop }) {
+  const { setModal } = Q();
+  const state = approvalOf(shop);
+  if (state === "approved") return null;
+  const open = () => setModal({ type: "shopVerify", shopId: shop.id });
+  const text = {
+    none: ["ร้านยังไม่เปิดขาย", "ยืนยันตัวตนกับครูก่อน ลูกค้าถึงจะเห็นร้านและสั่งซื้อได้"],
+    pending: ["รอครูอนุมัติ", "ส่งข้อมูลแล้ว ร้านจะเปิดขายได้เมื่อครูหรือแอดมินกดอนุมัติ ระหว่างนี้เพิ่มสินค้าเตรียมไว้ได้"],
+    rejected: ["ครูขอให้แก้ข้อมูล", shop.verify?.reason || "แก้ข้อมูลแล้วส่งใหม่"],
+  }[state];
   return (
-    <div className={"inv-row" + (active ? "" : " is-off")}>
-      <div className="inv-main">
-        <span className="inv-thumb">
-          <ProductImage p={product} />
-        </span>
-        <div className="inv-name">
-          <strong className="truncate">{product.name}</strong>
-          <StatusChip color={status[0]}>{status[1]}</StatusChip>
-        </div>
+    <section className={"ab ab-" + state} role="status">
+      <div>
+        <strong>{text[0]}</strong>
+        <p>{text[1]}</p>
       </div>
-      <div className="inv-controls">
-        <label className="inv-field">
-          <span>สต็อก</span>
-          <span className="inv-stepper">
-            <button type="button" aria-label={"ลดสต็อก " + product.name} disabled={product.stock <= 0} onClick={() => commitStock(product.stock - 1)}>
-              −
-            </button>
-            <input
-              inputMode="numeric"
-              value={stock}
-              onChange={(e) => setStock(e.target.value.replace(/[^\d]/g, ""))}
-              onBlur={() => commitStock(stock)}
-              onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-              aria-label={"สต็อก " + product.name}
-            />
-            <button type="button" aria-label={"เพิ่มสต็อก " + product.name} onClick={() => commitStock(product.stock + 1)}>
-              +
-            </button>
-          </span>
-        </label>
-        <label className="inv-field">
-          <span>ราคา (฿)</span>
-          <input
-            className="inv-price"
-            inputMode="decimal"
-            value={price}
-            onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))}
-            onBlur={commitPrice}
-            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
-            aria-label={"ราคา " + product.name}
-          />
-        </label>
-        <label className="switch" title={active ? "ปิดการขาย" : "เปิดขาย"}>
-          <input
-            type="checkbox"
-            role="switch"
-            checked={active}
-            onChange={(e) => save({ active: e.target.checked }, e.target.checked ? `เปิดขาย ${product.name} แล้ว` : `ปิดการขาย ${product.name} ชั่วคราว`)}
-            aria-label={(active ? "ปิดการขาย " : "เปิดขาย ") + product.name}
-          />
-          <span className="switch-track" aria-hidden="true" />
-          <span className="switch-label">{active ? "เปิดขาย" : "ปิดการขาย"}</span>
-        </label>
-        <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "productForm", id: product.id, shopId: product.shopId })}>
-          แก้ไข
+      {state !== "pending" ? (
+        <Button variant="black small" onClick={open}>
+          {state === "none" ? "ยืนยันตัวตน" : "แก้ข้อมูล"}
         </Button>
-      </div>
-    </div>
+      ) : (
+        <Button variant="outline small" onClick={open}>
+          ดูข้อมูลที่ส่ง
+        </Button>
+      )}
+    </section>
   );
 }
 
@@ -384,11 +248,48 @@ function ShopAlerts({ shop }) {
 }
 
 function InsightsTab({ shop }) {
-  const { data } = Q();
+  const { data, setModal } = Q();
+  // "rounds" สรุปผล Learning Loop เรียลไทม์ (ค่าเริ่มต้น) | "analysis" วิเคราะห์และคำแนะนำ | "overview" ภาพรวมร้าน
+  const [view, setView] = useState("rounds");
+  const [roundsProductId, setRoundsProductId] = useState(null);
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
+  const VIEWS = [
+    ["rounds", "สรุปผล"],
+    ["analysis", "วิเคราะห์"],
+    ["overview", "ภาพรวมร้าน"],
+  ];
   return (
     <div className="stack insights-tab">
-      <LearningLoop shop={shop} />
+      <div className="insights-subnav three" role="tablist" aria-label="มุมมองของ Learning Loop">
+        {VIEWS.map(([key, label]) => (
+          <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {view === "analysis" && (
+        <ShopAnalysis
+          shop={shop}
+          onOpenRounds={(productId) => {
+            setRoundsProductId(productId);
+            setView("rounds");
+          }}
+        />
+      )}
+      {view === "rounds" && <LearningLoop shop={shop} initialProductId={roundsProductId} key={roundsProductId || "all"} />}
+      {view === "overview" && (
+        <>
+          <div className="tools-callout">
+            <strong>คำนวณต้นทุนและจุดคุ้มทุน</strong>
+            <Button variant="link small" onClick={() => setModal({ type: "calculator" })}>
+              เปิด
+            </Button>
+          </div>
+          <ShopAlerts shop={shop} />
+          <ShopInsights shop={shop} />
+        </>
+      )}
 
       {feedback.length > 0 && (
         <section className="card teacher-feedback">

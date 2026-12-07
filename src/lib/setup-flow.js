@@ -1,14 +1,14 @@
 // lib/setup-flow.js
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// ภารกิจปั้นร้าน: รายการภารกิจ (ใช้ทั้งหน้าภาพรวมและ Learning Loop) + แปลงแผนที่นักเรียนกรอกเป็นสินค้าและรอบขายจริง
+// ปั้นร้าน: รายการขั้น (ใช้ทั้งหน้าภาพรวมและ Learning Loop) + แปลงแผนที่นักเรียนกรอกเป็นสินค้าและรอบขายจริง
 import { St, ct } from "../utils/format.js";
 
 /** คำที่ใช้เรียกขั้นตอนตั้งร้านทั้งเว็บ: เรียนรู้ไปพร้อมกับตั้งร้านและขายจริง
  *  (คำว่า "บทเรียน" ใช้เฉพาะส่วน "บทเรียนจากอาจารย์" ที่อาจารย์โพสต์เพิ่ม — เจ้าของงานยืนยัน 7 ธ.ค. 2026) */
-export const BUILD_TERM = "ภารกิจปั้นร้าน";
+export const BUILD_TERM = "ปั้นร้าน";
 
 /**
- * 6 ภารกิจ (หน้าจอใน setup/shell.js ใช้ id ชุดเดียวกัน)
+ * 6 ขั้น (หน้าจอใน setup/shell.js ใช้ id ชุดเดียวกัน)
  * learn = เรื่องที่จะได้รู้ / decide = สิ่งที่ต้องตัดสินใจให้ร้านเรา
  */
 export const SETUP_STEPS = [
@@ -78,7 +78,7 @@ export function readDraft(userId) {
 }
 
 /**
- * สถานะของแต่ละภารกิจสำหรับหน้าภาพรวม
+ * สถานะของแต่ละขั้นสำหรับหน้าภาพรวม
  * state: "todo" (ยังไม่เริ่ม) | "need" (ยังขาด n อย่าง) | "done" (ครบแล้ว) | "live" (ลงขายแล้ว)
  */
 export function setupProgress(userId) {
@@ -110,7 +110,7 @@ export function setupProgress(userId) {
     };
   });
   const doneCount = steps.filter((s) => s.state === "done" || s.state === "live").length;
-  // ภารกิจถัดไปที่ควรทำ: ข้อแรกที่ยังไม่ครบ
+  // ขั้นถัดไปที่ควรทำ: ข้อแรกที่ยังไม่ครบ
   const next = published ? null : steps.find((s) => s.state !== "done") || steps[steps.length - 1];
   return { steps, started, published, doneCount, next, name: sum?.name || "", mode, productId: sum?.productId || null };
 }
@@ -120,7 +120,7 @@ const SLOT_TIME = { พักเช้า: "10:30", พักเที่ยง:
 export const slotTimes = (slots = []) => slots.map((s) => SLOT_TIME[s]).filter(Boolean);
 
 /**
- * แปลงแผนจากภารกิจปั้นร้าน (setup/lessons.js -> exportPlan) เป็นสินค้า + รอบขาย
+ * แปลงแผนจากปั้นร้าน (setup/lessons.js -> exportPlan) เป็นสินค้า + รอบขาย
  * รอบขายเก็บ "การตัดสินใจตอนปั้นร้าน" ทั้งหมดไว้ใน round.setup ให้ Learning Loop ย้อนมาเทียบกับผลขายจริง
  */
 export function planToRecords(plan, { data, shop, user, image, images }) {
@@ -190,7 +190,7 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
     initialSnapshot: { capturedAt: now, price, preparedQty: isPre ? null : qty, bookingCap: isPre ? qty : null },
     actuals: { producedQty: null, leftoverQty: null, actualTotalCost: null, missedDemandCount: null, note: "", updatedAt: null },
     nextExperiment: { focus: null, plannedPrice: null, plannedQty: null, plannedBottleneckFix: "", reason: "", savedAt: null },
-    // การตัดสินใจและคำตอบจากทุกภารกิจ (ข้อมูลชุดที่ 2 ของ Learning Loop)
+    // การตัดสินใจและคำตอบจากทุกขั้น (ข้อมูลชุดที่ 2 ของ Learning Loop)
     setup: {
       by: user.id,
       savedAt: now,
@@ -210,4 +210,39 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
     },
   };
   return { product, round };
+}
+
+/* ---------- หน้าแก้ไขสินค้า (ProductPlanEditor): ปรับได้ทุกค่าเหมือนตอนปั้นร้านครั้งแรก ----------
+   ตัวเลือกชุดเดียวกับ setup/lessons.js (WHO, VCATS, FCATS, SLOTS) — ถ้าแก้ที่นั่นให้แก้ที่นี่ด้วย */
+export const PLAN_WHO = ["เพื่อนในห้อง", "เพื่อนต่างห้องหรือต่างชั้น", "ครูและบุคลากร", "ผู้ปกครอง"];
+export const PLAN_VCATS = { raw: "ค่าวัตถุดิบ", pkg: "ค่าบรรจุภัณฑ์", vo: "ค่าอื่น ๆ ต่อชิ้น" };
+export const PLAN_FCATS = { tool: "ค่าอุปกรณ์", trip: "ค่าเดินทางไปซื้อของ", fo: "ค่าอื่น ๆ ครั้งเดียว" };
+export const PLAN_SLOTS = ["ก่อนเข้าเรียน", "พักเช้า", "พักเที่ยง", "หลังเลิกเรียน"];
+
+/** รอบล่าสุดของสินค้า (ไม่มีบันทึกรอบ = null) */
+export function lastRoundOf(data, productId) {
+  const rounds = (data.sellingRounds || []).filter((r) => r.productId === productId);
+  return rounds.sort((x, y) => Number(y.roundNo || 0) - Number(x.roundNo || 0))[0] || null;
+}
+
+/** จุดคุ้มทุน (สูตรเดียวกับ setup/core.js beCalc): ต้องขายกี่ชิ้นจึงได้เงินที่จ่ายไปคืน */
+export function breakEven(P, V, F) {
+  if (P == null || V == null || F == null) return null;
+  const c = Math.round((P - V) * 100) / 100;
+  if (c <= 0) return { none: true, c };
+  if (F <= 0) return { units: 0, c };
+  return { units: Math.ceil(F / c - 1e-9), c };
+}
+
+/** กด "เพิ่มสินค้า": ถ้าแผนที่ค้างอยู่เป็นของสินค้าที่ลงขายไปแล้ว (หรือกำลังแก้สินค้าเดิม) เริ่มแผนใหม่ให้
+ *  แผนสินค้าใหม่ที่ยังทำไม่เสร็จเก็บไว้ทำต่อ (ผลเดียวกับปุ่ม "ลงขายสินค้าชิ้นใหม่" ใน setup/) */
+export function freshDraftForNewProduct(userId) {
+  const draft = readDraft(userId);
+  if (draft && (draft.sum?.published || draft.d?.published || draft.d?.productId)) {
+    try {
+      localStorage.removeItem(draftKey(userId));
+    } catch {
+      /* ignore */
+    }
+  }
 }

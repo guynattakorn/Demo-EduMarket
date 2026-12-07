@@ -1,5 +1,8 @@
 // App.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { ClassGate } from "./components/ClassGate.jsx";
+import { needsClass } from "./lib/accounts.js";
+import { isShopOpen } from "./lib/shop-verify.js";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { Avatar } from "./components/Avatar.jsx";
 import { Icon } from "./components/ui.jsx";
@@ -28,7 +31,7 @@ const ACTIVE_SHOP_KEY = "edumarket_active_shop";
 const NAV = {
   student: [
     ["market", "ตลาดนัด", "cart"],
-    ["lessons", "ปั้นร้าน", "flag"],
+    ["lessons", "บทเรียน", "book"],
     ["messages", "ข้อความ", "chat"],
     ["shop", "ร้านของฉัน", "store"],
   ],
@@ -115,8 +118,14 @@ export function App() {
   }, []);
   const [cart, setCart] = useState([]);
   const [lesson, setLesson] = useState(null);
-  const [setup, setSetup] = useState(null); // ภารกิจปั้นร้านที่เปิดอยู่: { startAt } | null
+  const [setup, setSetup] = useState(null); // ขั้นตั้งร้านที่เปิดอยู่ (setup/ ใน iframe): { startAt } | null
+  const [newProduct, setNewProduct] = useState(false); // ร้านของฉัน -> "เพิ่มสินค้า" = หน้าตั้งร้านค้าใหม่ (6 ขั้น)
   const [cartOpen, setCartOpen] = useState(false);
+  // v60: "ซื้อเลย" = จ่ายเฉพาะสินค้าชิ้นนั้น ไม่ยุ่งกับของในตะกร้า ({ productId, qty } หรือ null)
+  const [buyNowLine, setBuyNowLine] = useState(null);
+  useEffect(() => {
+    if (!cartOpen) setBuyNowLine(null);
+  }, [cartOpen]);
   const [inboxMode, setInboxMode] = useState("chat"); // "chat" | "notify"
   const [notifyFilter, setNotifyFilter] = useState("all");
   const [chat, setChat] = useState(null); // { threadKey, shopId, buyerId, peerId, contextProductId, contextOrderId }
@@ -194,6 +203,7 @@ export function App() {
   );
 
   const navigate = useCallback((nextTab) => {
+    setNewProduct(false);
     setTab(nextTab);
     setLesson(null);
     setSetup(null);
@@ -229,15 +239,26 @@ export function App() {
           next = { threadKey: shopThreadKey(myShop.id, peerId), shopId: myShop.id, buyerId: peerId };
         else next = { threadKey: dmThreadKey(user.id, peerId), shopId: null, buyerId: null, peerId };
       } else return;
-      setChat({ ...next, contextProductId, contextOrderId });
+      // v54: เปิดแชทจากหน้าอื่น (เช่น หน้าสินค้าในตลาดนัด) กดย้อนกลับแล้วกลับไปหน้านั้น ไม่ใช่รายการข้อความ
+      setChat({ ...next, contextProductId, contextOrderId, returnTab: tab !== "messages" ? tab : null });
       setModalRaw(null);
       setCartOpen(false);
       setLesson(null);
       setInboxMode("chat");
       setTab("messages");
     },
-    [data.shops, data.users, user?.id, role],
+    [data.shops, data.users, user?.id, role, tab],
   );
+
+  /** ปิดห้องแชท: ถ้าเปิดมาจากแท็บอื่นให้กลับไปแท็บนั้น */
+  const closeChat = useCallback(() => {
+    const back = chat?.returnTab;
+    setChat(null);
+    if (back) {
+      setInboxMode("chat");
+      setTab(back);
+    }
+  }, [chat]);
 
   // Backward compatible modal opener: {type:"chat", to} now opens the chat page.
   const setModal = useCallback(
@@ -294,14 +315,16 @@ export function App() {
   // Phone back button / swipe-back closes the top layer first, then returns to the home tab.
   const homeTab = role === "teacher" ? "classroom" : "market";
   const chatRoomOpen = tab === "messages" && inboxMode === "chat" && Boolean(chat);
-  const setupOpen = tab === "lessons" && Boolean(setup);
-  const hasLayer = Boolean(account) && (Boolean(modal) || cartOpen || Boolean(lesson) || setupOpen || chatRoomOpen || (role !== "admin" && tab !== homeTab));
+  const setupOpen = tab === "shop" && Boolean(setup);
+  const newProductOpen = tab === "shop" && newProduct && !setup;
+  const hasLayer = Boolean(account) && (Boolean(modal) || cartOpen || Boolean(lesson) || setupOpen || newProductOpen || chatRoomOpen || (role !== "admin" && tab !== homeTab));
   useBackButton(hasLayer, () => {
     if (modal) setModalRaw(null);
     else if (cartOpen) setCartOpen(false);
     else if (setupOpen) setSetup(null);
+    else if (newProductOpen) setNewProduct(false);
     else if (lesson) setLesson(null);
-    else if (chatRoomOpen) setChat(null);
+    else if (chatRoomOpen) closeChat();
     else if (role !== "admin" && tab !== homeTab) navigate(homeTab);
   });
 
@@ -310,6 +333,10 @@ export function App() {
       const product = data.products.find((p) => p.id === productId);
       if (!product || product.active === false || product.stock < 1) {
         toast("สินค้านี้ไม่พร้อมจำหน่ายแล้ว");
+        return false;
+      }
+      if (!isShopOpen(data.shops.find((s) => s.id === product.shopId))) {
+        toast("ร้านนี้ยังไม่เปิดขาย รอครูอนุมัติ");
         return false;
       }
       const existing = cart.find((c) => c.productId === productId);
@@ -335,6 +362,26 @@ export function App() {
     [data.products, cart, toast],
   );
 
+  /** ซื้อเลย: ตรวจแบบเดียวกับใส่ตะกร้า แล้วเปิดหน้าสั่งซื้อของชิ้นนี้ชิ้นเดียว */
+  const buyNow = useCallback(
+    (productId) => {
+      const product = data.products.find((p) => p.id === productId);
+      if (!product || product.active === false || product.stock < 1) {
+        toast("สินค้านี้ไม่พร้อมจำหน่ายแล้ว");
+        return false;
+      }
+      if (!isShopOpen(data.shops.find((s) => s.id === product.shopId))) {
+        toast("ร้านนี้ยังไม่เปิดขาย รอครูอนุมัติ");
+        return false;
+      }
+      setModalRaw(null);
+      setBuyNowLine({ productId, qty: 1 });
+      setCartOpen(true);
+      return true;
+    },
+    [data.products, data.shops, toast],
+  );
+
   const unread = data.notifications.filter((n) => n.to === user?.id && !n.read).length;
   const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
   const navItems = role === "admin" ? [] : NAV[role] || NAV.student;
@@ -357,13 +404,25 @@ export function App() {
     lesson,
     setLesson,
     setup,
+    // ขั้นตั้งร้านเปิดในแท็บร้านของฉัน ปิดแล้วกลับหน้าที่เปิดมา (หน้าตั้งร้านค้าใหม่ หรือ Learning Loop)
     openSetup: (startAt = null) => {
       setLesson(null);
       setSetup({ startAt });
-      setTab("lessons");
+      setTab("shop");
     },
     closeSetup: () => setSetup(null),
+    newProduct,
+    openNewProduct: () => {
+      setSetup(null);
+      setNewProduct(true);
+      setTab("shop");
+      window.scrollTo?.({ top: 0 });
+    },
+    closeNewProduct: () => setNewProduct(false),
     cartOpen,
+    buyNow,
+    buyNowLine,
+    setBuyNowLine,
     setCartOpen,
     inboxMode,
     setInboxMode,
@@ -372,6 +431,7 @@ export function App() {
     openMyOrders,
     chat,
     setChat,
+    closeChat,
     openChat,
     shopTab,
     setShopTab,
@@ -384,12 +444,14 @@ export function App() {
       <AdminPage />
     ) : tab === "market" ? (
       <MarketPage />
+    ) : (tab === "lessons" || tab === "shop") && needsClass(user, role) ? (
+      <ClassGate kind={tab} />
     ) : tab === "lessons" ? (
-      setup ? <SetupFlowPage startAt={setup.startAt} /> : lesson ? <LessonViewer moduleId={lesson} /> : <LearnPage />
+      lesson ? <LessonViewer moduleId={lesson} /> : <LearnPage />
     ) : tab === "classroom" ? (
       <ClassroomPage />
     ) : tab === "shop" ? (
-      <MyShopPage />
+      setup ? <SetupFlowPage startAt={setup.startAt} /> : <MyShopPage />
     ) : tab === "analytics" ? (
       <TeacherShopsPage />
     ) : (
@@ -464,9 +526,14 @@ export function App() {
                       {cartCount > 0 && <b className="badge-count">{cartCount}</b>}
                     </button>
                   )}
-                  <Avatar name={user?.name} size="small" />
-                  <button type="button" className="icon-btn" onClick={logout} aria-label="ออกจากระบบ" title="ออกจากระบบ">
-                    <Icon name="logout" size={19} />
+                  <button
+                    type="button"
+                    className="icon-btn topbar-profile-btn"
+                    onClick={() => setModal({ type: "profile" })}
+                    aria-label={`โปรไฟล์ ${user?.name || ""}`}
+                    title="โปรไฟล์"
+                  >
+                    <Avatar name={user?.name} size="small" />
                   </button>
                 </div>
               </header>

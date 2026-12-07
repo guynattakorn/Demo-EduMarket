@@ -27,7 +27,7 @@ export function ClassroomPage() {
   const students = data.users.filter((u) => u.role === "student" && u.classId === cls?.id);
   const shops = data.shops.filter((s) => s.classId === cls?.id);
   const assignments = data.assignments.filter((a) => a.classId === cls?.id);
-  const pendingReview = data.submissions.filter((s) => s.score === undefined && assignments.some((a) => a.id === s.assignmentId)).length;
+  const pendingReview = data.submissions.filter((s) => s.turnedIn !== false && s.score === undefined && assignments.some((a) => a.id === s.assignmentId)).length;
   const announcements = (data.announcements || []).filter((a) => a.classId === cls?.id).slice(0, 3);
   const posts = data.contents.filter((c) => c.classId === cls?.id);
 
@@ -156,7 +156,7 @@ export function ClassroomPage() {
                       {students.map((s) => {
                         const shop = shops.find((x) => x.members.includes(s.id));
                         const prog = data.progress[s.id] || [];
-                        const sent = data.submissions.filter((x) => x.userId === s.id && assignments.some((a) => a.id === x.assignmentId)).length;
+                        const sent = data.submissions.filter((x) => x.userId === s.id && x.turnedIn !== false && assignments.some((a) => a.id === x.assignmentId)).length;
                         return (
                           <tr key={s.id}>
                             <td data-label="นักเรียน">
@@ -195,11 +195,15 @@ export function ClassroomPage() {
             <div className="stack">
               {assignments.length === 0 && <EmptyState>ยังไม่มีงาน</EmptyState>}
               {assignments.map((a) => {
-                const subs = data.submissions.filter((x) => x.assignmentId === a.id);
+                const subs = data.submissions.filter((x) => x.assignmentId === a.id && x.turnedIn !== false);
                 return (
                   <article className="card assignment-card" key={a.id}>
                     <div className="row-between">
-                      <h3>{a.title}</h3>
+                      <h3>
+                        <button type="button" className="linkish" onClick={() => setModal({ type: "assignment", id: a.id })}>
+                          {a.title}
+                        </button>
+                      </h3>
                       <StatusChip color="yellow">ส่ง {a.due ? Pt(a.due) : "-"}</StatusChip>
                     </div>
                     <p className="pre-wrap">{a.body}</p>
@@ -213,7 +217,7 @@ export function ClassroomPage() {
                       {subs.map((x) => (
                         <div className="submission-row" key={x.id}>
                           <span>
-                            {data.users.find((u) => u.id === x.userId)?.name} <small>· ส่ง {Pt(x.date)}</small>
+                            {data.users.find((u) => u.id === x.userId)?.name} <small>· ส่ง {Pt(x.date)}{(x.files || []).length > 0 ? ` · ${x.files.length} ไฟล์` : ""}</small>
                           </span>
                           <Button variant={x.score === undefined ? "black small" : "outline small"} onClick={() => setModal({ type: "grade", id: x.id })}>
                             {x.score === undefined ? "ตรวจงาน" : `${x.score}/100 · ดูผล`}

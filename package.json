@@ -7,7 +7,11 @@
     "start": "node server.js",
     "build": "node scripts/build.js",
     "watch": "node scripts/build.js --watch",
-    "dev": "npm run build && node server.js"
+    "dev": "npm run build && node server.js",
+    "db:export": "node scripts/db-tools.js export",
+    "db:check": "node scripts/db-tools.js check",
+    "db:import": "node scripts/db-tools.js import",
+    "db:reset": "node scripts/db-tools.js reset"
   },
   "keywords": [
     "edumarket",

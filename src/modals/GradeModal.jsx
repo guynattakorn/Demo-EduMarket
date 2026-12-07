@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Button, Chip, Field } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
 import { Pt } from "../utils/format.js";
+import { FileCard } from "./AssignmentPage.jsx";
 
 /** ตรวจงานและให้คะแนน — เดิมชื่อ d1 */
-export function GradeModal({ id: t }) {
+export function GradeModal({ id: t, back }) {
   let { data: e, dispatch: a, setModal: l, toast: n } = Q(),
     i = e.submissions.find((g) => g.id === t),
-    [c, u] = useState(i?.score ?? 80),
+    [c, u] = useState(i?.score ?? ""),
     [o, d] = useState(i?.feedback || "");
   return (
     <>
@@ -19,7 +20,14 @@ export function GradeModal({ id: t }) {
         {Pt(i.date)}
       </Chip>
       <h3>{e.assignments.find((g) => g.id === i.assignmentId)?.title}</h3>
-      <div className="submitted-work pre-wrap">{i.text}</div>
+      {(i.files || []).length > 0 && (
+        <div className="wk-files">
+          {i.files.map((f) => (
+            <FileCard file={f} key={f.id} />
+          ))}
+        </div>
+      )}
+      {i.text && <div className="submitted-work pre-wrap">{i.text}</div>}
       <form
         onSubmit={(g) => {
           (g.preventDefault(),
@@ -30,7 +38,7 @@ export function GradeModal({ id: t }) {
               feedback: o.trim(),
             }),
             n("ส่งคะแนนและข้อเสนอแนะแล้ว"),
-            l(null));
+            l(back || null));
         }}
       >
         <Field label="คะแนน (เต็ม 100)">

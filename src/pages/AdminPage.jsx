@@ -1,17 +1,21 @@
 // pages/AdminPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { ShopReports } from "../components/ShopReports.jsx";
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
+import { ShopApprovals } from "../components/ShopApprovals.jsx";
 import { Kpi } from "../components/Art.jsx";
-import { Button, EmptyState, Icon } from "../components/ui.jsx";
+import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
+import { teacherApprovalOf } from "../lib/accounts.js";
 import { Ea, completedLessons } from "../config/constants.js";
 import { Q } from "../state/context.js";
-import { timeAgo } from "../utils/format.js";
+import { Pt, timeAgo } from "../utils/format.js";
 
 const TABS = [
   ["classes", "ห้องเรียน"],
   ["teachers", "คุณครู"],
   ["students", "นักเรียน"],
+  ["shops", "อนุมัติร้าน"],
   ["demo", "เครื่องมือสาธิต"],
 ];
 
@@ -52,8 +56,16 @@ function DbStatusPill() {
 
 /** หน้า "จัดการระบบ" ของแอดมิน — เดิมชื่อ n1 */
 export function AdminPage() {
-  const { data, dispatch, setModal, toast } = Q();
-  const [tab, setTab] = useState("classes");
+  const { data, user, dispatch, setModal, toast } = Q();
+  // v55: ครูที่สมัครเองรอแอดมินอนุมัติ ขึ้นบนสุดของแท็บคุณครู
+  const waitingTeachers = data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) !== "approved");
+  const pendingCount = waitingTeachers.filter((u) => teacherApprovalOf(u) === "pending").length;
+  const openReports = (data.shopReports || []).filter((r) => r.status === "open").length;
+  const [tab, setTab] = useState(pendingCount ? "teachers" : "classes");
+  const reviewTeacher = (u, approve) => {
+    dispatch({ type: "TEACHER_REVIEW", id: u.id, by: user.id, approve });
+    toast(approve ? `อนุมัติ ${u.name} แล้ว เข้าใช้แอปได้แล้ว` : `ไม่อนุมัติ ${u.name}`);
+  };
   const confirmDelete = (title, body, action) => setModal({ type: "confirm", title, body, action });
 
   return (
@@ -65,7 +77,7 @@ export function AdminPage() {
 
       <div className="kpi-grid four">
         <Kpi art="flag" tint="t-vio" label="ห้องเรียน" value={data.classes.length} />
-        <Kpi art="people" tint="t-sky" label="คุณครู" value={data.users.filter((u) => u.role === "teacher").length} />
+        <Kpi art="people" tint="t-sky" label="คุณครู" value={data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) === "approved").length} />
         <Kpi art="team" tint="t-amb" label="นักเรียน" value={data.users.filter((u) => u.role === "student").length} />
         <Kpi art="name" tint="t-lime" label="ร้านค้า" value={data.shops.length} />
       </div>
@@ -75,10 +87,12 @@ export function AdminPage() {
           {TABS.map(([key, label]) => (
             <button role="tab" aria-selected={tab === key} className={tab === key ? "selected" : ""} onClick={() => setTab(key)} key={key}>
               {label}
+              {key === "teachers" && pendingCount > 0 && <b className="adm-tab-count tabular">{pendingCount}</b>}
+              {key === "shops" && openReports > 0 && <b className="adm-tab-count tabular">{openReports}</b>}
             </button>
           ))}
         </div>
-        {tab !== "demo" && (
+        {tab !== "demo" && tab !== "shops" && (
           <Button
             variant="black small"
             icon="plus"
@@ -90,6 +104,8 @@ export function AdminPage() {
       </div>
 
       <section className="admin-list">
+        {tab === "shops" && <ShopReports shops={data.shops} />}
+        {tab === "shops" && <ShopApprovals shops={data.shops} showAll />}
         {tab === "classes" &&
           (data.classes.length ? (
             data.classes.map((c) => (
@@ -122,9 +138,41 @@ export function AdminPage() {
             <EmptyState>ยังไม่มีห้องเรียน</EmptyState>
           ))}
 
+        {tab === "teachers" && waitingTeachers.length > 0 && (
+          <div className="adm-wait">
+            <h2 className="section-h">ครูสมัครใหม่ รออนุมัติ</h2>
+            {waitingTeachers.map((u) => {
+              const state = teacherApprovalOf(u);
+              return (
+                <div className={"admin-row2 adm-wait-row is-" + state} key={u.id}>
+                  <div className="admin-row2-main person">
+                    <Avatar name={u.name} size="small" />
+                    <div className="truncate">
+                      <strong>{u.name}</strong>
+                      <small>สมัครเมื่อ {u.registeredAt ? Pt(u.registeredAt) : "-"}</small>
+                    </div>
+                    <StatusChip color={state === "pending" ? "yellow" : "red"}>{state === "pending" ? "รออนุมัติ" : "ไม่อนุมัติ"}</StatusChip>
+                  </div>
+                  <div className="admin-row2-actions">
+                    <Button variant="black small" onClick={() => reviewTeacher(u, true)}>
+                      อนุมัติ
+                    </Button>
+                    {state === "pending" && (
+                      <Button variant="outline small" onClick={() => reviewTeacher(u, false)}>
+                        ไม่อนุมัติ
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <h2 className="section-h">ครูทั้งหมด</h2>
+          </div>
+        )}
+
         {(tab === "teachers" || tab === "students") &&
           data.users
-            .filter((u) => u.role === (tab === "teachers" ? "teacher" : "student"))
+            .filter((u) => u.role === (tab === "teachers" ? "teacher" : "student") && (u.role !== "teacher" || teacherApprovalOf(u) === "approved"))
             .map((u) => {
               const homeroom = data.classes.some((c) => c.teacherId === u.id);
               return (
@@ -169,7 +217,7 @@ export function AdminPage() {
                 <div className="admin-row2-main">
                   <strong>{p.name}</strong>
                   <small>
-                    สต็อก {p.stock} ชิ้น · ฿{p.price}
+                    สต็อก {p.stock} ชิ้น · {p.price} บาท
                   </small>
                 </div>
                 <div className="admin-row2-actions">

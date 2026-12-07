@@ -37,6 +37,12 @@ const ALLOWED_TYPES = {
     exts: ['.pdf'],
     matches: (b) => b.length > 5 && b.toString('ascii', 0, 5) === '%PDF-',
   },
+  // ไฟล์ Excel (.xlsx เป็นไฟล์ zip) — ใบงานที่ครูแนบ / งานที่นักเรียนกรอกส่ง
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': {
+    ext: '.xlsx',
+    exts: ['.xlsx'],
+    matches: (b) => b.length > 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04,
+  },
 };
 
 class UploadError extends Error {

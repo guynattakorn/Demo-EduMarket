@@ -1,7 +1,7 @@
 'use strict';
 /* โครงหน้า การวาด และเหตุการณ์ */
 
-/* ---------- รายการหน้าจอ: หนึ่งภารกิจหนึ่งหน้า ---------- */
+/* ---------- รายการหน้าจอ: หนึ่งขั้นหนึ่งหน้า ---------- */
 let CH_TOTAL = 6;
 function screens() {
   const order = ['p', 'c', 'q', 'n', 'L', 'R'];
@@ -25,7 +25,7 @@ function curIdx(L) {
   return i < 0 ? 0 : i;
 }
 
-/* ---------- รายการภารกิจ (แผ่น "ทุกภารกิจ") ---------- */
+/* ---------- รายการขั้น (แผ่น "ทุกขั้น") ---------- */
 function stepList(L, cur) {
   const miss = missing();
   return `<div class="card list steps">${L.map((sc) => {
@@ -42,10 +42,10 @@ function topBar(L, i) {
   const sc = L[i], c = CH[sc.ch];
   const pct = (c.n / CH_TOTAL) * 100;
   const back = UI.ret && UI.ret !== sc.id ? `<button type="button" class="icon-btn" data-goret aria-label="กลับไปหน้าตรวจแผน">${I('back', 22)}</button>`
-    : i === 0 && HOST ? `<button type="button" class="icon-btn" data-exit aria-label="กลับไปหน้าภาพรวมภารกิจ">${I('back', 22)}</button>`
+    : i === 0 && HOST ? `<button type="button" class="icon-btn" data-exit aria-label="กลับไปหน้าภาพรวม">${I('back', 22)}</button>`
     : `<button type="button" class="icon-btn" data-nav="prev" aria-label="ย้อนกลับ" ${i === 0 ? 'disabled' : ''}>${I('back', 22)}</button>`;
   return `<header class="top"><div class="top-row">${back}
-    <div class="top-title"><small>ภารกิจที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" data-toc>${I('list', 16)}<span>ทุกภารกิจ</span></button></div>
+    <div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" data-toc>${I('list', 16)}<span>ทุกขั้น</span></button></div>
     <div class="prog" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div></header>`;
 }
 function footer(L, i) {
@@ -67,7 +67,7 @@ function footer(L, i) {
   return `<footer class="foot">${P('foot', `${note}<button type="button" class="btn" data-nav="next">${label}</button>`)}</footer>`;
 }
 function tocSheet(L, i) {
-  return `<div class="ov" data-toc-bg><div class="sheet" role="dialog" aria-label="ทุกภารกิจ"><div class="sh-h"><span>ทั้ง ${CH_TOTAL} ภารกิจ</span><button type="button" class="icon-btn" data-toc aria-label="ปิด">${I('x', 20)}</button></div>
+  return `<div class="ov" data-toc-bg><div class="sheet" role="dialog" aria-label="ทุกขั้น"><div class="sh-h"><span>ทั้ง ${CH_TOTAL} ขั้น</span><button type="button" class="icon-btn" data-toc aria-label="ปิด">${I('x', 20)}</button></div>
     ${stepList(L, L[i].ch)}<div class="toc-foot">${HOST ? '<button type="button" class="link" data-exit>กลับไปหน้าภาพรวม</button>' : '<span></span>'}<button type="button" class="link" data-reset>ล้างข้อมูล แล้วเริ่มใหม่</button></div></div></div>`;
 }
 function shell() {
@@ -130,7 +130,7 @@ function nav(dir) {
 function afterSet(k) {
   if (k === 'lab.beP') tickMissions();
   if (k === 'd.qtyR') S.lab.myDiff = null;
-  /* ภารกิจ 3: พิมพ์ราคาขายเอง กราฟในตัวช่วยคำนวณขยับตามราคานั้นทันที */
+  /* ขั้น 3: พิมพ์ราคาขายเอง กราฟในตัวช่วยคำนวณขยับตามราคานั้นทันที */
   if (k === 'd.price') { const p = num(S.d.price); S.lab.cP = p != null && p > 0 ? p : null; }
 }
 
@@ -269,6 +269,6 @@ app.addEventListener('pointerdown', (e) => { const w = e.target.closest('[data-d
 app.addEventListener('pointermove', (e) => { if (drag) dragTo(e); });
 ['pointerup', 'pointercancel'].forEach((t) => app.addEventListener(t, () => { drag = null; }));
 
-/* เปิดจากหน้าภาพรวมของแอป: ไปที่ภารกิจที่เลือกไว้ */
+/* เปิดจากหน้าภาพรวมของแอป: ไปที่ขั้นที่เลือกไว้ */
 if (HOST && HOST.startAt) S.at = HOST.startAt;
 render(true);

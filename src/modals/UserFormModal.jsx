@@ -16,6 +16,8 @@ export function UserFormModal({
     [d, g] = useState(o?.name || ""),
     [h, p] = useState(t || ""),
     [r, v] = useState(o?.classId || a || ""),
+    [gender, setGender] = useState(o?.gender || ""),
+    [grade, setGrade] = useState(o?.grade || ""),
     [b, z] = useState(n.shops.find((f) => f.members.includes(t))?.id || "");
   return (
     <form
@@ -34,6 +36,8 @@ export function UserFormModal({
               role: o?.role || e,
               avatar: o?.avatar || "",
               classId: r || null,
+              gender: gender || null,
+              grade: (o?.role || e) === "student" ? grade || null : null,
             },
           }),
           l)
@@ -78,6 +82,27 @@ export function UserFormModal({
         />
       </Field>
       <p className="hint">บัญชีทดลอง ใช้รหัสผ่านใดก็ได้</p>
+      <div className="two-col">
+        <Field label="เพศ">
+          <select value={gender} onChange={(f) => setGender(f.target.value)}>
+            <option value="">ไม่ระบุ</option>
+            <option value="M">ชาย</option>
+            <option value="F">หญิง</option>
+          </select>
+        </Field>
+        {(o?.role || e) === "student" && (
+          <Field label="ระดับชั้น">
+            <select value={grade} onChange={(f) => setGrade(f.target.value)}>
+              <option value="">ไม่ระบุ</option>
+              {["ม.1", "ม.2", "ม.3", "ม.4", "ม.5", "ม.6"].map((gOpt) => (
+                <option value={gOpt} key={gOpt}>
+                  {gOpt}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
+      </div>
       {e === "student" && !l && (
         <Field label="ห้องเรียน">
           <select value={r} onChange={(f) => v(f.target.value)}>

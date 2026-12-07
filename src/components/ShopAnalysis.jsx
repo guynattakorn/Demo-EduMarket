@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Art } from "./Art.jsx";
 import { Button, EmptyState, Icon } from "./ui.jsx";
 import { buildDefaultRoundFromProduct } from "../lib/learning-loop.js";
-import { readDraft } from "../lib/setup-flow.js";
+import { freshDraftForNewProduct, readDraft } from "../lib/setup-flow.js";
 import { MIN_PEERS, analyzeProduct, fmt } from "../lib/shop-analysis.js";
 import { Q } from "../state/context.js";
 
@@ -140,11 +140,11 @@ function SectionHead({ n, title, children }) {
 
 /** หน้า Learning Loop ของร้าน: วิเคราะห์สินค้าทีละชิ้น */
 export function ShopAnalysis({ shop, onOpenRounds }) {
-  const { data, user, dispatch, toast, setModal, setTab, openSetup } = Q();
+  const { data, user, dispatch, toast, setModal, setTab, openSetup, openNewProduct } = Q();
   const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
   const draftProductId = useMemo(() => readDraft(user.id)?.sum?.productId || readDraft(user.id)?.d?.productId || null, [user.id, data.products]);
 
-  // เริ่มที่สินค้าที่เพิ่งลงขายจากภารกิจปั้นร้าน ถ้าไม่มีใช้ชิ้นที่มีคนดูมากที่สุด
+  // เริ่มที่สินค้าที่เพิ่งลงขายจากปั้นร้าน ถ้าไม่มีใช้ชิ้นที่มีคนดูมากที่สุด
   const defaultId = useMemo(() => {
     const fromDraft = products.find((p) => p.id === draftProductId);
     const fromSetup = products.find((p) => p.fromSetup);
@@ -163,10 +163,10 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
     return (
       <EmptyState
         icon="flag"
-        hint="ทำภารกิจปั้นร้านให้ครบแล้วกดลงขาย แอปจะเริ่มเก็บผลการขายจริงมาวิเคราะห์ให้ที่หน้านี้"
+        hint="กดเพิ่มสินค้า ทำ 6 ขั้นให้ครบแล้วกดลงขาย แอปจะเริ่มเก็บผลการขายจริงมาวิเคราะห์ให้ที่หน้านี้"
         action={
-          <Button variant="black small" icon="flag" onClick={() => setTab("lessons")}>
-            ไปที่ภารกิจปั้นร้าน
+          <Button variant="black small" icon="plus" onClick={() => (freshDraftForNewProduct(user.id), openNewProduct())}>
+            เพิ่มสินค้า
           </Button>
         }
       >
@@ -179,9 +179,9 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
   const runButton = (button) => {
     if (button.type === "rounds") return onOpenRounds(product.id);
     if (fromThisSetup) return openSetup(button.at);
-    // สินค้าที่ไม่ได้มาจากภารกิจปั้นร้าน: ใช้เครื่องมือเดิมของร้าน
+    // สินค้าที่ไม่ได้มาจากปั้นร้าน: ใช้เครื่องมือเดิมของร้าน
     if (button.at === "s-price") return setModal({ type: "calculator" });
-    return setModal({ type: "productForm", id: product.id, shopId: shop.id });
+    return setModal({ type: "productEdit", id: product.id });
   };
   const buttonLabel = (button) =>
     button.type === "rounds" || fromThisSetup ? button.label : button.at === "s-price" ? "เปิดตัวคำนวณจุดคุ้มทุน" : "แก้ข้อมูลสินค้า";

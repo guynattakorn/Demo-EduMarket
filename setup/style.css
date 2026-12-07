@@ -1,4 +1,4 @@
-/* EduMarket — ภารกิจปั้นร้าน (บนสอน ล่างกรอบ "ของเรา")
+/* EduMarket — ปั้นร้าน (บนสอน ล่างกรอบ "ของเรา")
    ใช้ค่าสีและฟอนต์ชุดเดียวกับแอปล่าสุด (src/styles/tokens.css): พื้นเทาอมฟ้า #ECEEF2 การ์ดขาว ฟอนต์ Anuphan ปุ่มหลักสีเขียวมะนาว
    ภาษาสีของหน้าเรียนรู้: เขียวมะนาว = ของเรา / ฟ้า = ตัวอย่าง / ม่วง = เรียนรู้ / แดง = ยังขาดหรือขาดทุน / อำพัน = ค่าเสียโอกาส / เขียว = ใส่ครบ
    กติกา: กดได้ = มีขอบและมีลูกศร หรือเป็นปุ่ม / พิมพ์ได้ = ช่องขอบเทา / อ่านอย่างเดียว = ไม่มีขอบ หรือพื้นเทาอ่อน
@@ -532,7 +532,7 @@ i.miss{background:repeating-linear-gradient(135deg,var(--amber-bar) 0 4px,#fde04
 .listing.sample .ls-desc .mk{top:12px}
 .btn[data-publish]:disabled{background:var(--red-soft);color:var(--red)}
 .two>.fld+.fld{margin-top:0}
-/* การ์ดเกริ่นของทุกภารกิจ: หัวข้อใหญ่ + ย่อหน้าเกริ่น บนพื้นม่วงอ่อน */
+/* การ์ดเกริ่นของทุกขั้น: หัวข้อใหญ่ + ย่อหน้าเกริ่น บนพื้นม่วงอ่อน */
 .intro{background:#f5f3ff;border:1px solid #ddd6fe;border-radius:16px;padding:16px 16px 18px}
 .intro h2{font-size:21px;line-height:1.4;letter-spacing:-.01em;margin:8px 0 8px;color:#2e1065}
 .intro .lead{font-size:15.5px;line-height:1.7;color:var(--ink2);margin:0}
@@ -547,7 +547,7 @@ html.in-app,html.in-app body{background:transparent}
 .nextup{display:flex;gap:12px;align-items:flex-start;margin-top:14px;padding:14px;border-radius:14px;background:var(--lime-soft);border:1px solid #d9f99d}
 .nextup b{display:block;color:var(--ink);font-size:15px;margin-bottom:2px}
 .nextup p{font-size:13.5px;line-height:1.6;color:var(--ink2);margin:0}
-/* ภารกิจ 4: ทำเกิน / ทำขาด และป้าย "ร้านเรา" */
+/* ขั้น 4: ทำเกิน / ทำขาด และป้าย "ร้านเรา" */
 .diff-h{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:12px;margin:0 0 10px;background:var(--s2)}
 .diff-h b{font-size:18px;color:var(--ink)}
 .diff-h span{font-size:13.5px;color:var(--ink2)}

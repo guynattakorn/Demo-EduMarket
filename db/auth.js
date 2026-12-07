@@ -1,6 +1,6 @@
 const fs = require('fs');
 const path = require('path');
-const { sb, getState } = require('./supabase');
+const { sb, getState, syncFullState } = require('./supabase');
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const AUTH_FILE = path.join(DATA_DIR, 'auth-credentials.json');
@@ -91,6 +91,12 @@ async function login(username, password) {
     return { success: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
   }
 
+  // v55: ครูที่สมัครเองต้องรอแอดมินอนุมัติก่อนเข้าแอป (แอดมินกดอนุมัติในแอป -> users[].approval ใน state)
+  if (matched.role === 'teacher' && matched.status && matched.status !== 'approved') {
+    const gate = await teacherGate(matched, creds);
+    if (gate) return gate;
+  }
+
   // Fetch full user record from database to get latest classId / avatar
   let userRecord = {
     id: matched.id,
@@ -98,6 +104,7 @@ async function login(username, password) {
     role: matched.role,
     avatar: matched.avatar,
     classId: matched.classId,
+    ...(matched.phone ? { phone: matched.phone } : {}),
   };
 
   if (sb) {
@@ -110,6 +117,7 @@ async function login(username, password) {
           role: dbUser.role,
           avatar: dbUser.avatar,
           classId: dbUser.class_id,
+          ...(dbUser.phone || matched.phone ? { phone: dbUser.phone || matched.phone } : {}),
         };
       }
     } catch (e) {}
@@ -122,12 +130,63 @@ async function login(username, password) {
   };
 }
 
+/** ข้อมูลครูที่รออนุมัติ ในรายชื่อผู้ใช้ของแอป (แอดมินเห็นในแท็บคุณครู) */
+const pendingTeacherRow = (c) => ({
+  id: c.id,
+  name: c.name,
+  role: 'teacher',
+  avatar: c.avatar || '',
+  classId: null,
+  ...(c.phone ? { phone: c.phone } : {}),
+  approval: 'pending',
+  registeredAt: c.registeredAt || new Date().toISOString(),
+});
+
+/** ใส่ครูที่รออนุมัติลงในข้อมูลของแอป (ถ้ายังไม่มี) */
+async function addPendingTeacher(c) {
+  const state = await getState();
+  if (!state || !Array.isArray(state.users)) return;
+  if (state.users.some((u) => u.id === c.id)) return;
+  state.users.push(pendingTeacherRow(c));
+  state.progress = state.progress || {};
+  await syncFullState(state);
+}
+
+/** ครูสมัครเอง: คืนข้อความถ้ายังเข้าไม่ได้ · คืน null ถ้าแอดมินอนุมัติแล้ว */
+async function teacherGate(matched, creds) {
+  let state = null;
+  try {
+    state = await getState();
+  } catch (e) {}
+  const row = state?.users?.find((u) => u.id === matched.id);
+  if (row?.approval === 'approved') {
+    matched.status = 'approved';
+    saveCredentials(creds);
+    return null;
+  }
+  if (row?.approval === 'rejected') {
+    return { success: false, rejected: true, error: 'แอดมินไม่อนุมัติบัญชีครูนี้ ติดต่อแอดมินของโรงเรียน' };
+  }
+  if (!row) await addPendingTeacher(matched).catch(() => {}); // รายชื่อหายไป (เช่น ข้อมูลถูกรีเซต): ใส่กลับให้แอดมินเห็น
+  return { success: false, pending: true, error: 'บัญชีครูนี้รอแอดมินอนุมัติ เข้าใช้ได้เมื่อแอดมินกดอนุมัติแล้ว' };
+}
+
 /**
  * Register a new user
+ * v55: สมัครได้แค่นักเรียนกับครู · นักเรียนเข้าแอปได้ทันที ยังไม่ต้องมีห้องเรียน
+ *      ครูต้องรอแอดมินอนุมัติก่อน (คืน pending: true ไม่ล็อกอินให้)
  */
-async function register({ name, username, password, role = 'student', classId = 'c1', avatar = '🧑🏻' }) {
+async function register({ name, username, password, phone = '', role = 'student', avatar = '' }) {
   if (!name || !username || !password) {
     return { success: false, error: 'กรุณากรอกข้อมูลให้ครบถ้วน' };
+  }
+  // v63: เบอร์โทรใช้กับปุ่มโทรในแชท
+  const cleanPhone = String(phone || '').replace(/\D/g, '');
+  if (!/^0\d{8,9}$/.test(cleanPhone)) {
+    return { success: false, error: 'กรอกเบอร์โทรศัพท์ 9–10 หลัก ขึ้นต้นด้วย 0' };
+  }
+  if (role !== 'student' && role !== 'teacher') {
+    return { success: false, error: 'สมัครได้เฉพาะนักเรียนหรือครู' };
   }
 
   const cleanUser = username.trim().toLowerCase();
@@ -139,32 +198,46 @@ async function register({ name, username, password, role = 'student', classId = 
   }
 
   const newId = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+  const teacher = role === 'teacher';
   const newUser = {
     id: newId,
     name: name.trim(),
-    role: role === 'teacher' ? 'teacher' : 'student',
-    avatar: avatar || (role === 'teacher' ? '👩🏻‍🏫' : '🧑🏻'),
-    classId: classId || 'c1',
+    role,
+    avatar: avatar || '',
+    classId: null,
+    phone: cleanPhone,
   };
+  const cred = { ...newUser, username: cleanUser, password: cleanPass };
+  if (teacher) {
+    cred.status = 'pending';
+    cred.registeredAt = new Date().toISOString();
+  }
 
   // 1. Save credentials
-  creds.push({
-    ...newUser,
-    username: cleanUser,
-    password: cleanPass,
-  });
+  creds.push(cred);
   saveCredentials(creds);
 
-  // 2. Insert into Supabase users table
+  // 2. ครู: ใส่ในรายชื่อของแอปแบบรออนุมัติ แล้วจบตรงนี้ (ยังไม่ล็อกอิน)
+  if (teacher) {
+    try {
+      await addPendingTeacher(cred);
+    } catch (err) {
+      console.error('Error adding pending teacher:', err.message);
+    }
+    return { success: true, pending: true, user: { name: newUser.name, role: 'teacher' } };
+  }
+
+  // 3. Insert into Supabase users table
   if (sb) {
     try {
-      await sb.from('users').insert({
-        id: newUser.id,
-        name: newUser.name,
-        role: newUser.role,
-        avatar: newUser.avatar,
-        class_id: newUser.classId,
-      });
+      const row = { id: newUser.id, name: newUser.name, role: newUser.role, avatar: newUser.avatar, class_id: null, phone: newUser.phone };
+      let { error } = await sb.from('users').insert(row);
+      // ยังไม่ได้รัน supabase/upgrade-v60-posts.sql (ไม่มีคอลัมน์ phone): บันทึกแบบไม่มีเบอร์ไปก่อน
+      if (error && /phone/.test(error.message || '')) {
+        delete row.phone;
+        ({ error } = await sb.from('users').insert(row));
+      }
+      if (error) throw error;
       console.log('✅ Registered new user in Supabase:', newUser.name, `(${cleanUser})`);
     } catch (err) {
       console.error('Error inserting user into Supabase:', err.message);

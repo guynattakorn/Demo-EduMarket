@@ -2,11 +2,11 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // Learning Loop ในร้านของฉัน: วิเคราะห์ ไม่ใช่แค่โชว์ตัวเลข
 //   1) เทียบกับตลาด  — ตัวเลขของเราอยู่ตรงไหนเมื่อเทียบกับสินค้าของร้านอื่นในหมวดเดียวกัน
-//   2) หาสาเหตุ      — โยงผลขายจริงกลับไปหาสิ่งที่ตั้งไว้ตอนทำภารกิจปั้นร้าน
+//   2) หาสาเหตุ      — โยงผลขายจริงกลับไปหาสิ่งที่ตั้งไว้ตอนทำปั้นร้าน
 //   3) รอบถัดไป      — สิ่งที่ลองทำได้ทันที พร้อมผลที่คำนวณจากตัวเลขของร้านเราเอง
-// ข้อมูล 3 ชุดที่ใช้: โปรไฟล์ร้าน/สมาชิก (users, shops, classes) + แผนจากภารกิจปั้นร้าน (sellingRounds[].setup, costItems…)
+// ข้อมูล 3 ชุดที่ใช้: โปรไฟล์ร้าน/สมาชิก (users, shops, classes) + แผนจากปั้นร้าน (sellingRounds[].setup, costItems…)
 // + ผลขายจริง (orders, reviews, products.views, actuals) — ทุกตัวเลขคำนวณจากข้อมูลในแอป ไม่มีค่ามาตรฐานจากภายนอก
-import { timeLabel } from "../config/constants.js";
+import { categoryOf, timeLabel } from "../config/constants.js";
 import { computeCostSummary, computeRoundOrders, hasValue } from "./learning-loop.js";
 import { slotTimes } from "./setup-flow.js";
 
@@ -100,12 +100,12 @@ export function productFacts(state, p) {
 /** กลุ่มที่ใช้เทียบ: สินค้าของร้านอื่นในหมวดเดียวกัน (ถ้ามีไม่ถึง 3 รายการ ใช้ทั้งตลาดนัด) */
 export function peerGroup(state, product) {
   const others = (state.products || []).filter((p) => p.id !== product.id && p.shopId !== product.shopId && p.active !== false);
-  const same = others.filter((p) => p.category === product.category);
+  const same = others.filter((p) => categoryOf(p) === categoryOf(product));
   const byCategory = same.length >= MIN_PEERS;
   const list = byCategory ? same : others;
   return {
     scope: byCategory ? "category" : "market",
-    label: byCategory ? `หมวด ${product.category}` : "ทั้งตลาดนัด",
+    label: byCategory ? `หมวด ${categoryOf(product)}` : "ทั้งตลาดนัด",
     products: list,
     shopCount: new Set(list.map((p) => p.shopId)).size,
   };
@@ -343,7 +343,7 @@ export function analyzeProduct(state, shop, product) {
       from: "loss",
       focus: "price",
       title: "แก้ราคาหรือต้นทุนก่อนขายต่อ",
-      how: `เปิดตัวช่วยคำนวณในภารกิจราคา เลื่อนราคาจนเส้นกำไรข้ามศูนย์ หรือกลับไปลดต้นทุนต่อ${unit}`,
+      how: `เปิดตัวช่วยคำนวณในขั้นราคา เลื่อนราคาจนเส้นกำไรข้ามศูนย์ หรือกลับไปลดต้นทุนต่อ${unit}`,
       effect: `ตอนนี้ทุก${unit}ที่ขายได้ ${perUnit < 0 ? `ขาดทุน ${baht(Math.abs(perUnit))}` : "ไม่มีกำไร"}`,
       button: { type: "setup", at: "s-price", label: "เปิดตัวช่วยคำนวณราคา" },
     });
@@ -384,7 +384,7 @@ export function analyzeProduct(state, shop, product) {
         from: "funnel",
         focus: "keep",
         title: "เติมหน้าประกาศให้ครบ",
-        how: [!facts.hasImage ? "ใส่รูปที่เห็นของชัด" : null, facts.descLen < 40 ? "เขียนรายละเอียดให้ครบ 4 อย่างจากภารกิจหน้าประกาศ: ของคืออะไร จุดเด่น ได้กี่ชิ้น นัดรับที่ไหนเมื่อไร" : null].filter(Boolean).join(" และ"),
+        how: [!facts.hasImage ? "ใส่รูปที่เห็นของชัด" : null, facts.descLen < 40 ? "เขียนรายละเอียดให้ครบ 4 อย่างจากขั้นหน้าประกาศ: ของคืออะไร จุดเด่น ได้กี่ชิ้น นัดรับที่ไหนเมื่อไร" : null].filter(Boolean).join(" และ"),
         effect: `ตอนนี้มีคนดู ${fmt(facts.views, 0)} ครั้ง แต่สั่ง ${fmt(facts.orderCount, 0)} ครั้ง`,
         button: { type: "setup", at: "s-ad", label: "แก้หน้าประกาศ" },
       });
@@ -737,7 +737,7 @@ export function analyzeProduct(state, shop, product) {
       key: "plan",
       art: "clip",
       tint: "t-sky",
-      title: "แผนจากภารกิจปั้นร้าน",
+      title: "แผนจากปั้นร้าน",
       from: round ? `รอบขายที่ ${round.roundNo}` : "ยังไม่มีแผนของสินค้านี้",
       items: round
         ? [

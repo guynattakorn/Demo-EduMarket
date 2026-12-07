@@ -3,6 +3,7 @@
 // หน้าอ่าน "บทเรียนจากอาจารย์": บทความที่มีรูปอธิบาย + การบ้านท้ายบทความ (นักเรียนเขียนแล้วส่งให้อาจารย์)
 import { Fragment, useState } from "react";
 import { articleOf, dueLabel, isLate } from "../data/teacher-articles.js";
+import { isTurnedIn, workOf, workStatus } from "../lib/classwork.js";
 import { Q } from "../state/context.js";
 import { St, ct, timeAgo } from "../utils/format.js";
 import { Art } from "./Art.jsx";
@@ -227,10 +228,30 @@ function Homework({ content, homework }) {
   );
 }
 
+/** บทนี้มีงานใน To Do: การ์ดสั้น ๆ พาไปหน้างาน (ส่งไฟล์ได้ที่นั่น) แทนช่องตอบการบ้านแบบเดิม */
+function LinkedWork({ asg, content }) {
+  const { data, user, role, setModal } = Q();
+  const isStudent = role === "student";
+  const st = isStudent ? workStatus(asg, workOf(data, asg.id, user.id)) : null;
+  const sent = data.submissions.filter((s) => s.assignmentId === asg.id && isTurnedIn(s)).length;
+  return (
+    <button type="button" className="ar-work" onClick={() => setModal({ type: "assignment", id: asg.id, back: { type: "content", id: content.id } })}>
+      <Art name="clip" tint="t-amb" size="sm" />
+      <span className="ar-work-txt">
+        <small>งานของบทนี้{asg.due ? ` · ส่งภายใน ${dueLabel(asg.due)}` : ""}</small>
+        <strong>{asg.title}</strong>
+      </span>
+      {isStudent ? <span className={"status-chip " + st.color}>{st.label}</span> : <span className="status-chip gray">ส่งแล้ว {sent} คน</span>}
+      <Icon name="chevronRight" size={18} />
+    </button>
+  );
+}
+
 export function ArticleView({ content }) {
   const { data } = Q();
   const a = articleOf(content);
   const teacher = data.users.find((u) => u.id === content.teacherId);
+  const linked = data.assignments.find((x) => x.contentId === content.id);
   return (
     <article className="ar">
       <div className="ar-meta">
@@ -244,7 +265,7 @@ export function ArticleView({ content }) {
         <Block b={b} key={i} />
       ))}
       <AttachmentList items={content.attachments} />
-      {a.homework && <Homework content={content} homework={a.homework} />}
+      {linked ? <LinkedWork asg={linked} content={content} /> : a.homework && <Homework content={content} homework={a.homework} />}
     </article>
   );
 }

@@ -2,6 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { useState } from "react";
 import { Button, Field } from "../components/ui.jsx";
+import { isActiveTeacher } from "../lib/accounts.js";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
 
@@ -54,7 +55,7 @@ export function ClassFormModal({ id: t }) {
         <Field label="ครูประจำห้อง">
           <select value={p} onChange={(v) => r(v.target.value)}>
             {e.users
-              .filter((v) => v.role === "teacher")
+              .filter((v) => isActiveTeacher(v))
               .map((v) => (
                 <option value={v.id} key={v.id}>
                   {v.name}

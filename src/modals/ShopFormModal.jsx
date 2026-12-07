@@ -5,6 +5,7 @@
 import { useEffect, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
+import { ClassCodeForm } from "../components/ClassGate.jsx";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -153,6 +154,14 @@ export function ShopFormModal({ id, invite, fresh }) {
   });
   const [busy, setBusy] = useState(false);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  // v55: นักเรียนที่ยังไม่มีห้องเรียน เปิดร้าน / เข้าร่วมร้านเพื่อนไม่ได้ ต้องใส่รหัสห้องก่อน
+  if (!shop && user.role === "student" && !user.classId)
+    return (
+      <div className="stack">
+        <p className="cg-why">เปิดร้านได้เมื่อเข้าห้องเรียนแล้ว ใส่รหัสห้องจากครูก่อน</p>
+        <ClassCodeForm />
+      </div>
+    );
 
   const pickLogo = async (file) => {
     if (!file) return;
@@ -171,8 +180,12 @@ export function ShopFormModal({ id, invite, fresh }) {
     return (
       <div className="stack">
         <InviteBox shop={shop} fresh />
-        <Button variant="black full" onClick={() => setModal(null)}>
-          เสร็จแล้ว
+        <p className="sv-next">ขั้นต่อไป: ยืนยันตัวตนกับครู ร้านจะเปิดขายได้เมื่อครูอนุมัติ</p>
+        <Button variant="black full" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
+          ยืนยันตัวตนเพื่อเปิดร้าน
+        </Button>
+        <Button variant="text full" onClick={() => setModal(null)}>
+          ไว้ทีหลัง
         </Button>
       </div>
     );
@@ -202,7 +215,7 @@ export function ShopFormModal({ id, invite, fresh }) {
           });
           if (!shop) {
             setActiveShopId(newId);
-            toast("เปิดร้านใหม่แล้ว");
+            toast("สร้างร้านแล้ว");
             setModal({ type: "shopForm", id: newId, fresh: true });
             return;
           }
