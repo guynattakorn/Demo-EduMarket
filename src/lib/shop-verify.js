@@ -4,8 +4,11 @@
 // shop.approval: "pending" (ส่งข้อมูลแล้ว รอตรวจ) | "approved" | "rejected" · ไม่มีค่า = ยังไม่ได้ส่งข้อมูล
 // shop.verify: { realName, room, studentNo, payName, promptpay, payOwner, submittedBy, submittedAt, reviewedBy, reviewedAt, reason }
 
-export const approvalOf = (shop) => shop?.approval || "none";
-export const isShopOpen = (shop) => approvalOf(shop) === "approved";
+export const approvalOf = (shop) => shop?.approval || "approved";
+export const isShopOpen = (shop) => {
+  if (!shop) return false;
+  return shop.approval !== "pending" && shop.approval !== "rejected";
+};
 
 /** ครูประจำห้องของร้าน หรือแอดมิน เป็นคนอนุมัติได้ */
 export function canReviewShop(data, user, shop) {
