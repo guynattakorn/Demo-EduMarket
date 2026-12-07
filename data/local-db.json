@@ -266,7 +266,7 @@
       "emoji": "🥪",
       "color": "lime",
       "image": "/assets/products/sandwich.jpg",
-      "views": 125,
+      "views": 126,
       "wishBase": 18,
       "wishedBy": [],
       "createdAt": "2026-10-23T05:01:17.366+00:00",
@@ -6639,6 +6639,63 @@
         "reason": "",
         "savedAt": null
       }
+    },
+    {
+      "id": "r-p5-1",
+      "productId": "p5",
+      "shopId": "s2",
+      "roundNo": 1,
+      "status": "active",
+      "startedAt": "2026-10-26T05:01:17.366+00:00",
+      "closedAt": null,
+      "pickupDate": null,
+      "targetAudience": "",
+      "saleMode": "ready",
+      "unitType": "piece",
+      "piecesPerPack": null,
+      "unitLabel": "ชิ้น",
+      "costsChecked": false,
+      "costItems": [
+        {
+          "id": "c-p5-1",
+          "name": "ต้นทุนต่อชิ้น (จากข้อมูลสินค้า)",
+          "type": "variable",
+          "amount": 9,
+          "coversUnits": 1
+        }
+      ],
+      "price": 20,
+      "readyPlan": {
+        "expectedDemand": null,
+        "demandReason": "",
+        "uncertaintyPct": null,
+        "preparedQty": 20
+      },
+      "preorderPlan": null,
+      "initialSnapshot": {
+        "capturedAt": "2026-10-26T05:01:17.366+00:00",
+        "price": 20,
+        "preparedQty": 20,
+        "bookingCap": null
+      },
+      "actuals": {
+        "producedQty": null,
+        "leftoverQty": null,
+        "actualTotalCost": null,
+        "missedDemandCount": null,
+        "note": "",
+        "updatedAt": null
+      },
+      "nextExperiment": {
+        "focus": null,
+        "plannedPrice": null,
+        "plannedQty": null,
+        "plannedBottleneckFix": "",
+        "reason": "",
+        "savedAt": null
+      },
+      "funnel": null,
+      "audienceCheck": null
     }
   ],
   "homework": [],
