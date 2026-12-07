@@ -21,7 +21,7 @@ export function fmtNum(n) {
 
 export function fmtBaht(n) {
   if (!hasValue(n)) return MISSING_LABEL;
-  return `฿${fmtNum(n)}`;
+  return `${fmtNum(n)} บาท`;
 }
 
 export function fmtUnit(n, unitLabel = "ชิ้น") {

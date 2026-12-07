@@ -2,6 +2,8 @@
 description: Locked Mobile-First UI/UX design tokens, Anti-AI-Slop guardrails, legacy CSS gotchas, and local-only preview rules for EduMarket.
 ---
 
+> **อ่าน `DESIGN.md` ก่อน** — เป็นกติกาการออกแบบล่าสุดจากเจ้าของโปรเจกต์ (7 ธ.ค. 2026) ถ้าขัดกับไฟล์นี้ ให้ยึด `DESIGN.md` (เช่น ตอนนี้ใช้พื้นทุ่งดอกไม้สีเขียวทุกหน้าแล้ว)
+
 # EduMarket UI/UX & Engineering Guardrails
 
 ## Local-First Preview Only

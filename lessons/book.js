@@ -84,7 +84,7 @@ const Book = (() => {
   const track = document.createElement('div');
   track.className = 'pager-track';
   track.setAttribute('role', 'group');
-  track.setAttribute('aria-label', 'หน้าในบทเรียน');
+  track.setAttribute('aria-label', 'หน้าในคู่มือ');
   win.append(ring, track);
   next.parentNode.insertBefore(win, next);
   pages.forEach((p, i) => {
@@ -126,7 +126,7 @@ const Book = (() => {
     prev.disabled = index === 0;
     const last = index === pages.length - 1;
     next.disabled = last;
-    next.querySelector('span').textContent = last ? 'จบบทเรียน' : 'หน้าถัดไป';
+    next.querySelector('span').textContent = last ? 'อ่านจบแล้ว' : 'หน้าถัดไป';
     listeners.forEach((fn) => fn(index));
   }
 

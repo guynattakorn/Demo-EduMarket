@@ -50,15 +50,40 @@ export function Up(state, action) {
       break;
     case "GRANT":
       a.progress[action.user] = Ea.map((m) => m.id);
-      notify(action.user, "ได้รับเหรียญบทเรียนหลัก", "ผู้ดูแลมอบเหรียญสำหรับการสาธิตระบบ", "lesson", { targetType: "lessons" });
+      notify(action.user, "ได้รับเหรียญคู่มือเสริม", "ผู้ดูแลมอบเหรียญสำหรับการสาธิตระบบ", "lesson", { targetType: "lessons" });
       break;
 
     // ---------------------------------------------------------------- classroom
-    case "CONTENT":
+    case "CONTENT": {
+      // โพสต์เดิม = แก้ไข (ไม่แจ้งซ้ำ) / โพสต์ใหม่ = ขึ้นบนสุดของ "บทเรียนจากอาจารย์" ในหน้าปั้นร้านของนักเรียนทั้งห้อง
+      const existing = a.contents.find((x) => x.id === action.item.id);
+      if (existing) {
+        Object.assign(existing, action.item);
+        break;
+      }
       a.contents.unshift({ attachments: [], ...action.item });
       studentsOf(action.item.classId).forEach((s) =>
-        notify(s.id, "ครูเพิ่มบทเรียนใหม่", action.item.title, "teacher", { targetType: "content", targetId: action.item.id }),
+        notify(s.id, "บทเรียนจากอาจารย์ มีโพสต์ใหม่", action.item.title, "teacher", { targetType: "content", targetId: action.item.id }),
       );
+      break;
+    }
+    case "HOMEWORK_SAVE": {
+      // การบ้านท้ายบทเรียน: หนึ่งคนต่อหนึ่งบทเรียน ส่งซ้ำ = แก้คำตอบเดิม
+      if (!Array.isArray(a.homework)) a.homework = [];
+      const it = action.item;
+      const old = a.homework.find((h) => h.contentId === it.contentId && h.userId === it.userId);
+      if (old) Object.assign(old, it, { id: old.id });
+      else {
+        a.homework.unshift(it);
+        const post = a.contents.find((c) => c.id === it.contentId);
+        if (post) notify(post.teacherId, "นักเรียนส่งการบ้าน", `${userName(it.userId)} · ${post.title}`, "teacher", { targetType: "content", targetId: post.id });
+      }
+      break;
+    }
+    case "CONTENT_DELETE":
+      a.contents = a.contents.filter((x) => x.id !== action.id);
+      // แจ้งเตือนของโพสต์ที่ลบแล้ว กดไปก็ไม่เจออะไร จึงเอาออกด้วย
+      a.notifications = a.notifications.filter((n) => !(n.targetType === "content" && n.targetId === action.id));
       break;
     case "ASSIGN": {
       const existing = a.assignments.find((x) => x.id === action.item.id);
@@ -68,7 +93,7 @@ export function Up(state, action) {
       }
       a.assignments.unshift({ attachments: [], ...action.item });
       studentsOf(action.item.classId).forEach((s) =>
-        notify(s.id, "มีภารกิจใหม่จากครู", action.item.title, "teacher", { targetType: "assignment", targetId: action.item.id }),
+        notify(s.id, "มีงานใหม่จากครู", action.item.title, "teacher", { targetType: "assignment", targetId: action.item.id }),
       );
       break;
     }
@@ -180,6 +205,23 @@ export function Up(state, action) {
         const members = action.item.members?.length ? action.item.members : [action.user].filter(Boolean);
         a.shops.push({ ownerId: action.user || members[0] || null, boothLocation: "", openHours: "", ...action.item, members });
       }
+      break;
+    }
+    case "SHOP_INVITE_CODE": {
+      // ลิงก์ชวนเป็นเจ้าของร้าน: สร้างรหัสครั้งเดียว ใช้ซ้ำได้
+      const shop = shopById(action.shopId);
+      if (!shop || /^\d{8}$/.test(shop.inviteCode || "") || !shop.members.includes(action.by)) return state;
+      shop.inviteCode = action.code;
+      break;
+    }
+    case "SHOP_JOIN": {
+      // เพื่อนกดลิงก์ชวน หรือวางลิงก์ชวน = เข้าร่วมเป็นเจ้าของร้านด้วยกัน
+      const shop = a.shops.find((s) => s.inviteCode && s.inviteCode === action.code);
+      if (!shop || shop.members.includes(action.user)) return state;
+      shop.members.push(action.user);
+      shop.members
+        .filter((m) => m !== action.user)
+        .forEach((m) => notify(m, `${userName(action.user)} เข้าร่วมร้าน ${shop.name}`, "เข้ามาเป็นเจ้าของร้านด้วยกันผ่านลิงก์ชวน", "invite", { targetType: "shop", shopId: shop.id, targetId: "team" }));
       break;
     }
     case "SHOP_MEMBER_ADD": {
@@ -427,6 +469,10 @@ export function Up(state, action) {
       n.read = true;
       break;
     }
+    case "READ_SYSTEM":
+      // ห้อง "แจ้งเตือนจากระบบ" ในแชท: เปิดแล้วถือว่าอ่านแจ้งเตือนที่ไม่ใช่ข้อความแชททั้งหมด
+      a.notifications.filter((n) => n.to === action.user && !n.read && n.type !== "message").forEach((n) => (n.read = true));
+      break;
     case "READ_THREAD":
       a.notifications
         .filter((n) => n.to === action.user && !n.read && n.type === "message" && n.threadKey === action.threadKey)
@@ -516,6 +562,35 @@ export function Up(state, action) {
         demo: true,
       });
       a.reviews.unshift({ id: St("r"), productId: p.id, userId: "student2", rating: 5, text: "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก", date: ct() });
+      break;
+    }
+
+    // ---------------------------------------------------------------- ภารกิจปั้นร้าน -> สินค้า + รอบขาย
+    case "SETUP_PUBLISH": {
+      // กด "ลงขาย" จากภารกิจปั้นร้าน: สร้าง (หรืออัปเดต) สินค้าและรอบขายพร้อมกัน
+      // รอบขายเก็บแผนและการตัดสินใจทุกข้อไว้ใน round.setup เพื่อให้ Learning Loop ย้อนกลับมาเทียบกับผลขายจริงได้
+      if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
+      const { product, round } = action;
+      if (!product || !round) return state;
+      const p = a.products.find((x) => x.id === product.id);
+      if (p) {
+        for (const [field, label] of [
+          ["price", "ราคา"],
+          ["stock", "สต็อก"],
+        ])
+          if (p[field] !== product[field])
+            log({ shopId: p.shopId, productId: p.id, type: label, before: p[field], after: product[field], reason: "แก้แผนจากภารกิจปั้นร้าน", actor: action.user });
+        Object.assign(p, product);
+      } else {
+        a.products.unshift({ active: true, views: 0, wishBase: 0, wishedBy: [], ...product });
+        log({ shopId: product.shopId, productId: product.id, type: "เปิดขาย", before: 0, after: product.stock, reason: "ลงขายจากภารกิจปั้นร้าน", actor: action.user });
+      }
+      const r = a.sellingRounds.find((x) => x.id === round.id);
+      if (r) {
+        // แก้แผนของรอบเดิม: เก็บ snapshot ตั้งต้น ผลจริง และแผนรอบถัดไปที่บันทึกไว้
+        const keep = { roundNo: r.roundNo, status: r.status, startedAt: r.startedAt, closedAt: r.closedAt, initialSnapshot: r.initialSnapshot, actuals: r.actuals, nextExperiment: r.nextExperiment, aiCoach: r.aiCoach, archivedOrders: r.archivedOrders };
+        Object.assign(r, round, keep);
+      } else a.sellingRounds.push(round);
       break;
     }
 
@@ -635,6 +710,64 @@ export function Up(state, action) {
           actor: action.user || "student1",
         });
       }
+      break;
+    }
+    case "ROUND_RELIST": {
+      // ขายอีกรอบ: แก้รูป/ราคา/ต้นทุน/จำนวนของสินค้าเดิม แล้วเปิดรอบขายใหม่ ไม่ต้องสร้างสินค้าใหม่
+      if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
+      const p = a.products.find((x) => x.id === action.productId);
+      if (!p) return state;
+      const now = ct();
+      const v = action.values || {};
+      const num = (x) => (x === "" || x === null || x === undefined || Number.isNaN(Number(x)) ? null : Number(x));
+      const price = num(v.price) ?? Number(p.price || 0);
+      const qty = Math.max(0, Math.round(num(v.qty) ?? Number(p.stock || 0)));
+      const unitCost = num(v.unitCost);
+      const otherCost = num(v.otherCost);
+      if (p.price !== price) log({ shopId: p.shopId, productId: p.id, type: "ราคา", before: p.price, after: price, reason: "ขายอีกรอบ", actor: action.user });
+      if (p.stock !== qty) log({ shopId: p.shopId, productId: p.id, type: "สต็อก", before: p.stock, after: qty, reason: "ขายอีกรอบ", actor: action.user });
+      Object.assign(p, { price, stock: qty, cost: unitCost, active: true, ...(v.image !== undefined ? { image: v.image, images: v.image ? [v.image, ...(p.images || []).slice(1).filter((x) => x !== v.image)] : (p.images || []).slice(1) } : {}) });
+
+      const rounds = a.sellingRounds.filter((x) => x.productId === p.id).sort((x, y) => Number(x.roundNo || 0) - Number(y.roundNo || 0));
+      const cur = rounds[rounds.length - 1] || null;
+      const isPre = cur ? cur.saleMode === "preorder" : Number(p.leadDays || 0) > 0;
+      for (const r of rounds)
+        if (r.status !== "closed") {
+          r.status = "closed";
+          r.closedAt = r.closedAt || now;
+        }
+      const nextNo = (cur ? Number(cur.roundNo || 0) : 1) + 1;
+      const costItems = [
+        ...(unitCost !== null ? [{ id: `c-${p.id}-${nextNo}-v`, name: "ต้นทุนต่อชิ้น", type: "variable", amount: unitCost, coversUnits: 1 }] : []),
+        ...(otherCost !== null && otherCost > 0 ? [{ id: `c-${p.id}-${nextNo}-f`, name: "ค่าใช้จ่ายอื่นของรอบนี้", type: "fixed", amount: otherCost }] : []),
+      ];
+      const base = cur ? structuredClone(cur) : {};
+      a.sellingRounds.push({
+        ...base,
+        id: `r-${p.id}-${nextNo}-${Date.now().toString(36).slice(-3)}`,
+        productId: p.id,
+        shopId: p.shopId,
+        roundNo: nextNo,
+        status: "active",
+        startedAt: now,
+        closedAt: null,
+        pickupDate: base.pickupDate || null,
+        targetAudience: base.targetAudience || "",
+        saleMode: isPre ? "preorder" : "ready",
+        unitType: base.unitType || "piece",
+        piecesPerPack: base.piecesPerPack ?? null,
+        unitLabel: base.unitLabel || "ชิ้น",
+        costsChecked: costItems.length > 0,
+        costItems,
+        price,
+        archivedOrders: null,
+        readyPlan: isPre ? null : { ...(base.readyPlan || { expectedDemand: null, demandReason: "", uncertaintyPct: null }), preparedQty: qty },
+        preorderPlan: isPre ? { ...(base.preorderPlan || { capacityQty: qty, bottleneck: "", closeDate: null, prepDays: Number(p.leadDays || 1) }), bookingCap: qty } : null,
+        initialSnapshot: { capturedAt: now, price, preparedQty: isPre ? null : qty, bookingCap: isPre ? qty : null },
+        actuals: { producedQty: null, leftoverQty: null, actualTotalCost: null, missedDemandCount: null, note: "", updatedAt: null },
+        nextExperiment: { focus: null, plannedPrice: null, plannedQty: null, plannedBottleneckFix: "", reason: "", savedAt: null },
+      });
+      log({ shopId: p.shopId, productId: p.id, type: `เปิดรอบขายที่ ${nextNo}`, before: cur ? `รอบ ${cur.roundNo}` : "รอบ 1", after: `รอบ ${nextNo} (฿${price})`, reason: "ขายอีกรอบ", actor: action.user });
       break;
     }
     default:

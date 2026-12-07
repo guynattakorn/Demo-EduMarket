@@ -1,0 +1,1081 @@
+/* ==========================================================================
+   ภารกิจปั้นร้าน — หน้าภาพรวม (Setup Roadmap) + ชั้นเปิดภารกิจ (setup/index.html)
+   ภาษาสีชุดเดียวกับหน้าภารกิจ: เขียวมะนาว = ของเรา / ฟ้า = ตัวอย่างหรือตลาด / ม่วง = เรียนรู้
+   ========================================================================== */
+
+/* ภาพประกอบเล็ก ๆ (setup/art.js) */
+.em-art {
+  --s: 52px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--s);
+  height: var(--s);
+  border-radius: calc(var(--s) * 0.3);
+}
+.em-art svg {
+  width: 80%;
+  height: 80%;
+}
+.em-art.sm {
+  --s: 44px;
+}
+.em-art.xs {
+  --s: 34px;
+}
+.em-art.lg {
+  --s: 64px;
+}
+.em-art.t-tan {
+  background: #fff1dc;
+}
+.em-art.t-sky {
+  background: #e0f2fe;
+}
+.em-art.t-vio {
+  background: #ede9fe;
+}
+.em-art.t-lime {
+  background: #ecfccb;
+}
+.em-art.t-red {
+  background: #fee2e2;
+}
+.em-art.t-amb {
+  background: #fef3c7;
+}
+
+/* ป้ายเล็กบอกชนิดของส่วน */
+.em-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.em-pill.is-learn {
+  background: #ede9fe;
+  color: #5b21b6;
+}
+.em-pill.is-mine {
+  background: var(--primary);
+  color: var(--primary-ink);
+}
+.em-pill.is-market {
+  background: #e0f2fe;
+  color: #075985;
+}
+
+/* การ์ดเกริ่นสีม่วงอ่อน (แบบเดียวกับหัวของทุกภารกิจ) */
+.em-intro {
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 16px;
+  padding: 16px 16px 18px;
+}
+.em-intro h2 {
+  margin: 10px 0 6px;
+  font-size: 21px;
+  line-height: 1.3;
+  font-weight: 700;
+  color: #2e1065;
+}
+.em-intro > p {
+  margin: 0;
+  max-width: 68ch;
+  font-size: 15px;
+  line-height: 1.7;
+  color: var(--ink-2);
+}
+.em-intro > p b {
+  color: #5b21b6;
+  font-weight: 600;
+}
+
+/* ---------- หน้าภาพรวม ---------- */
+/* สามช่วงในภาพรวม: เป็นแผนภาพลำดับ (อ่านอย่างเดียว) ไม่มีกรอบ ไม่มีพื้นขาว จึงไม่ดูเหมือนปุ่ม */
+.bh-phases {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 14px;
+}
+.bh-phases li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+  cursor: default;
+}
+/* เส้นต่อระหว่างภาพประกอบ บอกว่าทำต่อกันตามลำดับ */
+.bh-phases li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  left: 21px;
+  top: 44px;
+  width: 2px;
+  height: 14px;
+  border-radius: 2px;
+  background: #c4b5fd;
+}
+.bh-phases li b {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+@media (min-width: 720px) {
+  .bh-phases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 22px;
+  }
+  .bh-phases li:not(:last-child)::after {
+    display: none;
+  }
+  /* ลูกศรบอกลำดับระหว่างสามช่วง */
+  .bh-phases li + li::before {
+    content: "";
+    position: absolute;
+    left: -16px;
+    top: 50%;
+    width: 8px;
+    height: 8px;
+    border-top: 2px solid #a78bfa;
+    border-right: 2px solid #a78bfa;
+    transform: translateY(-50%) rotate(45deg);
+  }
+}
+
+.bh-road {
+  display: flex;
+  flex-direction: column;
+}
+.bh-group {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 18px 2px 8px;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.bh-road > .bh-group:first-child {
+  margin-top: 0;
+}
+.bh-group small {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.bh-list {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+.bh-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 76px;
+  padding: 12px 12px 12px 14px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.bh-row:first-child {
+  border-top: 0;
+}
+.bh-row:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.bh-row:disabled {
+  cursor: default;
+}
+.bh-row:disabled .em-art,
+.bh-row:disabled .bh-row-main {
+  opacity: 0.55;
+}
+.bh-row.is-current {
+  background: var(--primary-soft);
+  box-shadow: inset 4px 0 0 var(--primary);
+}
+.bh-row.is-current:hover:not(:disabled) {
+  background: #ecfbcf;
+}
+.bh-row-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.bh-kicker {
+  font-size: 12px;
+  color: var(--muted);
+}
+.bh-row-main strong {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--ink);
+}
+.bh-line {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.bh-line b {
+  font-weight: 600;
+  color: var(--ink-2);
+}
+.bh-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  transform: translateY(-1px);
+}
+.bh-dot.k-learn {
+  background: #a78bfa;
+}
+.bh-dot.k-mine {
+  background: #a3e635;
+}
+.bh-row-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted-2);
+}
+@media (max-width: 520px) {
+  .bh-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+  .bh-row-end {
+    width: 100%;
+    justify-content: space-between;
+    padding-left: 64px;
+    margin-top: -2px;
+  }
+}
+/* หัวข้อย่อยในก้อนเดียวกัน (ช่วงที่ 1 / 2 / 3 และกลุ่มของบทเรียนจากอาจารย์) */
+/* หัวช่วงในการ์ดเส้นทาง: เป็นป้ายบอกโซน ไม่ใช่ปุ่ม (ไม่มีแถบพื้นสี ไม่มีกรอบ) */
+.bh-sub {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  margin: 0;
+  padding: 22px 16px 6px;
+  border-top: 6px solid #f3f5ee;
+  background: none;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink);
+  cursor: default;
+  user-select: none;
+}
+.bh-sub:first-child {
+  border-top: 0;
+  padding-top: 14px;
+}
+.bh-sub-k {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--primary-strong);
+}
+.bh-sub small {
+  flex-basis: 100%;
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--muted);
+}
+.bh-sub + .bh-row {
+  border-top-color: transparent;
+}
+.bh-line.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.bh-more {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 14px;
+  background: none;
+  border: 0;
+  border-top: 1px solid var(--border-soft);
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--primary-strong);
+  text-align: center;
+  cursor: pointer;
+}
+.bh-more:hover {
+  background: var(--surface-2);
+}
+.bh-empty {
+  margin: 0;
+  padding: 16px 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+.bh-cta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 16px;
+}
+.bh-cta .btn {
+  min-height: 50px;
+  font-size: 15.5px;
+}
+@media (min-width: 720px) {
+  .bh-cta {
+    flex-direction: row;
+  }
+  .bh-cta .btn {
+    width: auto;
+    padding-inline: 24px;
+  }
+}
+
+/* ---------- ชั้นเปิดภารกิจ (iframe เต็มพื้นที่เนื้อหา) ---------- */
+.setup-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 60; /* เหนือแถบเมนูล่างของมือถือ (50) ใต้ modal/toast */
+  background-color: #f3f7ee;
+  overflow: hidden;
+}
+/* พื้นหลังทุ่งหญ้าเบลอแบบเดียวกับทั้งแอป (theme.css body::before / ::after) */
+.setup-layer::before {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  background: url("/assets/bg-meadow.jpg") center top / cover no-repeat;
+  filter: blur(2.5px) saturate(0.92);
+}
+.setup-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(252, 253, 248, 0.54) 0%, rgba(249, 252, 245, 0.46) 55%, rgba(248, 251, 243, 0.52) 100%);
+}
+.setup-frame {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+}
+@media (min-width: 768px) {
+  .setup-layer {
+    left: var(--rail-w);
+    z-index: 20; /* แถบเมนูด้านข้างยังกดได้ */
+  }
+}
+@media (min-width: 1024px) {
+  .setup-layer {
+    left: var(--sidebar-w);
+  }
+}
+
+/* ---------- ห้องเรียนของครู: แท็บบทเรียนที่โพสต์ ---------- */
+.post-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  border-radius: 12px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+.post-note svg {
+  flex: none;
+  margin-top: 3px;
+  color: #6d28d9;
+}
+.post-note b {
+  font-weight: 600;
+  color: #5b21b6;
+}
+.post-date {
+  font-size: 12px;
+  color: var(--muted);
+}
+.post-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.post-actions .btn.link {
+  margin-right: auto;
+}
+.content-list > .post-note,
+.content-list > .empty {
+  grid-column: 1 / -1;
+}
+.content-item .post-actions {
+  margin-top: auto;
+}
+
+/* ========== บทเรียนจากอาจารย์: ฟีดบทความ + หน้าอ่าน ========== */
+/* หน้าอ่านบทความ */
+.ar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  max-width: 680px;
+  margin-inline: auto;
+  line-height: 1.7;
+}
+.ar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.ar-h {
+  font-size: 18px;
+  margin: 10px 0 0;
+  padding-left: 12px;
+  border-left: 4px solid #a78bfa;
+  line-height: 1.4;
+}
+.ar-p {
+  margin: 0;
+  font-size: 15px;
+  color: var(--ink-2);
+}
+.ar figure {
+  margin: 0;
+}
+.ar figcaption {
+  font-size: 12.5px;
+  color: var(--muted);
+  text-align: center;
+  margin-top: 8px;
+  line-height: 1.5;
+}
+.ar-fig img {
+  display: block;
+  width: 100%;
+  max-height: 340px;
+  object-fit: cover;
+  border-radius: 16px;
+}
+.ar-flow {
+  background: #f5f3ff;
+  border-radius: 16px;
+  padding: 16px 12px 12px;
+}
+.ar-flow ol {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.ar-step {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 80px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ar-arrow {
+  width: 18px;
+  color: #8b5cf6;
+  display: grid;
+  place-items: center;
+  padding-bottom: 22px;
+}
+.ar-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.ar-tile {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+.ar-tile > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.ar-tile strong {
+  font-size: 14px;
+  line-height: 1.4;
+}
+.ar-tile span {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.ar-funnel {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ar-fn-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 240px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #ecfccb;
+  font-size: 13px;
+}
+.ar-fn-row.t-sky { background: #e0f2fe; }
+.ar-fn-row.t-vio { background: #ede9fe; }
+.ar-fn-row.t-tan { background: #fff1dc; }
+.ar-fn-row.t-amb { background: #fef3c7; }
+.ar-fn-row .em-art {
+  background: #fff;
+}
+.ar-fn-row strong {
+  white-space: nowrap;
+}
+.ar-fn-row span {
+  color: var(--ink-2);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+.ar-vs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ar-vs > div {
+  border-radius: 14px;
+  padding: 12px 14px;
+}
+.ar-vs b {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+}
+.ar-vs p {
+  margin: 6px 0 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+.ar-vs-bad {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+}
+.ar-vs-bad b {
+  color: #b91c1c;
+}
+.ar-vs-good {
+  background: #f7fee7;
+  border: 1px solid #d9f99d;
+}
+.ar-vs-good b {
+  color: #3f6212;
+}
+.ar-photovs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.ar-pv {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+}
+.ar-pv img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+}
+.ar-pv.bad img {
+  filter: blur(1.6px) brightness(0.62) saturate(0.6);
+  transform: rotate(-4deg) scale(1.12);
+}
+.ar-pv span {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+  background: rgba(255, 255, 255, 0.94);
+}
+.ar-pv.bad span {
+  color: #b91c1c;
+}
+.ar-pv.good span {
+  color: #3f6212;
+}
+.ar-ex {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: flex-start;
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+  border-radius: 16px;
+  padding: 14px 16px;
+}
+.ar-ex p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.ar-tip {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  background: #f5f3ff;
+  border-radius: 16px;
+  padding: 12px 14px;
+  color: #5b21b6;
+}
+.ar-tip p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+}
+.ar-tip svg {
+  flex: none;
+  margin-top: 3px;
+}
+
+/* การบ้านท้ายบทความ */
+.ar-hw {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #fffbeb;
+  border: 2px solid #fcd34d;
+  border-radius: 18px;
+  padding: 16px;
+}
+.ar-hw-head {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.ar-hw-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ar-hw-k {
+  font-size: 12px;
+  font-weight: 700;
+  color: #92400e;
+}
+.ar-hw-head strong {
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.ar-hw-sub {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink-2);
+}
+.ar-hw-steps {
+  margin: 0;
+  padding-left: 22px;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--ink-2);
+}
+.ar-hw-input {
+  width: 100%;
+  border: 1px solid #fcd34d;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font: inherit;
+  font-size: 14.5px;
+  line-height: 1.6;
+  background: #fff;
+  resize: vertical;
+}
+.ar-hw-input:focus {
+  outline: 2px solid #f59e0b;
+  outline-offset: 1px;
+}
+.ar-hw-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.ar-hw-done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  background: #fff;
+  border-radius: 12px;
+  padding: 12px;
+}
+.ar-hw-done p,
+.ar-hw-answer p {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ar-hw-count {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #92400e;
+}
+.ar-hw-answer {
+  background: #fff;
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+.ar-hw-answer small {
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+@media (max-width: 560px) {
+  .ar-grid,
+  .ar-vs {
+    grid-template-columns: 1fr;
+  }
+  /* จอแคบ: ขั้นตอนเรียงแถวเดียวเต็มความกว้าง ตัดลูกศรออก */
+  .ar-flow ol {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    align-items: start;
+    gap: 4px;
+  }
+  .ar-arrow {
+    display: none;
+  }
+  .ar-step {
+    width: auto;
+    font-size: 11.5px;
+  }
+  .ar-step .em-art {
+    --s: 44px;
+  }
+  .ar-fn-row {
+    min-width: 0;
+    width: 100% !important;
+  }
+}
+
+/* ฟอร์มครู: รูปอธิบายที่แนบ */
+.cf-images {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cf-img {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.cf-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.cf-img button {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  border: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(17, 24, 39, 0.7);
+  color: #fff;
+  cursor: pointer;
+}
+.cf-add {
+  width: 76px;
+  height: 76px;
+  border-radius: 12px;
+  border: 1px solid #ddd6fe;
+  background: #f5f3ff;
+  color: #5b21b6;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* บทเรียนจากอาจารย์: โซนแยกจากเส้นทางปั้นร้าน ขอบบนสีม่วง (สีของเรื่องที่ได้รู้) */
+.bh-list.bh-teacher {
+  border-top: 4px solid #c4b5fd;
+}
+
+.ar-hw-due {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #fff;
+  color: #92400e;
+  font-weight: 600;
+}
+.ar-hw-due.is-late {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+/* ---------- ฟอร์มร้าน: โลโก้ + ลิงก์ชวนเป็นเจ้าของร้าน ---------- */
+.shop-logo.has-img {
+  background: #fff;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--border-soft, #eef0ea);
+}
+.shop-logo.has-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.sf-logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sf-logo .shop-logo {
+  width: 72px;
+  height: 72px;
+  font-size: 28px;
+}
+.sf-logo-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+}
+.sf-logo-actions label.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.sf-logo-actions small {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+}
+.sf-logo-remove {
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sf-invite,
+.sf-join {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 14px;
+}
+.sf-invite {
+  background: #f7fee7;
+  border: 1px solid #d9f99d;
+}
+.sf-join {
+  background: #f0f9ff;
+  border: 1px solid #bae6fd;
+}
+.sf-join > strong {
+  font-size: 15px;
+}
+.sf-join > small,
+.sf-invite-head small {
+  display: block;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+.sf-invite-head {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.sf-invite-head svg {
+  flex: none;
+  margin-top: 2px;
+  color: #4d7c0f;
+}
+.sf-invite-head strong {
+  font-size: 15px;
+}
+.sf-link-row {
+  display: flex;
+  gap: 8px;
+}
+.sf-link-row input {
+  flex: 1;
+  min-width: 0;
+  background: #fff;
+}
+.sf-link-row .btn {
+  flex: none;
+}
+.sf-owners {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sf-owners > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.sf-owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 3px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--ink);
+  font-size: 13px;
+}
+.sf-join-hint {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 13px;
+}
+.sf-join-hint.ok {
+  color: #075985;
+  font-weight: 600;
+}
+.sf-join-hint.bad {
+  color: #b91c1c;
+}
+.sf-or {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sf-code-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sf-code {
+  user-select: all;
+  flex: 1;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #d9f99d;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-align: center;
+}
+.sf-copy-link {
+  align-self: flex-start;
+  background: none;
+  border: 0;
+  padding: 0;
+  font: inherit;
+  font-size: 13px;
+  color: #4d7c0f;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.sf-owner small {
+  margin-left: 2px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #ecfccb;
+  color: #3f6212;
+  font-size: 11px;
+  font-weight: 600;
+}

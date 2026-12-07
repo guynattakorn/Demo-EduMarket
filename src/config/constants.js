@@ -4,7 +4,7 @@
 /** คีย์ localStorage ของ state ทั้งแอป (sync-bridge.js ใช้คีย์เดียวกัน) */
 export const Gu = "edu-marketplace-classroom-v2";
 
-/** รายการบทเรียนหลัก (iframe) ที่เปิดในหน้า "บทเรียน" */
+/** คู่มือเสริม (iframe) ที่เปิดจากหน้า "ภารกิจปั้นร้าน" */
 export const Ea = [
   { id: "profit-cost", title: "กำไรและต้นทุน", subtitle: "ต้นทุนต่อชิ้น ผลของสินค้าชำรุด และจุดคุ้มทุน", icon: "coin", color: "lime", src: "lessons/cost.html" },
   { id: "stock-plan", title: "การวางแผนสต็อก", subtitle: "ความต้องการซื้อแต่ละวัน การผลิตเกิน และการผลิตขาด", icon: "box", color: "lime", src: "lessons/stock.html" },

@@ -20,14 +20,12 @@ function shortBooth(location) {
 
 /** การ์ดสินค้าสไตล์ Dense High-Value Marketplace (ภาพ 1:1 ไม่โดนปุ่มบัง + แท็กในบรรทัด + ป้ายคูปอง + ราคา/ขายแล้ว + บรรทัดรับของ) */
 export function ProductCard({ p, observer = false, soldCount }) {
-  const { data, user, role, cart, addToCart, dispatch, setModal } = Q();
+  const { data, user, role, dispatch, setModal } = Q();
   const shop = data.shops.find((s) => s.id === p.shopId);
   const pricing = productPricing(data, p);
   const rating = Xu(data, p.id);
   const reviewCount = data.reviews.filter((r) => r.productId === p.id).length;
   const sold = soldCount !== undefined ? soldCount : productSold(data, p.id);
-  const inCart = cart.find((c) => c.productId === p.id)?.qty || 0;
-  const canQuickAdd = !observer && role === "student" && !shop?.members.includes(user.id) && p.stock > 0;
   const lead = leadDaysOf(p);
 
   // Priority rule (max 1 tag per card): Voucher/Code -> Low stock (<=3) -> Top seller
@@ -70,15 +68,14 @@ export function ProductCard({ p, observer = false, soldCount }) {
       </div>
 
       <div className="pcard-body">
-        <button type="button" className="pcard-title line-clamp-2" onClick={open}>
+        <button type="button" className="pcard-title line-clamp-1" onClick={open}>
           {p.name}
         </button>
 
-        {singleTag && (
-          <div className="pcard-deal-row">
-            <span className={`pcard-deal-chip ${singleTag.tone}`}>{singleTag.text}</span>
-          </div>
-        )}
+        {/* แถวป้ายจองที่ไว้ทุกการ์ด เส้นราคาและเส้นล่างจะได้ตรงกันทั้งแถว */}
+        <div className={"pcard-deal-row" + (singleTag ? "" : " is-empty")} aria-hidden={singleTag ? undefined : true}>
+          {singleTag && <span className={`pcard-deal-chip ${singleTag.tone}`}>{singleTag.text}</span>}
+        </div>
 
         <div className="pcard-price-row">
           <span className={"pcard-price" + (pricing.discount > 0 ? " is-sale" : "")}>
@@ -87,16 +84,6 @@ export function ProductCard({ p, observer = false, soldCount }) {
           </span>
           <div className="pcard-price-right">
             {sold > 0 && <span className="pcard-sold-meta tabular">ขาย {Nt(sold)}</span>}
-            {canQuickAdd && (
-              <button
-                type="button"
-                className={"pcard-add-mini" + (inCart > 0 ? " in-cart" : "")}
-                aria-label={inCart > 0 ? `เพิ่ม ${p.name} ลงตะกร้า (มี ${inCart} ชิ้น)` : `เพิ่ม ${p.name} ลงตะกร้า`}
-                onClick={() => addToCart(p.id, 1)}
-              >
-                {inCart > 0 ? <span className="tabular">{inCart}</span> : <Icon name="plus" size={13} />}
-              </button>
-            )}
           </div>
         </div>
 

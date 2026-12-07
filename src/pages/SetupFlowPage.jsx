@@ -1,0 +1,69 @@
+// pages/SetupFlowPage.jsx
+// แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+// ภารกิจปั้นร้าน 6 ภารกิจ (setup/index.html) เปิดเต็มพื้นที่เนื้อหา แล้วเชื่อมกับข้อมูลจริงของแอป:
+// กด "ลงขาย" = สร้างสินค้าในร้าน + รอบขายที่เก็บแผนทั้งหมดไว้ให้ Learning Loop ใช้ต่อ
+import { useLayoutEffect, useRef, useState } from "react";
+import { CATEGORIES, MEETUP_POINTS } from "../config/constants.js";
+import { draftKey, planToRecords } from "../lib/setup-flow.js";
+import { Q } from "../state/context.js";
+import { uploadDataUrl } from "../utils/upload.js";
+
+export function SetupFlowPage({ startAt = null }) {
+  const ctx = Q();
+  const { data, user, activeShopId } = ctx;
+  const myShops = data.shops.filter((s) => s.members.includes(user.id));
+  const shop = myShops.find((s) => s.id === activeShopId) || myShops[0] || null;
+
+  // ฟังก์ชันใน bridge ต้องเห็นข้อมูลล่าสุดเสมอ (iframe ถือ object เดิมตลอดอายุหน้า)
+  const latest = useRef(null);
+  latest.current = { ...ctx, shop };
+  const [ready, setReady] = useState(false);
+
+  useLayoutEffect(() => {
+    window.EduMarketSetup = {
+      draftKey: draftKey(user.id),
+      startAt,
+      categories: CATEGORIES,
+      places: MEETUP_POINTS,
+      shopName: shop?.name || "",
+      exit: () => latest.current.closeSetup(),
+      openShop: () => {
+        const c = latest.current;
+        c.closeSetup();
+        c.setShopTab("insights");
+        c.setTab("shop");
+      },
+      publish: async (plan) => {
+        const c = latest.current;
+        if (!c.shop) throw new Error("ยังไม่มีร้าน กลับไปหน้าภาพรวมแล้วเปิดร้านก่อน");
+        // รูปที่ถ่ายในภารกิจเป็น data URL: อัปโหลดให้เหลือแค่ URL ใน state (ถ้าออฟไลน์ ใช้รูปเดิมไปก่อน)
+        const toUrl = async (src) => {
+          if (!src || !src.startsWith("data:")) return src || "";
+          try {
+            const mimeType = src.slice(5, src.indexOf(";"));
+            const uploaded = await uploadDataUrl({ filename: "product.jpg", mimeType, dataUrl: src });
+            return uploaded?.url || src;
+          } catch {
+            return src; // ออฟไลน์: ใช้รูปเดิมไปก่อน
+          }
+        };
+        const images = (await Promise.all((plan.images?.length ? plan.images : [plan.image]).map(toUrl))).filter(Boolean);
+        const image = images[0] || "";
+        const { product, round } = planToRecords(plan, { data: c.data, shop: c.shop, user: c.user, image, images });
+        c.dispatch({ type: "SETUP_PUBLISH", product, round, user: c.user.id });
+        c.toast(plan.productId ? "บันทึกแผนและอัปเดตสินค้าแล้ว" : "ลงขายแล้ว สินค้าขึ้นตลาดนัดแล้ว");
+        return { productId: product.id, roundId: round.id };
+      },
+    };
+    setReady(true);
+    return () => {
+      delete window.EduMarketSetup;
+    };
+  }, [user.id, startAt]);
+
+  return (
+    <div className="setup-layer" role="region" aria-label="ภารกิจปั้นร้าน">
+      {ready && <iframe className="setup-frame" title="ภารกิจปั้นร้าน" src="/setup/index.html" />}
+    </div>
+  );
+}

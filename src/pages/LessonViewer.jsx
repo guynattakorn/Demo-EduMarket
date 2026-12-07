@@ -36,7 +36,7 @@ const SINGLE_LESSON_CSS = `
 .tabs, [data-goto] { display: none !important; }
 `;
 
-/** บทเรียนหลักเป็นส่วนหนึ่งของหน้าแอป (เลื่อนหน้าเดียว ไม่มีกรอบเลื่อนซ้อน) และรับ XP — เดิมชื่อ Fh */
+/** คู่มือเสริมเป็นส่วนหนึ่งของหน้าแอป (เลื่อนหน้าเดียว ไม่มีกรอบเลื่อนซ้อน) และรับ XP — เดิมชื่อ Fh */
 export function LessonViewer({ moduleId }) {
   const { data, user, dispatch, setLesson, toast } = Q();
   const lesson = Ea.find((m) => m.id === moduleId);
@@ -48,7 +48,7 @@ export function LessonViewer({ moduleId }) {
 
   const complete = () => {
     dispatch({ type: "COMPLETE", user: user.id, module: moduleId });
-    toast(done ? "บันทึกการทบทวนแล้ว" : "เรียนจบแล้ว +100 XP");
+    toast(done ? "บันทึกการอ่านซ้ำแล้ว" : "อ่านจบแล้ว +100 XP");
     setLesson(null);
   };
 
@@ -95,7 +95,7 @@ export function LessonViewer({ moduleId }) {
   return (
     <div className="lesson-page page-enter">
       <header className="lesson-head">
-        <button className="icon-btn" onClick={() => setLesson(null)} aria-label="กลับไปบทเรียนทั้งหมด">
+        <button className="icon-btn" onClick={() => setLesson(null)} aria-label="กลับไปหน้าภารกิจปั้นร้าน">
           <Icon name="back" />
         </button>
         <span className="lesson-icon" aria-hidden="true">
@@ -109,7 +109,7 @@ export function LessonViewer({ moduleId }) {
       </header>
 
       <div className={"lesson-frame" + (ready ? " is-ready" : "")}>
-        {!ready && <div className="lesson-loading">กำลังโหลดบทเรียน…</div>}
+        {!ready && <div className="lesson-loading">กำลังโหลดคู่มือ…</div>}
         <iframe
           ref={frameRef}
           title={lesson.title}
@@ -122,7 +122,7 @@ export function LessonViewer({ moduleId }) {
 
       <div className="lesson-end">
         <Button variant="black full" onClick={complete}>
-          {done ? "บันทึกการทบทวน" : "เรียนจบแล้ว"} <Icon name="arrow" />
+          {done ? "บันทึกการอ่านซ้ำ" : "อ่านจบแล้ว"} <Icon name="arrow" />
         </Button>
       </div>
     </div>

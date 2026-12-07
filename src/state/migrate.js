@@ -55,7 +55,7 @@ export function Qh(t) {
  */
 export function upgradeState(state) {
   const s = state;
-  for (const key of ["promotions", "chatAppointments", "announcements", "feedback", "logs", "messages", "notifications", "submissions", "contents", "assignments", "reviews", "orders", "sellingRounds"]) {
+  for (const key of ["promotions", "chatAppointments", "announcements", "feedback", "logs", "messages", "notifications", "submissions", "contents", "assignments", "reviews", "orders", "sellingRounds", "homework"]) {
     if (!Array.isArray(s[key])) s[key] = [];
   }
   if (!s.progress || typeof s.progress !== "object") s.progress = {};

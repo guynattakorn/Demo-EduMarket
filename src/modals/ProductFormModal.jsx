@@ -14,7 +14,7 @@ export function ProductFormModal({ id, shopId }) {
   const existing = data.products.find((p) => p.id === id);
   const [form, setForm] = useState(
     existing
-      ? { ...existing, cost: existing.cost ?? "", leadDays: leadDaysOf(existing) }
+      ? { ...existing, cost: existing.cost ?? "", leadDays: leadDaysOf(existing), images: existing.images?.length ? existing.images : existing.image ? [existing.image] : [] }
       : {
           name: "",
           price: 25,
@@ -26,6 +26,7 @@ export function ProductFormModal({ id, shopId }) {
           leadDays: 0,
           cost: "",
           image: "",
+          images: [],
           active: true,
         },
   );
@@ -39,19 +40,27 @@ export function ProductFormModal({ id, shopId }) {
   const margin = hasCost && Number.isFinite(priceNum) && priceNum > 0 ? Math.round((priceNum - costNum) * 100) / 100 : null;
   const marginPct = margin !== null && priceNum > 0 ? Math.round((margin / priceNum) * 100) : null;
 
+  const MAX_IMAGES = 6;
+  const setImages = (images) => setForm((f) => ({ ...f, images, image: images[0] || "" }));
   const onImage = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []).slice(0, Math.max(0, MAX_IMAGES - form.images.length));
     e.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
     setUploading(true);
-    try {
-      const { url } = await uploadImage(file, { maxSide: 1280, quality: 0.72, maxBytes: 200 * 1024 });
-      set("image", url);
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      setUploading(false);
+    const urls = [];
+    for (const file of files) {
+      try {
+        const { url } = await uploadImage(file, { maxSide: 1280, quality: 0.72, maxBytes: 200 * 1024 });
+        if (url) urls.push(url);
+      } catch (err) {
+        toast(err.message);
+      }
     }
+    setForm((f) => {
+      const images = [...f.images, ...urls].slice(0, MAX_IMAGES);
+      return { ...f, images, image: images[0] || "" };
+    });
+    setUploading(false);
   };
 
   return (
@@ -132,21 +141,25 @@ export function ProductFormModal({ id, shopId }) {
         <div>
           <div className="field">
             <span>รูปสินค้า</span>
-            <div className="image-uploader">
-              <span className="image-uploader-preview">
-                <ProductImage p={form} />
-              </span>
-              <div className="image-uploader-actions">
-                <label className="btn outline small">
-                  <Icon name="image" size={16} /> {uploading ? "กำลังอัปโหลด…" : form.image ? "เปลี่ยนรูป" : "อัปโหลดรูป"}
-                  <input type="file" accept="image/*" hidden onChange={onImage} disabled={uploading} />
+            <div className="pf-photos">
+              {form.images.map((src, i) => (
+                <div className={"pf-ph" + (i === 0 ? " is-cover" : "")} key={src + i}>
+                  <button type="button" className="pf-ph-img" onClick={() => i > 0 && setImages([src, ...form.images.filter((_, j) => j !== i)])} aria-label={i === 0 ? "รูปหลัก" : "ตั้งเป็นรูปหลัก"}>
+                    <img src={src} alt="" />
+                  </button>
+                  {i === 0 && <span className="pf-ph-cover">รูปหลัก</span>}
+                  <button type="button" className="pf-ph-x" onClick={() => setImages(form.images.filter((_, j) => j !== i))} aria-label="ลบรูปนี้">
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              ))}
+              {form.images.length < MAX_IMAGES && (
+                <label className={"pf-ph-add" + (uploading ? " is-busy" : "")}>
+                  <Icon name="image" size={22} />
+                  <span>{uploading ? "กำลังอัปโหลด" : form.images.length ? "เพิ่มรูป" : "เลือกรูป"}</span>
+                  <input type="file" accept="image/*" multiple hidden onChange={onImage} disabled={uploading} />
                 </label>
-                {form.image && (
-                  <Button type="button" variant="text small" onClick={() => set("image", "")}>
-                    ลบรูป
-                  </Button>
-                )}
-              </div>
+              )}
             </div>
           </div>
           <Field label="รายละเอียด">

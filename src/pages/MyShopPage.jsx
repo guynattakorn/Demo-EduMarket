@@ -7,7 +7,9 @@ import { ProductImage } from "../components/ProductImage.jsx";
 import { PromotionsTab } from "../components/PromotionsTab.jsx";
 import { ReviewList } from "../components/ReviewList.jsx";
 import { LearningLoop } from "../components/LearningLoop.jsx";
+import { ShopAnalysis } from "../components/ShopAnalysis.jsx";
 import { ShopInsights } from "../components/ShopInsights.jsx";
+import { Kpi } from "../components/Art.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
@@ -18,7 +20,7 @@ const TABS = [
   ["orders", "คำสั่งซื้อ"],
   ["inventory", "สินค้า"],
   ["promotions", "โปรโมชัน"],
-  ["insights", "สรุปผล"],
+  ["insights", "Learning Loop"],
 ];
 const ORDER_FILTERS = [
   ["pending", "รอดำเนินการ"],
@@ -127,19 +129,9 @@ export function MyShopPage() {
 
       {/* Block 2: KPI */}
       <div className="kpi-grid">
-        <div className="kpi">
-          <span>ยอดขาย</span>
-          <strong className="tabular">฿{Nt(stats.revenue)}</strong>
-        </div>
-        <div className="kpi">
-          <span>รอส่งมอบ</span>
-          <strong className="tabular">{pending.length}</strong>
-        </div>
-        <div className="kpi">
-          <span>สินค้า</span>
-          <strong className="tabular">{products.length}</strong>
-          <small>เปิดขาย {products.filter((p) => p.active !== false).length}</small>
-        </div>
+        <Kpi art="coin" tint="t-amb" label="ยอดขาย" value={`฿${Nt(stats.revenue)}`} />
+        <Kpi art="cart" tint="t-sky" label="รอส่งมอบ" value={pending.length} />
+        <Kpi art="bag" tint="t-lime" label="สินค้า" value={products.length} note={`เปิดขาย ${products.filter((p) => p.active !== false).length}`} />
       </div>
 
       {/* Block 3: management tabs */}
@@ -232,7 +224,7 @@ function TeamBar({ shop }) {
             <Avatar name={m.name} size="small" />
             <span className="team-name">
               {m.name}
-              {m.id === ownerId && <small>เจ้าของร้าน</small>}
+              {m.id === ownerId && <small>ผู้สร้างร้าน</small>}
             </span>
             {members.length > 1 && (isOwner ? m.id !== user.id : m.id === user.id) && (
               <button className="team-remove" onClick={() => remove(m)} aria-label={m.id === user.id ? "ออกจากร้าน" : `นำ ${m.name} ออกจากทีม`}>
@@ -244,7 +236,7 @@ function TeamBar({ shop }) {
       </div>
       <div className="team-actions">
         <Button variant="outline small" icon="plus" onClick={() => setModal({ type: "addMember", shopId: shop.id })}>
-          เพิ่มสมาชิก
+          รหัสเชิญเพื่อน
         </Button>
         {isOwner && members.length > 1 && (
           <Button variant="text small" onClick={() => remove(members.find((m) => m.id === user.id))}>
@@ -345,6 +337,8 @@ function InventoryRow({ product }) {
 /** สินค้าที่ควรดูแล (ย้ายมาจากหน้าแจ้งเตือนเดิม) */
 function ShopAlerts({ shop }) {
   const { data, setTab, setLesson } = Q();
+  // คู่มือเสริมที่ตรงกับปัญหา (id ตาม config/constants.js -> Ea)
+  const GUIDE = { cost: "profit-cost", demand: "stock-plan", stock: "stock-plan" };
   const stale = (p) => {
     const sold = data.orders
       .filter((o) => o.status === "delivered" && o.items.some((it) => it.productId === p.id))
@@ -376,10 +370,10 @@ function ShopAlerts({ shop }) {
                 variant="link small"
                 onClick={() => {
                   setTab("lessons");
-                  setLesson(lesson);
+                  setLesson(GUIDE[lesson]);
                 }}
               >
-                ดูบทเรียน
+                เปิดคู่มือ
               </Button>
             </div>
           );
@@ -391,34 +385,36 @@ function ShopAlerts({ shop }) {
 
 function InsightsTab({ shop }) {
   const { data, setModal } = Q();
-  const [view, setView] = useState("rounds"); // "rounds" (Learning Loop) | "overview" (ProjectInsights)
+  // "analysis" วิเคราะห์และคำแนะนำ | "rounds" บันทึกรอบขายของทีม | "overview" ภาพรวมร้าน
+  const [view, setView] = useState("analysis");
+  const [roundsProductId, setRoundsProductId] = useState(null);
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
+  const VIEWS = [
+    ["analysis", "วิเคราะห์"],
+    ["rounds", "บันทึกรอบขาย"],
+    ["overview", "ภาพรวมร้าน"],
+  ];
   return (
     <div className="stack insights-tab">
-      <div className="insights-subnav" role="tablist" aria-label="มุมมองสรุปผล">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "rounds"}
-          className={view === "rounds" ? "active" : ""}
-          onClick={() => setView("rounds")}
-        >
-          สรุปรอบขาย
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "overview"}
-          className={view === "overview" ? "active" : ""}
-          onClick={() => setView("overview")}
-        >
-          ภาพรวมร้าน
-        </button>
+      <div className="insights-subnav three" role="tablist" aria-label="มุมมองของ Learning Loop">
+        {VIEWS.map(([key, label]) => (
+          <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
+            {label}
+          </button>
+        ))}
       </div>
 
-      {view === "rounds" ? (
-        <LearningLoop shop={shop} />
-      ) : (
+      {view === "analysis" && (
+        <ShopAnalysis
+          shop={shop}
+          onOpenRounds={(productId) => {
+            setRoundsProductId(productId);
+            setView("rounds");
+          }}
+        />
+      )}
+      {view === "rounds" && <LearningLoop shop={shop} initialProductId={roundsProductId} key={roundsProductId || "all"} />}
+      {view === "overview" && (
         <>
           <div className="tools-callout">
             <strong>คำนวณต้นทุนและจุดคุ้มทุน</strong>

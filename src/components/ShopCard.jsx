@@ -20,7 +20,7 @@ export function ShopCard({ shop, editable = false }) {
           <div className="row" style={{ flexWrap: "wrap" }}>
             <h2>{shop.name}</h2>
             <StatusChip color={members.length > 1 ? "violet" : "gray"}>{members.length > 1 ? "ร้านกลุ่ม" : "ร้านเดี่ยว"}</StatusChip>
-            {allBadges && <StatusChip color="lime">เรียนครบทุกบท</StatusChip>}
+            {allBadges && <StatusChip color="lime">อ่านคู่มือเสริมครบ</StatusChip>}
           </div>
           {shop.tagline && <p className="muted">{shop.tagline}</p>}
           <div className="shopcard-members">
@@ -32,7 +32,7 @@ export function ShopCard({ shop, editable = false }) {
           </div>
           {(earned.length > 0 || xp > 0) && (
             <small className="shopcard-badges">
-              เรียนแล้ว {earned.length}/{Ea.length} บท · {xp} XP
+              อ่านคู่มือเสริมแล้ว {earned.length}/{Ea.length} เล่ม · {xp} XP
             </small>
           )}
         </div>

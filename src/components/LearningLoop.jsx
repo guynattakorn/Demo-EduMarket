@@ -67,7 +67,7 @@ function Val({ value, format = fmtNum, unit = "" }) {
   return <span className="tabular">{unit ? fmtUnit(value, unit) : format(value)}</span>;
 }
 
-export function LearningLoop({ shop }) {
+export function LearningLoop({ shop, initialProductId = null }) {
   const { data, user, dispatch, toast } = Q();
   const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
   const allRounds = useMemo(
@@ -81,7 +81,8 @@ export function LearningLoop({ shop }) {
     return withRound?.id || products[0]?.id || "";
   }, [products, allRounds]);
 
-  const [productId, setProductId] = useState(defaultProductId);
+  // เปิดมาจากหน้าวิเคราะห์: เริ่มที่สินค้าชิ้นเดียวกัน
+  const [productId, setProductId] = useState(initialProductId && products.some((p) => p.id === initialProductId) ? initialProductId : defaultProductId);
   useEffect(() => {
     if (!products.some((p) => p.id === productId)) {
       setProductId(defaultProductId);
@@ -218,8 +219,8 @@ function CrossRoundCompare({ rounds, state, onSelect }) {
     <section className="card ll-card">
       <div className="ll-card-head">
         <div>
-          <span className="ll-step-tag">ประวัติการทดลอง</span>
           <h2>เทียบผลข้ามรอบขาย ({ordered.length} รอบ)</h2>
+          <span className="ll-step-tag">ประวัติการทดลองของสินค้านี้ เรียงตามรอบ</span>
         </div>
       </div>
       <div className="ll-compare-list">
@@ -267,7 +268,7 @@ function CrossRoundCompare({ rounds, state, onSelect }) {
 
               {r.nextExperiment?.reason && (
                 <p className="ll-compare-note">
-                  <strong>บทเรียนไปรอบถัดไป{focusLabel ? ` (${focusLabel})` : ""}:</strong> {r.nextExperiment.reason}
+                  <strong>สิ่งที่ได้เรียนรู้ไปใช้รอบถัดไป{focusLabel ? ` (${focusLabel})` : ""}:</strong> {r.nextExperiment.reason}
                 </p>
               )}
             </article>
@@ -448,9 +449,14 @@ function RoundDetail({ round, product, state, user, dispatch, toast, onCreatedNe
           =================================================================== */}
       <section className="card ll-card">
         <div className="ll-card-head">
-          <div>
-            <span className="ll-step-tag">ขั้นที่ 1 · ก่อนขาย</span>
-            <h2>แผนและเหตุผลที่ตั้งไว้</h2>
+          <div className="ll-head-main">
+            <span className="la-step tabular" aria-hidden="true">
+              1
+            </span>
+            <div>
+              <h2>แผนและเหตุผลที่ตั้งไว้</h2>
+              <span className="ll-step-tag">ก่อนขาย: สิ่งที่เราตั้งไว้ตอนเริ่มรอบนี้</span>
+            </div>
           </div>
           <span className={"ll-status-pill" + (round.status === "active" ? " is-active" : "")}>
             {round.status === "active" ? "กำลังขาย" : "ปิดรอบแล้ว"}
@@ -583,9 +589,14 @@ function RoundDetail({ round, product, state, user, dispatch, toast, onCreatedNe
           =================================================================== */}
       <section className="card ll-card">
         <div className="ll-card-head">
-          <div>
-            <span className="ll-step-tag">ขั้นที่ 2 · หลังขาย</span>
-            <h2>เทียบแผนกับผลของรอบนี้</h2>
+          <div className="ll-head-main">
+            <span className="la-step tabular" aria-hidden="true">
+              2
+            </span>
+            <div>
+              <h2>เทียบแผนกับผลของรอบนี้</h2>
+              <span className="ll-step-tag">หลังขาย: ลูกค้าสั่งจริงเท่าไร เทียบกับที่เราเตรียมไว้</span>
+            </div>
           </div>
           <span className="ll-round-id-tag tabular">รหัส {round.id}</span>
         </div>
@@ -838,9 +849,14 @@ function RoundDetail({ round, product, state, user, dispatch, toast, onCreatedNe
           =================================================================== */}
       <section className="card ll-card">
         <div className="ll-card-head">
-          <div>
-            <span className="ll-step-tag">ขั้นที่ 3 · รอบถัดไป</span>
-            <h2>เทียบแผนและเลือกสิ่งที่จะทดลอง</h2>
+          <div className="ll-head-main">
+            <span className="la-step tabular" aria-hidden="true">
+              3
+            </span>
+            <div>
+              <h2>เทียบแผนและเลือกสิ่งที่จะทดลอง</h2>
+              <span className="ll-step-tag">รอบถัดไป: ลองปรับตัวเลขดูก่อน แล้วเลือกสิ่งที่จะเปลี่ยน</span>
+            </div>
           </div>
         </div>
 

@@ -2,6 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
+import { Kpi } from "../components/Art.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
 import { Ea, completedLessons } from "../config/constants.js";
 import { Q } from "../state/context.js";
@@ -63,22 +64,10 @@ export function AdminPage() {
       </div>
 
       <div className="kpi-grid four">
-        <div className="kpi">
-          <span>ห้องเรียน</span>
-          <strong>{data.classes.length}</strong>
-        </div>
-        <div className="kpi">
-          <span>คุณครู</span>
-          <strong>{data.users.filter((u) => u.role === "teacher").length}</strong>
-        </div>
-        <div className="kpi">
-          <span>นักเรียน</span>
-          <strong>{data.users.filter((u) => u.role === "student").length}</strong>
-        </div>
-        <div className="kpi">
-          <span>ร้านค้า</span>
-          <strong>{data.shops.length}</strong>
-        </div>
+        <Kpi art="flag" tint="t-vio" label="ห้องเรียน" value={data.classes.length} />
+        <Kpi art="people" tint="t-sky" label="คุณครู" value={data.users.filter((u) => u.role === "teacher").length} />
+        <Kpi art="team" tint="t-amb" label="นักเรียน" value={data.users.filter((u) => u.role === "student").length} />
+        <Kpi art="name" tint="t-lime" label="ร้านค้า" value={data.shops.length} />
       </div>
 
       <div className="tab-bar">
@@ -198,7 +187,7 @@ export function AdminPage() {
               </div>
             ))}
             <h2 className="section-h" style={{ marginTop: 16 }}>
-              มอบเหรียญบทเรียน
+              มอบเหรียญคู่มือเสริม
             </h2>
             {data.users
               .filter((u) => u.role === "student")
@@ -215,7 +204,7 @@ export function AdminPage() {
                       variant="outline small"
                       onClick={() => {
                         dispatch({ type: "GRANT", user: u.id });
-                        toast("มอบเหรียญครบทุกบทแล้ว");
+                        toast("มอบเหรียญคู่มือเสริมครบทุกเล่มแล้ว");
                       }}
                     >
                       มอบครบทุกเหรียญ

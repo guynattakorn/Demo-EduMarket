@@ -8,6 +8,8 @@ import { Q } from "../state/context.js";
 import { Nt, St, ct, fmtTime, timeAgo } from "../utils/format.js";
 import { useVisualViewportVars } from "../lib/mobile.js";
 import { uploadImage } from "../utils/upload.js";
+import { notificationIcon, openNotification } from "../lib/notifyNav.js";
+import { Art } from "./Art.jsx";
 import { Avatar, ShopLogo } from "./Avatar.jsx";
 import { ProductImage } from "./ProductImage.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "./ui.jsx";
@@ -18,8 +20,32 @@ const ROLE_FILTERS = [
   ["shop", "ร้านค้า"],
 ];
 
+/** ห้อง "แจ้งเตือนจากระบบ": งานจากอาจารย์ คำสั่งซื้อ ฯลฯ ส่งเข้ามาเหมือนข้อความแชท ปักไว้บนสุดเสมอ */
+const SYSTEM_KEY = "system";
+function systemThread(data, user) {
+  const list = data.notifications.filter((n) => n.to === user.id && n.type !== "message").sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (!list.length) return null;
+  const last = list[list.length - 1];
+  return {
+    key: SYSTEM_KEY,
+    kind: "system",
+    as: "system",
+    title: "แจ้งเตือนจากระบบ",
+    label: "ระบบ",
+    list,
+    last: { kind: "system", text: last.title, date: last.date },
+    unread: list.filter((n) => !n.read).length,
+  };
+}
+
 /** รูปห้องแชท: โลโก้ร้าน หรือ ตัวอักษรย่อของผู้ใช้ */
 function ThreadAvatar({ thread }) {
+  if (thread.kind === "system")
+    return (
+      <span className="avatar avatar-sys" aria-hidden="true">
+        <Icon name="megaphone" size={18} />
+      </span>
+    );
   return thread.avatarShop ? <ShopLogo shop={thread.avatarShop} size="small" /> : <Avatar name={thread.avatarName} />;
 }
 
@@ -30,18 +56,25 @@ export function ChatPanel() {
   const [query, setQuery] = useState("");
 
   let threads = threadsForUser(data, user, role);
-  const selected = chat ? describeThread(data, user, chat) : null;
-  if (selected && !threads.some((t) => t.key === selected.key)) threads = [{ ...selected, last: null, unread: 0 }, ...threads];
+  const sys = systemThread(data, user);
+  const isSys = chat?.threadKey === SYSTEM_KEY;
+  const selected = isSys ? sys : chat ? describeThread(data, user, chat) : null;
+  if (selected && !isSys && !threads.some((t) => t.key === selected.key)) threads = [{ ...selected, last: null, unread: 0 }, ...threads];
   const q = query.trim().toLowerCase();
   const visible = threads.filter(
     (t) => (roleFilter === "all" || t.as === roleFilter) && (!q || `${t.title} ${t.label}`.toLowerCase().includes(q)),
   );
-  const selectedUnread = threads.find((t) => t.key === selected?.key)?.unread || 0;
+  // ข้อความจากระบบอยู่บนสุดเสมอ แม้มีข้อความจากเพื่อนเข้ามาพร้อมกัน
+  if (sys && roleFilter === "all" && (!q || `${sys.title} ${sys.label}`.toLowerCase().includes(q))) visible.unshift(sys);
+  const selectedUnread = isSys ? 0 : threads.find((t) => t.key === selected?.key)?.unread || 0;
 
   // Opening a room marks its chat notifications as read.
   useEffect(() => {
     if (selected && selectedUnread > 0) dispatch({ type: "READ_THREAD", user: user.id, threadKey: selected.key });
   }, [selected?.key, selectedUnread]);
+  useEffect(() => {
+    if (isSys && sys?.unread > 0) dispatch({ type: "READ_SYSTEM", user: user.id });
+  }, [isSys, sys?.unread]);
 
   return (
     <div className={"chat-split" + (selected ? " has-thread" : "")}>
@@ -54,7 +87,7 @@ export function ChatPanel() {
           {role === "student" && (
             <div className="pill-row" role="tablist" aria-label="กรองห้องแชท">
               {ROLE_FILTERS.map(([key, label]) => (
-                <button role="tab" aria-selected={roleFilter === key} className={roleFilter === key ? "selected" : ""} onClick={() => setRoleFilter(key)} key={key}>
+                <button role="tab" aria-selected={roleFilter === key} className={"f-" + key + (roleFilter === key ? " selected" : "")} onClick={() => setRoleFilter(key)} key={key}>
                   {label}
                 </button>
               ))}
@@ -64,8 +97,8 @@ export function ChatPanel() {
         <div className="chat-threads">
           {visible.map((t) => (
             <button
-              className={"chat-thread" + (selected?.key === t.key ? " active" : "") + (t.unread ? " unread" : "")}
-              onClick={() => setChat({ threadKey: t.key, shopId: t.shopId, buyerId: t.buyerId, peerId: t.peerId })}
+              className={"chat-thread" + (t.kind === "system" ? " is-system" : "") + (selected?.key === t.key ? " active" : "") + (t.unread ? " unread" : "")}
+              onClick={() => setChat(t.kind === "system" ? { threadKey: SYSTEM_KEY } : { threadKey: t.key, shopId: t.shopId, buyerId: t.buyerId, peerId: t.peerId })}
               key={t.key}
             >
               <ThreadAvatar thread={t} />
@@ -92,20 +125,61 @@ export function ChatPanel() {
         </div>
       </aside>
       <section className="chat-room" aria-label="หน้าต่างสนทนา">
-        {selected ? (
+        {selected?.kind === "system" ? (
+          <SystemRoom thread={selected} onBack={() => setChat(null)} />
+        ) : selected ? (
           <ChatRoom thread={selected} onBack={() => setChat(null)} key={selected.key} />
         ) : (
           <div className="chat-placeholder">
             <div className="chat-placeholder-box">
-              <span className="empty-icon" aria-hidden="true">
-                <Icon name="chat" size={24} />
-              </span>
+              <Art name="phone" tint="t-sky" size="lg" />
               <strong>เลือกห้องแชทเพื่อเริ่มคุย</strong>
               <small>คลิกรายชื่อทางซ้ายเพื่อดูข้อความ สอบถามสินค้า หรือนัดรับที่บูธ</small>
             </div>
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** ห้องแจ้งเตือนจากระบบ: แต่ละแจ้งเตือนเป็นข้อความหนึ่งก้อน กดเพื่อไปยังเรื่องนั้น (ตอบกลับไม่ได้) */
+function SystemRoom({ thread, onBack }) {
+  const ctx = Q();
+  const endRef = useRef(null);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [thread.list.length]);
+  return (
+    <div className="chat-room-inner">
+      <header className="chat-header">
+        <button className="icon-btn chat-back" onClick={onBack} aria-label="ย้อนกลับ">
+          <Icon name="back" />
+        </button>
+        <ThreadAvatar thread={thread} />
+        <div className="chat-header-title">
+          <strong className="truncate">{thread.title}</strong>
+          <span className="thread-tag system">{thread.label}</span>
+        </div>
+      </header>
+      <div className="chat-messages" role="log" aria-live="polite">
+        {thread.list.map((n) => (
+          <div className="bubble-row theirs" key={n.id}>
+            <button type="button" className="bubble sys-bubble" onClick={() => openNotification(ctx, n)}>
+              <span className="sys-bubble-head">
+                <Icon name={notificationIcon(n)} size={14} />
+                <b>{n.title}</b>
+              </span>
+              {n.text && <p>{n.text}</p>}
+              <small className="bubble-time">
+                {timeAgo(n.date)} · กดเพื่อเปิดดู
+              </small>
+            </button>
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+      <p className="sys-note">ข้อความจากระบบ ตอบกลับไม่ได้</p>
     </div>
   );
 }

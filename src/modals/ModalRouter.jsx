@@ -1,8 +1,9 @@
 // modals/ModalRouter.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { AttachmentList } from "../components/Attachments.jsx";
+import { createPortal } from "react-dom";
+import { ArticleView } from "../components/ArticleView.jsx";
 import { OrderList } from "../components/OrderList.jsx";
-import { Button, Chip, Modal } from "../components/ui.jsx";
+import { Button, Modal } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
 import { AddMemberModal } from "./AddMemberModal.jsx";
 import { AnnounceModal } from "./AnnounceModal.jsx";
@@ -19,6 +20,7 @@ import { OrderDetailModal } from "./OrderDetailModal.jsx";
 import { ProductDetailModal } from "./ProductDetailModal.jsx";
 import { ProductFormModal } from "./ProductFormModal.jsx";
 import { PromoFormModal } from "./PromoFormModal.jsx";
+import { RelistModal } from "./RelistModal.jsx";
 import { ShopFormModal } from "./ShopFormModal.jsx";
 import { StoreModal } from "./StoreModal.jsx";
 import { UserFormModal } from "./UserFormModal.jsx";
@@ -33,10 +35,8 @@ export function ModalRouter({ modal }) {
 
   switch (modal.type) {
     case "product":
-      title = "สินค้า";
-      body = <ProductDetailModal id={modal.id} />;
-      wide = true;
-      break;
+      // หน้าสินค้าเต็มจอ มีแถบบนและแถบล่างของตัวเอง (ไม่ใช้กรอบ Modal)
+      return createPortal(<ProductDetailModal id={modal.id} />, document.body);
     case "store":
       title = "หน้าร้าน";
       body = <StoreModal id={modal.id} />;
@@ -60,22 +60,9 @@ export function ModalRouter({ modal }) {
       break;
     case "content": {
       const content = data.contents.find((c) => c.id === modal.id);
-      title = content?.title || "บทเรียนจากครู";
-      body = (
-        <>
-          {content?.category && <Chip color="lime">{content.category}</Chip>}
-          {content?.body && <p className="content-body pre-wrap">{content.body}</p>}
-          <AttachmentList items={content?.attachments} />
-          {content?.file && (
-            <>
-              <a className="btn link" href={content.file.data || content.file.url} download={content.file.name}>
-                ดาวน์โหลด {content.file.name}
-              </a>
-              {content.file.type?.startsWith("image/") && <img className="lesson-attachment" src={content.file.data || content.file.url} alt={content.file.name} />}
-            </>
-          )}
-        </>
-      );
+      title = content?.title || "บทเรียนจากอาจารย์";
+      wide = true;
+      body = content ? <ArticleView content={content} /> : <p>ไม่พบบทเรียนนี้ อาจารย์อาจลบไปแล้ว</p>;
       break;
     }
     case "media":
@@ -97,12 +84,16 @@ export function ModalRouter({ modal }) {
       body = <ProductFormModal {...modal} />;
       wide = true;
       break;
+    case "relist":
+      title = "ขายอีกรอบ";
+      body = <RelistModal productId={modal.productId} />;
+      break;
     case "shopForm":
-      title = modal.id ? "ตั้งค่าร้าน" : "เปิดร้านใหม่";
+      title = modal.id ? "ตั้งค่าร้าน" : modal.invite ? "เข้าร่วมร้านของเพื่อน" : "เปิดร้านใหม่";
       body = <ShopFormModal {...modal} />;
       break;
     case "addMember":
-      title = "เพิ่มสมาชิก";
+      title = "ชวนเพื่อนเป็นเจ้าของร้าน";
       body = <AddMemberModal {...modal} />;
       break;
     case "promoForm":
@@ -126,7 +117,7 @@ export function ModalRouter({ modal }) {
       body = <UserFormModal {...modal} />;
       break;
     case "contentForm":
-      title = "เพิ่มสื่อการสอน";
+      title = modal.id ? "แก้ไขบทเรียน" : "โพสต์บทเรียนให้นักเรียน";
       body = <ContentFormModal {...modal} />;
       break;
     case "assignForm":

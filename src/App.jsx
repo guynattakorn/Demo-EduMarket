@@ -12,6 +12,7 @@ import { AdminPage } from "./pages/AdminPage.jsx";
 import { ClassroomPage } from "./pages/ClassroomPage.jsx";
 import { LearnPage } from "./pages/LearnPage.jsx";
 import { LessonViewer } from "./pages/LessonViewer.jsx";
+import { SetupFlowPage } from "./pages/SetupFlowPage.jsx";
 import { LoginPage } from "./pages/LoginPage.jsx";
 import { MarketPage } from "./pages/MarketPage.jsx";
 import { MyShopPage } from "./pages/MyShopPage.jsx";
@@ -27,7 +28,7 @@ const ACTIVE_SHOP_KEY = "edumarket_active_shop";
 const NAV = {
   student: [
     ["market", "ตลาดนัด", "cart"],
-    ["lessons", "บทเรียน", "book"],
+    ["lessons", "ปั้นร้าน", "flag"],
     ["messages", "ข้อความ", "chat"],
     ["shop", "ร้านของฉัน", "store"],
   ],
@@ -68,6 +69,21 @@ const takeProductLink = () => {
   }
 };
 
+/** ?shop=<code> ลิงก์ชวนเป็นเจ้าของร้าน */
+const takeShopInvite = () => {
+  try {
+    const params = new URLSearchParams(location.search);
+    const code = params.get("shop");
+    if (!code) return null;
+    params.delete("shop");
+    const rest = params.toString();
+    history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+    return code;
+  } catch {
+    return null;
+  }
+};
+
 function loadInitialState() {
   try {
     const saved = JSON.parse(localStorage.getItem(Gu));
@@ -99,6 +115,7 @@ export function App() {
   }, []);
   const [cart, setCart] = useState([]);
   const [lesson, setLesson] = useState(null);
+  const [setup, setSetup] = useState(null); // ภารกิจปั้นร้านที่เปิดอยู่: { startAt } | null
   const [cartOpen, setCartOpen] = useState(false);
   const [inboxMode, setInboxMode] = useState("chat"); // "chat" | "notify"
   const [notifyFilter, setNotifyFilter] = useState("all");
@@ -126,6 +143,8 @@ export function App() {
         setTab(savedTabFor(found.role) || (found.role === "teacher" ? "classroom" : "market"));
         const productId = takeProductLink();
         if (productId && data.products.some((p) => p.id === productId)) setModalRaw({ type: "product", id: productId });
+        const invite = found.role === "student" ? takeShopInvite() : null;
+        if (invite) setModalRaw({ type: "shopForm", invite });
       }
     } catch (err) {}
   }, []);
@@ -177,6 +196,7 @@ export function App() {
   const navigate = useCallback((nextTab) => {
     setTab(nextTab);
     setLesson(null);
+    setSetup(null);
     setCartOpen(false);
     window.scrollTo?.({ top: 0 });
   }, []);
@@ -249,6 +269,8 @@ export function App() {
     setCart([]);
     const productId = takeProductLink();
     if (productId && data.products.some((p) => p.id === productId)) setModalRaw({ type: "product", id: productId });
+    const invite = next.role === "student" ? takeShopInvite() : null;
+    if (invite) setModalRaw({ type: "shopForm", invite });
     try {
       localStorage.setItem(AUTH_KEY, JSON.stringify(next));
     } catch (err) {}
@@ -262,6 +284,7 @@ export function App() {
     setAccount(null);
     setModalRaw(null);
     setLesson(null);
+    setSetup(null);
     setCart([]);
     setCartOpen(false);
     setChat(null);
@@ -271,10 +294,12 @@ export function App() {
   // Phone back button / swipe-back closes the top layer first, then returns to the home tab.
   const homeTab = role === "teacher" ? "classroom" : "market";
   const chatRoomOpen = tab === "messages" && inboxMode === "chat" && Boolean(chat);
-  const hasLayer = Boolean(account) && (Boolean(modal) || cartOpen || Boolean(lesson) || chatRoomOpen || (role !== "admin" && tab !== homeTab));
+  const setupOpen = tab === "lessons" && Boolean(setup);
+  const hasLayer = Boolean(account) && (Boolean(modal) || cartOpen || Boolean(lesson) || setupOpen || chatRoomOpen || (role !== "admin" && tab !== homeTab));
   useBackButton(hasLayer, () => {
     if (modal) setModalRaw(null);
     else if (cartOpen) setCartOpen(false);
+    else if (setupOpen) setSetup(null);
     else if (lesson) setLesson(null);
     else if (chatRoomOpen) setChat(null);
     else if (role !== "admin" && tab !== homeTab) navigate(homeTab);
@@ -331,6 +356,13 @@ export function App() {
     addToCart,
     lesson,
     setLesson,
+    setup,
+    openSetup: (startAt = null) => {
+      setLesson(null);
+      setSetup({ startAt });
+      setTab("lessons");
+    },
+    closeSetup: () => setSetup(null),
     cartOpen,
     setCartOpen,
     inboxMode,
@@ -353,7 +385,7 @@ export function App() {
     ) : tab === "market" ? (
       <MarketPage />
     ) : tab === "lessons" ? (
-      lesson ? <LessonViewer moduleId={lesson} /> : <LearnPage />
+      setup ? <SetupFlowPage startAt={setup.startAt} /> : lesson ? <LessonViewer moduleId={lesson} /> : <LearnPage />
     ) : tab === "classroom" ? (
       <ClassroomPage />
     ) : tab === "shop" ? (
