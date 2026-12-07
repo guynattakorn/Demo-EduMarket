@@ -13,6 +13,8 @@ export function notificationIcon(n) {
   if (n.type === "message") return "chat";
   if (n.type === "order" || n.type === "review") return "box";
   if (n.type === "promo") return "tag";
+  if (n.type === "follow") return "users";
+  if (n.type === "report") return "flag";
   return "megaphone";
 }
 
@@ -25,13 +27,16 @@ export function openNotification(ctx, n) {
   switch (n.targetType) {
     case "order":
       return setModal({ type: "orderDetail", id: n.targetId });
+    case "shopApproval":
+      // ครูไปหน้าร้านนักเรียน (มีรายการรออนุมัติบนสุด) · แอดมินไปแท็บอนุมัติร้าน
+      if (role === "admin") return; // แอดมินอยู่หน้าจัดการระบบ แท็บ "อนุมัติร้าน"
+      return setTab("analytics");
     case "chat":
       if (n.shopId) return openChat({ shopId: n.shopId, buyerId: n.buyerId });
       if (n.peerId) return openChat({ peerId: n.peerId });
       break;
     case "assignment":
-      if (role === "teacher") return setTab("classroom");
-      setTab("lessons");
+      setTab(role === "teacher" ? "classroom" : "lessons");
       return setModal({ type: "assignment", id: n.targetId });
     case "content":
       setTab(role === "teacher" ? "classroom" : "lessons");

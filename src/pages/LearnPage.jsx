@@ -1,53 +1,45 @@
 // pages/LearnPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { useState } from "react";
-import { AttachmentList } from "../components/Attachments.jsx";
-import { Button, Icon, StatusChip } from "../components/ui.jsx";
-import { Ea } from "../config/constants.js";
+// แท็บ "บทเรียน" ของนักเรียน: รายการงานที่อาจารย์โพสต์ (กดแล้วเป็นหน้างานโล่ง ๆ แบบ Google Classroom)
+// v47: บทความที่มีงานผูกอยู่ไม่ขึ้นเป็นแถวแยกแล้ว เนื้อหาอยู่ในไฟล์แนบ (ใบความรู้ PDF) ของงานนั้น
+// ตั้งร้าน/ลงขายสินค้าใหม่ และขายอีกรอบ ย้ายไปอยู่ในร้านของฉันแล้ว (ปุ่ม "เพิ่มสินค้า" และแท็บ "สินค้า")
+import { RoadRow } from "../components/SetupRoad.jsx";
+import { Button, Icon } from "../components/ui.jsx";
+import { articleOf, dueLabel, isLate } from "../data/teacher-articles.js";
+import { workOf, workStatus } from "../lib/classwork.js";
 import { Q } from "../state/context.js";
-import { Pt, timeAgo } from "../utils/format.js";
+import { timeAgo } from "../utils/format.js";
 
-// "งานจากครู" (assignments timeline + teacher materials) is hidden on the student Lessons page for now.
-// Set to true to bring it back; the teacher side (Classroom page) is unchanged.
-const SHOW_TEACHER_WORK = false;
+/** ภาพประกอบของบทเรียนจากอาจารย์ ตามหมวดที่อาจารย์เลือกตอนโพสต์ */
+const POST_ART = {
+  แนวคิดธุรกิจ: ["lens", "t-vio"],
+  การตลาด: ["people", "t-sky"],
+  "ภาพ & โปสเตอร์": ["camera", "t-vio"],
+  "วิเคราะห์ & สะท้อนผล": ["bars", "t-sky"],
+};
 
-const endOfDay = (due) => new Date(`${due}T23:59:59`).getTime();
-
-/** สถานะงานของนักเรียน: ส่งแล้ว / รอส่ง / เลยกำหนด */
-export function assignmentStatus(assignment, submission) {
-  if (submission) return submission.score !== undefined ? ["green", `ตรวจแล้ว ${submission.score}/100`] : ["green", "ส่งแล้ว"];
-  if (assignment.due && endOfDay(assignment.due) < Date.now()) return ["red", "เลยกำหนด"];
-  return ["yellow", "รอส่ง"];
-}
-
-/** หน้า "บทเรียน" ของนักเรียน (Learning Hub) — เดิมชื่อ Wh */
+/** หน้า "บทเรียน" ของนักเรียน: ประกาศของห้อง + บทความทั้งหมดที่อาจารย์โพสต์ แสดงทันทีไม่ต้องกดเข้าหมวด */
 export function LearnPage() {
-  const { data, user, setLesson, setModal } = Q();
-  const progress = data.progress[user.id] || [];
+  const { data, user, setModal } = Q();
   const cls = data.classes.find((c) => c.id === user.classId);
-  const assignments = data.assignments.filter((a) => a.classId === user.classId).sort((a, b) => String(a.due).localeCompare(String(b.due)));
-  const contents = data.contents.filter((c) => c.classId === user.classId);
+  // งานทั้งหมดของห้อง เรียงตามวันที่อาจารย์โพสต์ (เก่าก่อน = ลำดับของรายวิชา)
+  const work = data.assignments.filter((a) => a.classId === user.classId).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
+  // บทความที่ไม่มีงานผูก (อาจารย์โพสต์เป็นบทความล้วน) ยังขึ้นเป็นแถวบทความเหมือนเดิม
+  const contents = data.contents.filter((c) => c.classId === user.classId && !work.some((a) => a.contentId === c.id));
   const announcements = (data.announcements || []).filter((a) => a.classId === user.classId).slice(0, 3);
-  const submissionOf = (a) => data.submissions.find((s) => s.assignmentId === a.id && s.userId === user.id);
 
   return (
-    <div className="learn page-enter">
-      {/* Classroom header */}
-      <div className="learn-head">
-        <div>
-          <h1>บทเรียน</h1>
-          <p className="learn-class">{cls ? cls.name : "ยังไม่มีห้องเรียน"}</p>
-        </div>
-        {!cls ? (
+    <div className="learn bh lp-lessons page-enter">
+      {!cls && (
+        <div className="learn-head bh-join">
+          <p className="learn-class">ยังไม่มีห้องเรียน</p>
           <Button variant="black" icon="plus" onClick={() => setModal({ type: "join" })}>
             เข้าห้องเรียน
           </Button>
-        ) : (
-          <span className="status-chip lime tabular">
-            จบแล้ว {Ea.filter((m) => progress.includes(m.id)).length}/{Ea.length} บท
-          </span>
-        )}
-      </div>
+        </div>
+      )}
+
+      <h1 className="lp-title">บทเรียนจากอาจารย์</h1>
 
       {announcements.length > 0 && (
         <div className="announce-list">
@@ -66,129 +58,52 @@ export function LearnPage() {
         </div>
       )}
 
-      {/* Horizontal schedule timeline */}
-      {SHOW_TEACHER_WORK && assignments.length > 0 && (
-        <section className="timeline-section" aria-label="ตารางส่งงาน">
-          <h2 className="section-h">กำหนดส่ง</h2>
-          <div className="timeline">
-            {assignments.map((a) => {
-              const [color, label] = assignmentStatus(a, submissionOf(a));
-              return (
-                <button className={"timeline-card t-" + color} onClick={() => setModal({ type: "assignment", id: a.id })} key={a.id}>
-                  <span className="timeline-date">{a.due ? Pt(a.due) : "ไม่กำหนด"}</span>
-                  <strong className="line-clamp-2">{a.title}</strong>
-                  <StatusChip color={color}>{label}</StatusChip>
-                </button>
-              );
-            })}
+      {/* บทความทั้งหมดของอาจารย์ (มีรูปอธิบาย + การบ้านท้ายบทความ) */}
+      <section aria-label="บทเรียนจากอาจารย์">
+        {contents.length === 0 && work.length === 0 ? (
+          <p className="bh-empty">
+            {cls ? "อาจารย์ยังไม่ได้โพสต์ เมื่ออาจารย์โพสต์ บทความใหม่จะขึ้นที่นี่" : "เข้าห้องเรียนก่อน แล้วบทความที่อาจารย์โพสต์จะขึ้นที่นี่"}
+          </p>
+        ) : (
+          <div className="bh-list bh-teacher">
+            {work.map((a) => (
+              <WorkRow key={a.id} asg={a} />
+            ))}
+            {contents.map((c) => (
+              <ArticleRow key={c.id} content={c} />
+            ))}
           </div>
-        </section>
-      )}
-
-      {/* Teacher missions & media (collapses to a 48px bar when empty) */}
-      {SHOW_TEACHER_WORK && <MissionBlock assignments={assignments} contents={contents} submissionOf={submissionOf} />}
-
-      {/* Lesson grid */}
-      <section aria-label="รายการบทเรียน">
-        <div className="lesson-grid">
-          {Ea.map((m) => {
-            const done = progress.includes(m.id);
-            return (
-              <article className="lesson-card" key={m.id}>
-                <div className="lesson-card-top">
-                  <span className="lesson-icon" aria-hidden="true">
-                    <Icon name={m.icon} size={22} />
-                  </span>
-                  <div className="lesson-card-titles">
-                    <h3 className="line-clamp-2">{m.title}</h3>
-                    {m.subtitle && <p className="lesson-subtitle">{m.subtitle}</p>}
-                  </div>
-                </div>
-                <div className="lesson-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={done ? 100 : 0} aria-label={`ความคืบหน้า ${m.title}`}>
-                  <span style={{ width: done ? "100%" : "0%" }} />
-                </div>
-                <div className="lesson-card-foot">
-                  <small>{done ? "เรียนจบแล้ว" : "ยังไม่เริ่ม"}</small>
-                  <Button variant={done ? "outline small" : "black small"} onClick={() => setLesson(m.id)}>
-                    {done ? "ทบทวน" : "เริ่มเรียน"}
-                  </Button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+        )}
       </section>
     </div>
   );
 }
 
-function MissionBlock({ assignments, contents, submissionOf }) {
-  const { setModal } = Q();
-  const items = [
-    ...assignments.map((a) => ({ kind: "assignment", item: a })),
-    ...contents.map((c) => ({ kind: "content", item: c })),
-  ];
-  // Expand the first mission still waiting to be sent (fallback: the first item).
-  const [open, setOpen] = useState(() => {
-    const due = items.find((x) => x.kind === "assignment" && assignmentStatus(x.item, submissionOf(x.item))[0] === "yellow") || items[0];
-    return due ? `${due.kind}:${due.item.id}` : null;
-  });
+/** แถวบทความของอาจารย์: ภาพเล็ก + ชื่อหัวข้อ + ป้ายการบ้านพร้อมกำหนดส่ง */
+function ArticleRow({ content }) {
+  const { data, user, setModal } = Q();
+  const a = articleOf(content);
+  const [art, tint] = POST_ART[content.category] || a.cover;
+  const sent = (data.homework || []).some((h) => h.contentId === content.id && h.userId === user.id);
+  const due = a.homework?.due;
+  let note = "";
+  let state = "todo";
+  if (a.homework) {
+    if (sent) (note = "ส่งแล้ว"), (state = "done");
+    else if (isLate(due)) (note = `เลยกำหนด ${dueLabel(due)}`), (state = "need");
+    else note = due ? `การบ้าน · ส่ง ${dueLabel(due)}` : "มีการบ้าน";
+  }
+  return <RoadRow art={art} tint={tint} title={content.title} state={state} note={note} onClick={() => setModal({ type: "content", id: content.id })} />;
+}
 
-  if (!items.length)
-    return (
-      <div className="mission-empty" role="status">
-        <strong>งานจากครู</strong>
-        <span className="status-chip gray">ยังไม่มีงาน</span>
-      </div>
-    );
 
-  return (
-    <section className="missions" aria-label="งานจากครู">
-      <h2 className="section-h">งานจากครู</h2>
-      {items.map(({ kind, item }) => {
-        const key = `${kind}:${item.id}`;
-        const expanded = open === key;
-        const sub = kind === "assignment" ? submissionOf(item) : null;
-        const status = kind === "assignment" ? assignmentStatus(item, sub) : null;
-        return (
-          <article className={"mission" + (expanded ? " open" : "")} key={key}>
-            <button className="mission-head" aria-expanded={expanded} onClick={() => setOpen(expanded ? null : key)}>
-              <span className="mission-kind" aria-hidden="true">
-                <Icon name={kind === "assignment" ? "edit" : "book"} size={18} />
-              </span>
-              <span className="mission-title">
-                <strong className="truncate">{item.title}</strong>
-                <small>{kind === "assignment" ? `ส่ง ${item.due ? Pt(item.due) : "-"}` : item.category || "สื่อการสอน"}</small>
-              </span>
-              {status && <StatusChip color={status[0]}>{status[1]}</StatusChip>}
-              <Icon name="chevronDown" size={18} />
-            </button>
-            {expanded && (
-              <div className="mission-body">
-                {(item.body || "").trim() && <p className="pre-wrap mission-text">{item.body}</p>}
-                <AttachmentList items={item.attachments} />
-                {kind === "content" && item.file && (
-                  <a className="attach-btn pdf" href={item.file.url || item.file.data} download={item.file.name}>
-                    <span className="attach-kind">ไฟล์</span>
-                    <span className="truncate">{item.file.name}</span>
-                  </a>
-                )}
-                <div className="mission-actions">
-                  {kind === "assignment" ? (
-                    <Button variant="black small" onClick={() => setModal({ type: "assignment", id: item.id })}>
-                      {sub ? (sub.score !== undefined ? "ดูคะแนน" : "แก้ไขงานที่ส่ง") : "ส่งงาน"}
-                    </Button>
-                  ) : (
-                    <Button variant="outline small" onClick={() => setModal({ type: "content", id: item.id })}>
-                      อ่านเต็ม
-                    </Button>
-                  )}
-                </div>
-              </div>
-            )}
-          </article>
-        );
-      })}
-    </section>
-  );
+/** แถวงานที่อาจารย์มอบหมาย กดแล้วเปิดหน้างาน (ภาพประกอบตามหมวดของบทความที่ผูกอยู่) */
+function WorkRow({ asg }) {
+  const { data, user, setModal } = Q();
+  const lesson = asg.contentId ? data.contents.find((c) => c.id === asg.contentId) : null;
+  const [art, tint] = (lesson && POST_ART[lesson.category]) || ["coin", "t-amb"];
+  const st = workStatus(asg, workOf(data, asg.id, user.id));
+  const state = st.key === "done" ? "done" : st.key === "missing" ? "need" : "todo";
+  const note = st.key === "todo" ? (asg.due ? `งาน · ส่ง ${dueLabel(asg.due)}` : "งาน") : st.label;
+  return <RoadRow art={art} tint={tint} title={asg.title} state={state} note={note} onClick={() => setModal({ type: "assignment", id: asg.id })} />;
 }

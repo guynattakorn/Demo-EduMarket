@@ -1,0 +1,28 @@
+// lib/shop-verify.js
+// แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+// v52: ร้านต้องยืนยันตัวตนกับครู และครูหรือแอดมินต้องกดอนุมัติก่อน ร้านถึงจะเปิดขายได้
+// shop.approval: "pending" (ส่งข้อมูลแล้ว รอตรวจ) | "approved" | "rejected" · ไม่มีค่า = ยังไม่ได้ส่งข้อมูล
+// shop.verify: { realName, room, studentNo, payName, promptpay, payOwner, submittedBy, submittedAt, reviewedBy, reviewedAt, reason }
+
+export const approvalOf = (shop) => shop?.approval || "none";
+export const isShopOpen = (shop) => approvalOf(shop) === "approved";
+
+/** ครูประจำห้องของร้าน หรือแอดมิน เป็นคนอนุมัติได้ */
+export function canReviewShop(data, user, shop) {
+  if (!user || !shop) return false;
+  if (user.role === "admin") return true;
+  if (user.role !== "teacher") return false;
+  return data.classes.some((c) => c.id === shop.classId && c.teacherId === user.id);
+}
+
+export const APPROVAL_LABEL = {
+  none: "ยังไม่ได้ยืนยันตัวตน",
+  pending: "รอครูอนุมัติ",
+  approved: "อนุมัติแล้ว",
+  rejected: "ครูขอให้แก้ข้อมูล",
+};
+
+export const PAY_OWNER = {
+  self: "บัญชีของนักเรียนเอง",
+  parent: "บัญชีของผู้ปกครอง",
+};

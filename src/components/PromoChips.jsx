@@ -1,41 +1,24 @@
 // components/PromoChips.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+// v61: ไม่มีโค้ดส่วนลดแล้ว เหลือโปร "ซื้อครบกี่ชิ้นลด" ที่ลดให้เองตอนสั่งซื้อ (ไม่ต้องเก็บหรือกรอก)
 import { livePromotions } from "../lib/pricing.js";
+import { offText, voucherText } from "../lib/deals.js";
 import { Q } from "../state/context.js";
-import { Nt } from "../utils/format.js";
-import { Icon } from "./ui.jsx";
 
-export const promoValueText = (p) => (p.discountType === "percent" ? `ลด ${Number(p.value)}%` : `ลด ฿${Nt(Number(p.value))}`);
+export const promoValueText = offText;
 
-/** ป้ายคูปอง/โค้ดส่วนลดของร้าน (กดที่โค้ดเพื่อคัดลอก หรือส่ง onApply เพื่อใช้ทันทีในตะกร้า) */
-export function PromoChips({ shopId, onApply }) {
-  const { data, toast } = Q();
-  const promos = livePromotions(data, shopId).filter((p) => p.type === "voucher" || p.type === "code");
+/** ป้ายโปรซื้อครบของร้าน (ใช้ในหน้าร้าน) */
+export function PromoChips({ shopId }) {
+  const { data } = Q();
+  const promos = livePromotions(data, shopId).filter((p) => p.type === "voucher");
   if (!promos.length) return null;
-  const copy = async (code) => {
-    if (onApply) return onApply(code);
-    try {
-      await navigator.clipboard.writeText(code);
-      toast(`คัดลอกโค้ด ${code} แล้ว`);
-    } catch {
-      toast(`โค้ดส่วนลด: ${code}`);
-    }
-  };
   return (
     <div className="promo-chips">
-      {promos.map((p) =>
-        p.type === "voucher" ? (
-          <span className="promo-chip voucher" key={p.id}>
-            <Icon name="ticket" size={14} /> ซื้อครบ ฿{Nt(Number(p.minSpend) || 0)} {promoValueText(p)}
-          </span>
-        ) : (
-          <button type="button" className="promo-chip code" onClick={() => copy(p.code)} key={p.id}>
-            <Icon name="tag" size={14} /> <b>{p.code}</b> {promoValueText(p)}
-            {Number(p.minSpend) > 0 ? ` ขั้นต่ำ ฿${Nt(Number(p.minSpend))}` : ""}
-            <small>{onApply ? "ใช้โค้ด" : "คัดลอก"}</small>
-          </button>
-        ),
-      )}
+      {promos.map((p) => (
+        <span className="promo-chip voucher" key={p.id}>
+          {voucherText(p)} <small>ลดให้เองตอนสั่ง</small>
+        </span>
+      ))}
     </div>
   );
 }

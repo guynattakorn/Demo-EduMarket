@@ -1,0 +1,274 @@
+'use strict';
+/* โครงหน้า การวาด และเหตุการณ์ */
+
+/* ---------- รายการหน้าจอ: หนึ่งขั้นหนึ่งหน้า ---------- */
+let CH_TOTAL = 6;
+function screens() {
+  const order = ['p', 'c', 'q', 'n', 'L', 'R'];
+  order.forEach((k, i) => { CH[k].n = i + 1; });
+  CH_TOTAL = order.length;
+  return [
+    { id: 's-prod', ch: 'p', kind: 'apply', body: sProd },
+    { id: 's-cost', ch: 'c', kind: 'apply', body: sCost },
+    { id: 's-price', ch: 'q', kind: 'apply', body: sPrice },
+    { id: 's-qty', ch: 'n', kind: 'apply', body: sQty },
+    { id: 's-ad', ch: 'L', kind: 'apply', body: sAd },
+    { id: 's-review', ch: 'R', kind: 'review', body: sReview },
+  ];
+}
+/* หน้าเดิมของรอบก่อน ๆ ย้ายมาอยู่หน้าใหม่ที่รวมเรื่องเดียวกันไว้ */
+const OLD_IDS = [[/^(home|cv-1|cv-2|c1-|c2-)/, 's-prod'], [/^(cv-3|c3-)/, 's-cost'], [/^(cv-4|c4-)/, 's-price'], [/^(cv-5|c5|cv-6|c6)/, 's-qty'], [/^(cv-L|cL-)/, 's-ad'], [/^cR-/, 's-review']];
+function curIdx(L) {
+  const o = OLD_IDS.find(([re]) => re.test(S.at || ''));
+  if (o) S.at = o[1];
+  const i = L.findIndex((s) => s.id === S.at);
+  return i < 0 ? 0 : i;
+}
+
+/* ---------- รายการขั้น (แผ่น "ทุกขั้น") ---------- */
+function stepList(L, cur) {
+  const miss = missing();
+  return `<div class="card list steps">${L.map((sc) => {
+    const c = CH[sc.ch];
+    const need = sc.ch === 'R' ? miss.length : miss.filter(([go]) => go === sc.id).length;
+    const done = sc.ch === 'R' ? !!S.d.published : !need;
+    const state = sc.ch === 'R' ? (S.d.published ? 'ลงขายแล้ว' : need ? `ยังขาด ${need} อย่าง` : 'พร้อมลงขาย') : need ? `ยังขาด ${need} อย่าง` : 'ใส่ครบแล้ว';
+    return `<button type="button" class="step ${cur === sc.ch ? 'cur' : ''} ${done ? 'done' : need ? 'need' : ''}" data-go="${sc.id}"><span class="step-i">${done ? I('check', 18, 2.6) : I(c.ic, 18)}</span><span class="step-t"><span class="t1">${c.n}. ${c.t}</span><span class="t2">${state}</span></span>${I('chev', 18)}</button>`;
+  }).join('')}</div>`;
+}
+
+/* ---------- โครงหน้า ---------- */
+function topBar(L, i) {
+  const sc = L[i], c = CH[sc.ch];
+  const pct = (c.n / CH_TOTAL) * 100;
+  const back = UI.ret && UI.ret !== sc.id ? `<button type="button" class="icon-btn" data-goret aria-label="กลับไปหน้าตรวจแผน">${I('back', 22)}</button>`
+    : i === 0 && HOST ? `<button type="button" class="icon-btn" data-exit aria-label="กลับไปหน้าภาพรวม">${I('back', 22)}</button>`
+    : `<button type="button" class="icon-btn" data-nav="prev" aria-label="ย้อนกลับ" ${i === 0 ? 'disabled' : ''}>${I('back', 22)}</button>`;
+  return `<header class="top"><div class="top-row">${back}
+    <div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" data-toc>${I('list', 16)}<span>ทุกขั้น</span></button></div>
+    <div class="prog" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div></header>`;
+}
+function footer(L, i) {
+  const sc = L[i];
+  if (sc.kind === 'review') {
+    if (S.d.published && HOST) return '<footer class="foot"><button type="button" class="btn" data-openshop>ไปที่ร้านของฉัน</button><div class="btn-row foot-2"><button type="button" class="btn line" data-reset>ลงขายสินค้าชิ้นใหม่</button><button type="button" class="btn line" data-undone>แก้แผนของสินค้านี้</button></div></footer>';
+    if (S.d.published) return '<footer class="foot"><div class="btn-row"><button type="button" class="btn line" data-reset>เริ่มใหม่</button><button type="button" class="btn" data-undone>กลับไปแก้แผน</button></div></footer>';
+    const m = missing();
+    return `<footer class="foot">${P('foot', `<button type="button" class="btn" data-publish ${m.length ? 'disabled' : ''}>${m.length ? `ยังขาดอีก ${m.length} อย่าง` : S.d.productId ? 'บันทึกและลงขายอีกครั้ง' : 'ลงขาย'}</button>`)}</footer>`;
+  }
+  const mine = missing().filter(([go]) => go === sc.id).map(([, t]) => t);
+  /* มาจากหน้าตรวจแผน: กลับไปหน้าตรวจแผนได้ทันที ไม่ต้องกดต่อไปจนครบ */
+  if (UI.ret && UI.ret !== sc.id) {
+    const note2 = mine.length ? `<p class="foot-note need">${I('alert', 15, 2.4)}ยังไม่ได้ใส่ ${mine.join(' และ ')}</p>` : `<p class="foot-note done">${I('check', 15, 3)}หน้านี้ใส่ครบแล้ว</p>`;
+    return `<footer class="foot">${P('foot', `${note2}<button type="button" class="btn" data-goret>${I('back', 18, 2.4)}กลับไปหน้าตรวจแผน</button>`)}</footer>`;
+  }
+  const note = mine.length ? `<p class="foot-note need">${I('alert', 15, 2.4)}ยังไม่ได้ใส่ ${mine.join(' และ ')} ไปต่อก่อนได้ แล้วค่อยกลับมาใส่</p>` : '';
+  const label = L[i + 1] && L[i + 1].kind === 'review' ? 'ไปตรวจแผน' : `ต่อไป: ${CH[L[i + 1].ch].t}`;
+  return `<footer class="foot">${P('foot', `${note}<button type="button" class="btn" data-nav="next">${label}</button>`)}</footer>`;
+}
+function tocSheet(L, i) {
+  return `<div class="ov" data-toc-bg><div class="sheet" role="dialog" aria-label="ทุกขั้น"><div class="sh-h"><span>ทั้ง ${CH_TOTAL} ขั้น</span><button type="button" class="icon-btn" data-toc aria-label="ปิด">${I('x', 20)}</button></div>
+    ${stepList(L, L[i].ch)}<div class="toc-foot">${HOST ? '<button type="button" class="link" data-exit>กลับไปหน้าภาพรวม</button>' : '<span></span>'}<button type="button" class="link" data-reset>ล้างข้อมูล แล้วเริ่มใหม่</button></div></div></div>`;
+}
+function shell() {
+  const L = screens(), i = curIdx(L), sc = L[i];
+  S.at = sc.id;
+  return `${topBar(L, i)}<main class="scr">${sc.body()}</main>${footer(L, i)}${UI.toc ? tocSheet(L, i) : ''}`;
+}
+
+/* ---------- วาดหน้าจอ ---------- */
+const app = document.getElementById('app');
+/* จอกว้าง (กรอบจอ) เลื่อนใน #app / จอแคบ เลื่อนทั้งหน้า */
+const framed = () => matchMedia('(min-width:480px)').matches;
+const scY = () => (framed() ? app.scrollTop : window.scrollY);
+const scTo = (y) => (framed() ? app.scrollTo(0, y) : window.scrollTo(0, y));
+function render(top) {
+  const y = scY();
+  app.innerHTML = shell();
+  scTo(top ? 0 : y);
+  save();
+}
+/* วาดเฉพาะส่วนที่เปลี่ยน เพื่อให้ช่องที่กำลังพิมพ์และแถบที่กำลังลากไม่สะดุด */
+function refresh() {
+  const tmp = document.createElement('div');
+  tmp.innerHTML = shell();
+  app.querySelectorAll('[data-part]').forEach((el) => {
+    const n = tmp.querySelector(`[data-part="${el.dataset.part}"]`);
+    if (el.contains(document.activeElement) && document.activeElement.matches('input, textarea')) return;
+    if (n && n.innerHTML !== el.innerHTML) el.innerHTML = n.innerHTML;
+  });
+  app.querySelectorAll('[data-k]').forEach((inp) => {
+    if (inp === document.activeElement) return;
+    const v = get(inp.dataset.k);
+    if (inp.type === 'range' && v == null) return;
+    const s = v == null ? '' : String(v);
+    if (inp.value !== s) inp.value = s;
+    if (inp.type === 'range') inp.style.setProperty('--p', rangePct(Number(inp.value), Number(inp.min), Number(inp.max)));
+  });
+  save();
+}
+function go(id, o = {}) {
+  S.at = id; UI.toc = false; UI.ret = o.ret || null;
+  render(true);
+  if (o.focus) {
+    const el = app.querySelector(o.focus);
+    if (el) {
+      const r = el.getBoundingClientRect();
+      const vt = framed() ? app.getBoundingClientRect().top : 0, vh = framed() ? app.clientHeight : window.innerHeight;
+      scTo(Math.max(0, scY() + r.top - vt - vh * 0.3));
+      const blk = el.closest('.card, .ropts, .adds, .fld, .stp') || el;
+      blk.classList.add('flash'); setTimeout(() => blk.classList.remove('flash'), 1600);
+      if (el.matches('input:not([type=date]), textarea')) el.focus({ preventScroll: true });
+    }
+  }
+}
+function nav(dir) {
+  const L = screens(), i = curIdx(L), j = clamp(i + dir, 0, L.length - 1);
+  if (j !== i) go(L[j].id);
+}
+/* กติกาหลังค่าถูกเปลี่ยน */
+function afterSet(k) {
+  if (k === 'lab.beP') tickMissions();
+  if (k === 'd.qtyR') S.lab.myDiff = null;
+  /* ขั้น 3: พิมพ์ราคาขายเอง กราฟในตัวช่วยคำนวณขยับตามราคานั้นทันที */
+  if (k === 'd.price') { const p = num(S.d.price); S.lab.cP = p != null && p > 0 ? p : null; }
+}
+
+/* ---------- เหตุการณ์ ---------- */
+/* พิมพ์ภาษาไทย: ระหว่างที่ระบบพิมพ์ยังประกอบตัวอักษรอยู่ (composition) ห้ามวาดหน้าจอใหม่ ไม่อย่างนั้นสระและวรรณยุกต์จะหลุดหรือซ้ำ */
+let composing = false;
+function onField(t) {
+  const k = t.dataset && t.dataset.k;
+  if (!k) return;
+  let v = t.value;
+  if (t.dataset.t === 'n' || t.dataset.t === 'i') {
+    const c = numClean(v, t.dataset.t === 'i');
+    if (c !== v) { if (numClean(v.replace(/[๐-๙]/g, '0'), t.dataset.t === 'i').length !== v.length) noNum(t); t.value = c; try { t.setSelectionRange(c.length, c.length); } catch (x) { /* */ } }
+    v = c;
+    if (t.dataset.t === 'i' && v !== '' && t.dataset.max && Number(v) > Number(t.dataset.max)) { v = t.dataset.max; t.value = v; }
+  }
+  set(k, t.dataset.t === 'r' ? Number(v) : v);
+  if (t.type === 'range') t.style.setProperty('--p', rangePct(Number(t.value), Number(t.min), Number(t.max)));
+  afterSet(k);
+  refresh();
+}
+/* ช่องตัวเลข: กันตัวหนังสือตั้งแต่ตอนกดพิมพ์ แล้วบอกว่าใส่ได้แค่ตัวเลข */
+function noNum(t) {
+  const w = t.closest('.fld, .stp');
+  if (!w || w.querySelector('.nonum')) return;
+  const m = document.createElement('p');
+  m.className = 'nonum'; m.textContent = 'ช่องนี้ใส่ได้แค่ตัวเลข';
+  w.appendChild(m); setTimeout(() => m.remove(), 2200);
+}
+app.addEventListener('beforeinput', (e) => {
+  const t = e.target, ty = t.dataset && t.dataset.t;
+  if ((ty !== 'n' && ty !== 'i') || e.data == null || !e.inputType.startsWith('insert')) return;
+  const ok = ty === 'i' ? /^[0-9๐-๙]*$/ : /^[0-9๐-๙.]*$/;
+  if (!ok.test(e.data) || (e.data.includes('.') && t.value.includes('.'))) { e.preventDefault(); noNum(t); }
+});
+app.addEventListener('compositionstart', () => { composing = true; });
+app.addEventListener('compositionend', (e) => { composing = false; onField(e.target); });
+app.addEventListener('input', (e) => {
+  if (e.isComposing || composing) return;
+  onField(e.target);
+});
+app.addEventListener('keydown', (e) => {
+  if (e.isComposing || e.keyCode === 229) return;
+  if (e.key === 'Enter' && e.target.dataset && e.target.dataset.addin) { e.preventDefault(); const b = e.target.parentElement.querySelector('[data-add]'); if (b) b.click(); }
+});
+app.addEventListener('change', (e) => {
+  const t = e.target;
+  /* จำนวนที่จะทำเปลี่ยน: ช่วงของแถบ "มีคนอยากซื้อจริง" เปลี่ยนตาม จึงวาดใหม่ทั้งหน้า */
+  if (t.dataset && (t.dataset.k === 'd.qtyR' || t.dataset.k === 'd.price')) { render(); return; }
+  if (t.matches('[data-img]') && t.files && t.files.length) {
+    /* เลือกได้หลายรูปพร้อมกัน ย่อทีละรูปแล้วต่อท้าย (รูปแรกคือรูปหลัก) */
+    const files = Array.from(t.files).slice(0, Math.max(0, MAXIMG - S.d.imgs.length));
+    t.value = '';
+    const shrink = (f) => new Promise((ok) => {
+      const fr = new FileReader();
+      fr.onload = () => {
+        const im = new Image();
+        im.onload = () => {
+          const s = Math.min(1, 640 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+          cv.width = Math.round(im.width * s); cv.height = Math.round(im.height * s);
+          cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+          ok(cv.toDataURL('image/jpeg', 0.82));
+        };
+        im.onerror = () => ok(null);
+        im.src = fr.result;
+      };
+      fr.onerror = () => ok(null);
+      fr.readAsDataURL(f);
+    });
+    Promise.all(files.map(shrink)).then((urls) => {
+      S.d.imgs = [...S.d.imgs, ...urls.filter(Boolean)].slice(0, MAXIMG); syncImg(); render();
+    });
+  }
+});
+app.addEventListener('click', (e) => {
+  const el = e.target.closest('button, [data-del], [data-toc-bg]');
+  if (!el) return;
+  const ds = el.dataset;
+  if ('tocBg' in ds) { if (e.target === el) { UI.toc = false; render(); } return; }
+  if (ds.del) { e.stopPropagation(); const [xp, v, p] = ds.del.split('|'); set(xp, (get(xp) || []).filter((t) => t !== v)); const cur = get(p); if (Array.isArray(cur)) set(p, cur.filter((t) => t !== v)); else if (cur === v) set(p, null); render(); return; }
+  if (ds.imgdel) { S.d.imgs.splice(Number(ds.imgdel), 1); syncImg(); return render(); }
+  if (ds.imgcover) { const i = Number(ds.imgcover); if (i > 0) { const [x] = S.d.imgs.splice(i, 1); S.d.imgs.unshift(x); syncImg(); render(); } return; }
+  if (ds.nav) return nav(ds.nav === 'next' ? 1 : -1);
+  if ('goret' in ds) return go(UI.ret || 's-review');
+  if (ds.go) return go(ds.go, { ret: ds.ret, focus: ds.focus });
+  if (ds.useprice) { S.d.price = ds.useprice; return render(); }
+  if ('toc' in ds) { UI.toc = !UI.toc; return render(); }
+  if (ds.tog) { set(ds.tog, !get(ds.tog)); return refresh(); }
+  if (ds.set) { set(ds.set, ds.v); return render(); }
+  if (ds.multi) { const a = get(ds.multi) || []; set(ds.multi, a.includes(ds.v) ? a.filter((t) => t !== ds.v) : [...a, ds.v]); return render(); }
+  if (ds.step) {
+    const [p, d0, mn0, mx0] = ds.step.split('|'), d = Number(d0), mn = Number(mn0), mx = Number(mx0), cur = num(get(p));
+    set(p, cur == null ? (d > 0 ? clamp(Math.max(d, 1), mn, mx) : mn) : clamp(cur + d, mn, mx));
+    afterSet(p);
+    return p === 'd.qtyR' ? render() : refresh();
+  }
+  if (ds.add) {
+    const [p, xp, single] = ds.add.split('|'), inp = el.parentElement.querySelector('[data-addin]'), v = inp.value.trim();
+    if (!v) { inp.focus(); return; }
+    const x = get(xp) || [];
+    if (!x.includes(v)) set(xp, [...x, v]);
+    if (single === '1') set(p, v); else { const a = get(p) || []; if (!a.includes(v)) set(p, [...a, v]); }
+    return render();
+  }
+  if (ds.addcost) { const [l, cat] = ds.addcost.split('|'); S.d[l].push(l === 'vc' ? { cat, what: '', paid: '', makes: '' } : { cat, what: '', paid: '' }); return render(); }
+  if (ds.delrow) { const [l, i] = ds.delrow.split('|'); S.d[l].splice(Number(i), 1); return render(); }
+  if (ds.use) { const [p, v] = ds.use.split('|'); set(p, v); return render(); }
+  if ('exit' in ds) { save(); if (HOST && HOST.exit) HOST.exit(); return; }
+  if ('openshop' in ds) { save(); if (HOST && HOST.openShop) HOST.openShop(); return; }
+  if ('publish' in ds) {
+    if (missing().length) return;
+    if (HOST && HOST.publish) {
+      /* เปิดในแอป: ส่งแผนให้แอปสร้างสินค้าและรอบขายจริงในร้าน */
+      el.disabled = true; el.textContent = 'กำลังลงขาย…';
+      Promise.resolve().then(() => HOST.publish(exportPlan())).then((res) => {
+        S.d.productId = (res && res.productId) || S.d.productId; S.d.roundId = (res && res.roundId) || S.d.roundId;
+        S.d.published = { at: Date.now() }; render(true);
+      }).catch((err) => { render(); window.alert((err && err.message) || 'ลงขายไม่สำเร็จ ลองอีกครั้ง'); });
+      return;
+    }
+    S.d.published = { at: Date.now() }; return render(true);
+  }
+  if ('undone' in ds) { S.d.published = null; return render(true); }
+  if ('reset' in ds) { if (window.confirm(HOST && S.d.productId ? 'เริ่มแผนของสินค้าชิ้นใหม่? สินค้าที่ลงขายไปแล้วยังอยู่ในร้านเหมือนเดิม' : 'ล้างข้อมูลที่ใส่ไว้ทั้งหมด แล้วเริ่มใหม่?')) { S = { at: null, d: clone(BLANK), lab: clone(LAB0), ans: {} }; UI.toc = false; render(true); } return; }
+});
+
+/* แตะหรือลากบนกราฟเพื่อเปลี่ยนจำนวนชิ้น */
+let drag = null;
+function dragTo(e) {
+  const w = drag, r = w.getBoundingClientRect(), d = w.dataset;
+  const vx = ((e.clientX - r.left) / r.width) * Number(d.vw);
+  const v = clamp(Math.round(Number(d.min) + ((vx - Number(d.x0)) / (Number(d.x1) - Number(d.x0))) * (Number(d.max) - Number(d.min))), Number(d.min), Number(d.max));
+  if (get(d.drag) !== v) { set(d.drag, v); refresh(); }
+}
+app.addEventListener('pointerdown', (e) => { const w = e.target.closest('[data-drag]'); if (!w) return; drag = w; try { w.setPointerCapture(e.pointerId); } catch (x) { /* */ } dragTo(e); });
+app.addEventListener('pointermove', (e) => { if (drag) dragTo(e); });
+['pointerup', 'pointercancel'].forEach((t) => app.addEventListener(t, () => { drag = null; }));
+
+/* เปิดจากหน้าภาพรวมของแอป: ไปที่ขั้นที่เลือกไว้ */
+if (HOST && HOST.startAt) S.at = HOST.startAt;
+render(true);

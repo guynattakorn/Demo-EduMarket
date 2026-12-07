@@ -86,3 +86,14 @@ export async function uploadPdf(file) {
   const dataUrl = await readAsDataUrl(file);
   return uploadDataUrl({ filename: file.name, mimeType: "application/pdf", dataUrl: dataUrl.replace(/^data:[^;]*;/, "data:application/pdf;") });
 }
+
+const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+export const isXlsx = (file) => /\.xlsx$/i.test(file.name) || file.type === XLSX_MIME;
+
+/** อัปโหลดไฟล์ Excel .xlsx (ไม่เกิน 10 MB) */
+export async function uploadXlsx(file) {
+  if (!isXlsx(file)) throw new Error("กรุณาเลือกไฟล์ Excel (.xlsx)");
+  if (file.size > 10 * 1024 * 1024) throw new Error("ไฟล์ต้องมีขนาดไม่เกิน 10 MB");
+  const dataUrl = await readAsDataUrl(file);
+  return uploadDataUrl({ filename: file.name, mimeType: XLSX_MIME, dataUrl: dataUrl.replace(/^data:[^;]*;/, `data:${XLSX_MIME};`) });
+}

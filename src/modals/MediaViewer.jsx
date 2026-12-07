@@ -19,6 +19,12 @@ export function MediaViewer({ item }) {
       </div>
     );
   }
+  if (item.mediaType === "image")
+    return (
+      <div className="media-viewer">
+        <img className="media-img" src={item.url} alt={item.title || "รูป"} />
+      </div>
+    );
   const embed = canvaEmbedUrl(item.url);
   return (
     <div className="media-viewer">

@@ -33,10 +33,10 @@ export function CalculatorModal() {
       </div>
       <div className="metric-grid">
         <Stat label="จุดคุ้มทุน" value={o.breakeven === null ? "ยังคุ้มทุนไม่ได้" : o.breakeven + " ชิ้น"} />
-        <Stat label="ต้นทุนต่อชิ้น" value={"฿" + o.unit.toFixed(2)} />
+        <Stat label="ต้นทุนต่อชิ้น" value={o.unit.toFixed(2) + " บาท"} />
         <Stat
           label="กำไร"
-          value={"฿" + Nt(o.profit)}
+          value={Nt(o.profit) + " บาท"}
           color={o.profit >= 0 ? "lime" : "peach"}
         />
       </div>

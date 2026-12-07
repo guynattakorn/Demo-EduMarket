@@ -55,7 +55,7 @@ export function Qh(t) {
  */
 export function upgradeState(state) {
   const s = state;
-  for (const key of ["promotions", "chatAppointments", "announcements", "feedback", "logs", "messages", "notifications", "submissions", "contents", "assignments", "reviews", "orders", "sellingRounds"]) {
+  for (const key of ["promotions", "chatAppointments", "announcements", "feedback", "logs", "messages", "notifications", "submissions", "contents", "assignments", "reviews", "orders", "sellingRounds", "homework", "experiments"]) {
     if (!Array.isArray(s[key])) s[key] = [];
   }
   if (!s.progress || typeof s.progress !== "object") s.progress = {};
@@ -89,6 +89,26 @@ export function upgradeState(state) {
     enrichExistingRounds(s);
     s.sellingRoundsV2 = true;
   }
+
+  // เติมเพศและระดับชั้นให้ผู้ใช้เดิมที่ยังไม่มี (ดึงระดับชั้นจากชื่อห้อง ม.1-ม.6 อัตโนมัติ)
+  const defaultDemoMeta = {
+    student1: { gender: "F", grade: "ม.4" },
+    student2: { gender: "M", grade: "ม.4" },
+    student3: { gender: "F", grade: "ม.4" },
+    student4: { gender: "M", grade: "ม.5" },
+    teacher1: { gender: "F" },
+    teacher2: { gender: "M" },
+  };
+  const classNameMap = new Map((s.classes || []).map((c) => [c.id, c.name || ""]));
+  (s.users || []).forEach((u) => {
+    const demo = defaultDemoMeta[u.id];
+    if (!u.gender && demo?.gender) u.gender = demo.gender;
+    if (!u.grade && u.role === "student") {
+      const cname = classNameMap.get(u.classId) || "";
+      const match = cname.match(/ม\.[1-6]/);
+      u.grade = match ? match[0] : demo?.grade || null;
+    }
+  });
 
   s.shops.forEach((shop, index) => {
     if (!Array.isArray(shop.members)) shop.members = [];

@@ -1,0 +1,2375 @@
+/* ==========================================================================
+   One tone — ภาษาสีของหน้า "ปั้นร้าน" ใช้กับทุกหน้าของแอป (โหลดเป็นไฟล์สุดท้าย)
+
+   เขียวมะนาว  = ของเรา / สิ่งที่เลือกอยู่ / ปุ่มหลัก
+   ฟ้า         = ตลาดและลูกค้า (ข้อมูลที่มาจากคนอื่น)
+   ม่วง        = เรื่องที่ได้รู้ / คำอธิบาย / บทเรียนจากอาจารย์
+   น้ำตาลอ่อน-อำพัน = ต้นทุนและเงิน
+   แดง         = ยังขาด / ขาดทุน      เขียวน้ำทะเล = เสร็จแล้ว
+
+   กติกา: ไม่มีพื้นดำสำหรับ "สิ่งที่เลือกอยู่" อีกแล้ว (ใช้เขียวมะนาวแบบเดียวกับเมนูด้านข้างและหน้าขั้น)
+          สีดำเหลือเฉพาะตัวอักษร เส้นค่ากลางในกราฟ และแถบแจ้งผล (toast)
+   ========================================================================== */
+:root {
+  --t-lime: #ecfccb;
+  --t-lime-line: #d9f99d;
+  --t-sky: #e0f2fe;
+  --t-sky-soft: #f0f9ff;
+  --t-sky-line: #bae6fd;
+  --t-sky-ink: #075985;
+  --t-vio: #ede9fe;
+  --t-vio-soft: #f5f3ff;
+  --t-vio-line: #ddd6fe;
+  --t-vio-ink: #5b21b6;
+  --t-tan: #fff1dc;
+  --t-tan-soft: #fff8ec;
+  --t-tan-line: #fbe3bd;
+  --t-amb: #fef3c7;
+  --t-amb-ink: #92400e;
+  --t-red: #fee2e2;
+}
+
+/* ---------- สิ่งที่เลือกอยู่ ----------
+   ระดับหลัก (แท็บของหน้า หมวดในตลาดนัด) = เขียวมะนาวเต็ม แบบเดียวกับเมนูด้านข้าง
+   ระดับรอง (ตัวกรอง ตัวเลือกสินค้า รอบขาย) = เขียวมะนาวอ่อนมีขอบ จะได้ไม่แย่งสายตากับปุ่มหลัก */
+.segmented-control button.selected,
+.shop-tabs button.selected,
+.chip.black {
+  background: var(--primary) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary-ink) !important;
+}
+.pill-row button.selected,
+.insights-subnav button.active,
+.ll-prod-chip.active,
+.ll-round-tab.active,
+.ll-compare-btn.active,
+.ll-focus-chip.active,
+.shop-team-toggle.open {
+  background: var(--t-lime) !important;
+  border-color: #bef264 !important;
+  color: var(--ink) !important;
+  font-weight: 600;
+}
+.insights-subnav button.active {
+  box-shadow: inset 0 0 0 1px #bef264;
+}
+.ll-prod-chip.active .ll-prod-count {
+  background: #fff;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .pill-row button:not(.selected):hover,
+  .ll-focus-chip:not(.active):hover,
+  .ll-compare-btn:not(.active):hover,
+  .insights-subnav button:not(.active):hover,
+  .segmented-control button:not(.selected):hover {
+    background: var(--primary-soft);
+    color: var(--ink);
+  }
+}
+
+/* ตลาดนัด: หมวดสินค้าเป็นแผ่นสีอ่อนแบบภาพประกอบของขั้น หมวดที่เลือกเป็นเขียวมะนาว */
+.m-icon-cat .m-icon-circle {
+  background: var(--t-lime);
+}
+.m-icon-cat:nth-child(6n + 2) .m-icon-circle {
+  background: var(--t-tan);
+}
+.m-icon-cat:nth-child(6n + 3) .m-icon-circle {
+  background: var(--t-vio);
+}
+.m-icon-cat:nth-child(6n + 4) .m-icon-circle {
+  background: var(--t-sky);
+}
+.m-icon-cat:nth-child(6n + 5) .m-icon-circle {
+  background: var(--t-red);
+}
+.m-icon-cat:nth-child(6n + 6) .m-icon-circle {
+  background: var(--t-amb);
+}
+.m-icon-cat.active .m-icon-circle {
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: 0 0 0 3px #fff, 0 0 0 4px var(--t-lime-line);
+}
+@media (hover: hover) {
+  .m-icon-cat:not(.active):hover .m-icon-circle {
+    background: var(--t-lime-line);
+  }
+  .m-icon-cat.active:hover .m-icon-circle {
+    background: var(--primary-hover);
+  }
+}
+.m-sortbar button.active::after {
+  inset: auto 20% 0;
+  border-block-end: 3px solid #a3e635;
+}
+.pcard-inline-tag.is-hot {
+  background: var(--t-amb);
+  color: var(--t-amb-ink);
+}
+
+/* ข้อความ: ป้ายร้านของเราและกล่องข้อความของเราเป็นโทนเขียวมะนาว */
+.thread-tag.shop {
+  background: var(--t-lime);
+  color: var(--primary-strong);
+}
+.bubble-row.mine .bubble {
+  background: var(--t-lime-line);
+  color: var(--ink);
+}
+.attach-kind {
+  background: var(--t-vio);
+  color: var(--t-vio-ink);
+}
+
+/* ป้ายสถานะสีม่วง = เรื่องที่ได้รู้ (หมวดของบทเรียนจากอาจารย์) */
+.status-chip.violet,
+.chip.violet {
+  background: var(--t-vio) !important;
+  color: var(--t-vio-ink) !important;
+}
+
+/* ---------- การ์ดตัวเลขสรุป: มีภาพประกอบแผ่นสีอ่อนนำหน้า ---------- */
+.kpi.has-art {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+.kpi-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.kpi.has-art span:not(.em-art) {
+  font-size: 12px;
+  font-weight: 400;
+}
+@media (max-width: 520px) {
+  .kpi.has-art {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .kpi.has-art .em-art {
+    --s: 34px;
+  }
+}
+
+/* ---------- ช่องว่าง (ยังไม่มีข้อมูล) / ประกาศ / แจ้งเตือน ---------- */
+.empty-icon {
+  background: var(--t-lime);
+  color: var(--primary-strong);
+}
+.announce {
+  background: var(--t-vio-soft);
+  border: 1px solid var(--t-vio-line);
+  box-shadow: none;
+}
+.announce-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--t-vio);
+  color: var(--t-vio-ink);
+}
+.announce strong {
+  color: #2e1065;
+}
+.notify-icon {
+  background: var(--t-lime);
+  color: var(--primary-strong);
+}
+.notify-icon.g-order {
+  background: var(--t-sky);
+  color: var(--t-sky-ink);
+}
+.notify-icon.g-teacher,
+.notify-icon.g-class {
+  background: var(--t-vio);
+  color: var(--t-vio-ink);
+}
+.notify-icon.g-chat {
+  background: var(--t-amb);
+  color: var(--t-amb-ink);
+}
+.tools-callout {
+  background: var(--t-vio-soft);
+  border: 1px solid var(--t-vio-line);
+}
+.lesson-head .lesson-icon {
+  background: var(--t-vio);
+  color: var(--t-vio-ink);
+}
+
+/* ร้านของฉัน: ชื่อร้านและหัวข้อของแต่ละส่วนใช้ขนาดเดียวกับหน้าขั้น */
+.section-h {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* ==========================================================================
+   Learning Loop: บันทึกรอบขาย — โทนเดียวกับหน้าวิเคราะห์
+   แผนที่เราตั้งไว้ = เขียวมะนาว / ผลจากลูกค้า = ฟ้า / ต้นทุน = น้ำตาลอ่อน / คำแนะนำ = ม่วง
+   ========================================================================== */
+.ll-card {
+  padding: 16px;
+  gap: 14px;
+}
+.ll-head-main {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+.ll-card-head h2 {
+  margin: 0;
+  font-size: 17px;
+  line-height: 28px;
+  font-weight: 700;
+}
+.ll-step-tag {
+  display: block;
+  font-size: 13px;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--muted);
+  letter-spacing: 0;
+}
+.ll-status-pill,
+.ll-round-id-tag {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.ll-status-pill.is-active {
+  background: var(--primary-soft);
+  color: var(--primary-strong);
+}
+.ll-meta-chip {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-2);
+}
+
+/* ขั้นที่ 1: แผนที่เราตั้งไว้ = กรอบเขียวมะนาว "ของเรา" */
+.ll-metric {
+  padding: 10px 12px;
+  background: var(--primary-soft);
+  border: 1px solid var(--t-lime-line);
+  border-radius: 12px;
+}
+.ll-metric span,
+.ll-actual-cell small,
+.ll-order-box small,
+.ll-compare-grid small,
+.ll-sim-input label {
+  font-size: 12px;
+  font-weight: 400;
+}
+.ll-metric strong {
+  font-size: 16px;
+}
+/* ค่าที่ครอบด้วย <span> ข้างใน ต้องไม่ถูกย่อเป็นขนาดป้ายชื่อ */
+.ll-metric strong span:not(.ll-missing) {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.ll-cost-strip {
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--t-tan-soft);
+  border: 1px solid var(--t-tan-line);
+}
+.ll-cost-strip small {
+  font-size: 11.5px;
+}
+.ll-cost-strip b {
+  font-size: 14px;
+}
+.ll-reason-box small {
+  font-size: 12px;
+}
+.ll-reason-box p {
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+/* ขั้นที่ 2: ผลจากลูกค้า = ฟ้า / ส่งมอบแล้ว = เขียวน้ำทะเล */
+.ll-order-box {
+  background: var(--t-sky-soft);
+  border-color: var(--t-sky-line);
+  border-radius: 12px;
+}
+.ll-order-box small {
+  color: var(--t-sky-ink);
+}
+.ll-order-box.is-delivered {
+  background: var(--success-soft);
+  border-color: rgba(13, 148, 136, 0.18);
+}
+.ll-bar-label {
+  font-size: 13px;
+}
+.ll-bar-track {
+  height: 10px;
+  background: var(--surface-2);
+}
+.ll-bar-track i.is-plan {
+  background: #a3e635;
+}
+.ll-bar-track i.is-expected {
+  background: #d9f99d;
+}
+.ll-bar-track i.is-ordered {
+  background: #38bdf8;
+}
+.ll-bar-track i.is-delivered {
+  background: var(--success);
+}
+.ll-actual-cell,
+.ll-note-line,
+.ll-compare-row {
+  background: var(--surface-2);
+  border-radius: 12px;
+}
+.ll-diff-row.is-head {
+  background: var(--surface-2);
+}
+/* "ยังไม่มีข้อมูล" ต่างจากเลข 0: ป้ายเทาอ่อน ไม่ใช้เส้นประ */
+.ll-missing {
+  border: 0;
+  background: var(--surface-3);
+  color: var(--muted);
+  border-radius: 999px;
+  padding: 1px 9px;
+}
+.ll-snapshot-banner {
+  background: var(--warning-soft);
+  border-color: #fde68a;
+  border-radius: 12px;
+  font-size: 13px;
+}
+
+/* ขั้นที่ 3: คำถามชวนคิด = ม่วง / แผนที่จะลอง = เขียวมะนาว */
+.ll-prompt-box {
+  background: var(--t-vio-soft);
+  border: 1px solid var(--t-vio-line);
+  border-radius: 12px;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.ll-stepper {
+  border-radius: 12px;
+}
+.ll-stepper button {
+  background: var(--primary-soft);
+}
+.ll-stepper button:hover {
+  background: var(--t-lime-line);
+}
+.ll-diff-table {
+  border-radius: 12px;
+}
+.ll-diff-row {
+  font-size: 13px;
+}
+.ll-diff-row b {
+  font-size: 13px;
+}
+.ll-diff-row .is-test {
+  background: transparent;
+}
+.ll-focus-chip,
+.ll-compare-btn,
+.ll-round-tab {
+  font-size: 13px;
+  min-height: 34px;
+}
+.ll-ai-badge,
+.ll-gemini-pill {
+  background: var(--t-vio-soft);
+  border-color: var(--t-vio-line);
+  color: var(--t-vio-ink);
+}
+.ll-ai-question {
+  background: var(--t-vio-soft);
+}
+.ll-ai-question small {
+  color: var(--t-vio-ink);
+}
+.ll-empty-card h3 {
+  font-size: 16px;
+}
+
+/* ตลาดนัด: ไอคอนหมวดเป็นภาพประกอบแบบหน้าปั้นร้าน (แผ่นสีมุมมน) ไม่ใช่วงกลมเส้นเดียว */
+.m-icon-cat .m-icon-circle,
+.m-icon-cat:nth-child(n) .m-icon-circle {
+  width: auto;
+  height: auto;
+  background: transparent;
+  border-radius: 14px;
+  box-shadow: none;
+}
+.m-icon-cat .m-icon-circle .em-art {
+  border-radius: 14px;
+  transition: box-shadow 0.15s ease, transform 0.12s ease;
+}
+.m-icon-cat.active .m-icon-circle,
+.m-icon-cat.active:hover .m-icon-circle {
+  background: transparent;
+  box-shadow: none;
+}
+.m-icon-cat.active .m-icon-circle .em-art {
+  box-shadow: inset 0 0 0 2px #65a30d;
+}
+@media (hover: hover) {
+  .m-icon-cat:not(.active):hover .m-icon-circle {
+    background: transparent;
+  }
+  .m-icon-cat:not(.active):hover .m-icon-circle .em-art {
+    box-shadow: inset 0 0 0 2px var(--t-lime-line);
+  }
+}
+
+/* ---------- ข้อความ: ใช้หลายโทนแบบหน้าตลาดนัด ไม่ใช่เขียวอย่างเดียว ---------- */
+.avatar.avatar-initial.av-0 { background: var(--t-lime); color: var(--primary-strong); }
+.avatar.avatar-initial.av-1 { background: var(--t-sky); color: var(--t-sky-ink); }
+.avatar.avatar-initial.av-2 { background: var(--t-vio); color: var(--t-vio-ink); }
+.avatar.avatar-initial.av-3 { background: var(--t-tan); color: #9a3412; }
+.avatar.avatar-initial.av-4 { background: var(--t-amb); color: var(--t-amb-ink); }
+/* ป้ายห้องแชท: เราเป็นผู้ซื้อ = ฟ้า, ร้านของเรา = เขียวมะนาว, คุยตรง = ม่วง */
+.thread-tag.buyer {
+  background: var(--t-sky);
+  color: var(--t-sky-ink);
+}
+.thread-tag.dm {
+  background: var(--t-vio);
+  color: var(--t-vio-ink);
+}
+.chat-thread.active {
+  background: var(--t-sky-soft);
+  box-shadow: inset 3px 0 0 #38bdf8;
+}
+.chat-thread.unread .badge-count {
+  background: #f97316;
+  color: #fff;
+}
+.chat-context {
+  background: var(--t-tan-soft);
+  border-color: var(--t-tan-line);
+}
+.bubble-row:not(.mine) .bubble {
+  background: var(--t-sky-soft);
+  border: 1px solid var(--t-sky-line);
+}
+.chat-placeholder-box .em-art {
+  margin-inline: auto;
+}
+.appt-chip {
+  background: var(--t-amb);
+  color: var(--t-amb-ink);
+}
+
+/* ตัวกรองห้องแชท: สีตรงกับป้ายห้อง (ผู้ซื้อ = ฟ้า, ร้านค้า = เขียวมะนาว, ทั้งหมด = ส้มอ่อน) */
+.chat-list .pill-row button.f-all { background: var(--t-tan-soft); border-color: var(--t-tan-line); color: #9a3412; }
+.chat-list .pill-row button.f-buyer { background: var(--t-sky-soft) !important; border-color: var(--t-sky-line) !important; color: var(--t-sky-ink) !important; }
+.chat-list .pill-row button.f-shop { background: #f7fee7 !important; border-color: var(--t-lime-line) !important; color: var(--primary-strong) !important; }
+.chat-list .pill-row button.f-all.selected { background: var(--t-tan) !important; border-color: #fdba74 !important; color: #9a3412 !important; }
+.chat-list .pill-row button.f-buyer.selected { background: var(--t-sky) !important; border-color: #7dd3fc !important; color: var(--t-sky-ink) !important; }
+.chat-list .pill-row button.f-shop.selected { background: var(--t-lime) !important; border-color: #bef264 !important; color: var(--primary-strong) !important; }
+
+/* ---------- ตลาดนัดบนมือถือ ---------- */
+@media (max-width: 719px) {
+  /* แถบโลโก้ + ช่องค้นหา ติดด้านบนเป็นแผ่นขาวทึบแผ่นเดียว เลื่อนแล้วไม่เห็นพื้นทุ่งหญ้าลอดขึ้นมา */
+  .m-brand-header {
+    position: sticky;
+    top: 0;
+    z-index: 41;
+  }
+  .m-brand-header + .m-search-sticky {
+    top: calc(44px + var(--safe-top));
+    background: #fff;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    box-shadow: 0 1px 0 var(--border-soft, #eef0ea);
+  }
+  /* ไอคอนหมวดใหญ่ขึ้น กดง่ายบนจอมือถือ */
+  .m-icon-cat {
+    flex: 0 0 76px;
+    gap: 6px;
+  }
+  .m-icon-cat .m-icon-circle .em-art {
+    --s: 58px;
+    border-radius: 18px;
+  }
+  .m-icon-label {
+    font-size: 12.5px;
+  }
+}
+
+/* ห้องแจ้งเตือนจากระบบในแชท: สีม่วง (เรื่องจากอาจารย์/ระบบ) ปักไว้บนสุด */
+.avatar.avatar-sys {
+  width: 40px;
+  height: 40px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--t-vio);
+  color: var(--t-vio-ink);
+  flex-shrink: 0;
+}
+.chat-thread.is-system {
+  background: var(--t-vio-soft);
+}
+.chat-thread.is-system.active {
+  box-shadow: inset 3px 0 0 #8b5cf6;
+}
+.thread-tag.system {
+  background: var(--t-vio);
+  color: var(--t-vio-ink);
+}
+.bubble.sys-bubble {
+  display: block;
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+  background: #fff !important;
+  border: 1px solid var(--t-vio-line) !important;
+  max-width: min(420px, 86%);
+}
+.sys-bubble-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--t-vio-ink);
+}
+.sys-bubble-head b {
+  color: var(--ink);
+}
+.bubble.sys-bubble p {
+  margin: 4px 0 0;
+}
+.sys-note {
+  margin: 0;
+  padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 12.5px;
+  color: var(--muted);
+  border-top: 1px solid var(--border-soft, #eef0ea);
+  background: #fff;
+}
+
+/* ---- Learning Loop · ภาพรวมร้าน: กรอบพื้นหลังสีเทารวมตัวกรองและการ์ด ---- */
+.insights-tab .pi {
+  padding: 14px;
+  border-radius: 18px;
+  background: rgba(238, 240, 244, 0.96);
+  border: 1px solid rgba(28, 54, 14, 0.08);
+  box-shadow: 0 2px 10px -4px rgba(28, 54, 14, 0.12);
+}
+.insights-tab .pi .pi-source { color: var(--ink); }
+@media (max-width: 480px) {
+  .insights-tab .pi { padding: 12px; border-radius: 16px; }
+}
+
+/* ---- ขายอีกรอบ (ลงขายอีกครั้ง) ---- */
+.la-relist {
+  display: grid;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid #d8ef9a;
+  background: linear-gradient(180deg, #f7fde8 0%, #ffffff 70%);
+}
+.la-relist-head { display: flex; align-items: center; gap: 12px; }
+.la-relist-head strong { display: block; font-size: 18px; line-height: 1.3; }
+.la-relist-head small { color: var(--muted); font-size: 13px; }
+.la-relist-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  counter-reset: none;
+}
+.la-relist-steps li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid var(--border-soft);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  position: relative;
+}
+.la-relist-steps li + li::before {
+  content: "";
+  position: absolute;
+  left: -6px;
+  top: 22px;
+  width: 6px;
+  height: 2px;
+  background: #b8d96a;
+}
+.la-relist-steps b {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 12px;
+}
+.la-relist-steps small { display: block; font-weight: 400; color: var(--muted); font-size: 11.5px; margin-top: 2px; }
+.la-relist-plan {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.55;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: baseline;
+}
+.la-relist-plan.is-empty { font-size: 13px; color: var(--muted); }
+.la-relist-btns { display: grid; gap: 8px; }
+.la-relist-go {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 3px 0 #9fcf1c;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background 0.15s;
+}
+.la-relist-go:hover { background: var(--primary-hover); }
+.la-relist-go:active { transform: translateY(2px); box-shadow: 0 1px 0 #9fcf1c; }
+.la-relist-go:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.la-relist-go > span { flex: 1; font-size: 17px; font-weight: 700; line-height: 1.25; }
+.la-relist-go small { display: block; font-size: 12.5px; font-weight: 500; opacity: 0.75; }
+.la-relist-confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid #d8ef9a;
+}
+.la-relist-confirm p { margin: 0; font-size: 14px; line-height: 1.55; }
+.la-relist-confirm > div { display: grid; grid-template-columns: auto 1fr; gap: 8px; }
+
+/* ---- การ์ดสินค้า: ทุกการ์ดโครงเดียวกัน เส้นราคา/เส้นล่างตรงกันทั้งแถว ---- */
+.pcard-title.line-clamp-1 {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  -webkit-line-clamp: unset;
+}
+.pcard-deal-row { height: 17px; overflow: hidden; flex-wrap: nowrap; }
+.pcard-price-row { height: 24px; margin-top: auto; }
+.pcard-meta-row { height: 20px; }
+
+
+/* ---- ปั้นร้าน: ภาพรวม + เส้นทาง ต่อกันเป็นก้อนเดียว ไม่มีช่องว่างคั่น / ปุ่มทำต่อและบทเรียนดันขึ้นมาชิด ---- */
+.learn.bh { gap: 10px; }
+.learn.bh > .em-intro {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  margin-bottom: -10px;
+}
+.learn.bh > .em-intro + .bh-road > .bh-list,
+.learn.bh > .em-intro + .bh-relist {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+.learn.bh .bh-cta { margin-top: 8px; }
+.learn.bh .bh-group { margin-top: 4px; }
+
+/* ---- Learning Loop: ข้อมูลร้านแบบบรรทัดเดียว ---- */
+.la-shopline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0;
+}
+.la-shopline span {
+  font-size: 12.5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid rgba(28, 54, 14, 0.08);
+}
+
+/* ---- ปั้นร้าน: กลุ่ม "ขายอีกรอบ" ---- */
+.bh-sub-relist { background: linear-gradient(180deg, #f7fde8, #fff); }
+.bh-relist-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px 10px 14px;
+  border-top: 1px solid var(--border-soft);
+}
+.bh-sub + .bh-relist-row { border-top-color: transparent; }
+.bh-relist-img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: var(--primary-soft);
+}
+.bh-relist-img img { width: 100%; height: 100%; object-fit: cover; }
+.bh-relist-txt { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.bh-relist-txt strong { font-size: 15px; }
+.bh-relist-txt small { font-size: 12.5px; color: var(--muted); }
+.bh-relist-go {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #9fcf1c;
+}
+.bh-relist-go:hover { background: var(--primary-hover); }
+.bh-relist-go:active { transform: translateY(1px); box-shadow: 0 1px 0 #9fcf1c; }
+.bh-relist-go:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+/* ---- หน้าต่างขายอีกรอบ (แก้แบบแก้โพสต์) ---- */
+.rl { display: grid; gap: 14px; }
+.rl-photo {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--primary-soft);
+  cursor: pointer;
+}
+.rl-photo img { width: 100%; height: 100%; object-fit: cover; }
+.rl-photo.is-busy { opacity: 0.6; }
+.rl-photo-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: rgba(17, 19, 21, 0.78);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+.rl-title { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.rl-title strong { font-size: 17px; }
+.rl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rl-field { display: grid; gap: 4px; align-content: end; }
+.rl-field > span { font-size: 13.5px; font-weight: 600; }
+.rl-field small { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); }
+.rl-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  padding-right: 10px;
+}
+.rl-input:focus-within { border-color: var(--ink); }
+.rl-input input { flex: 1; min-width: 0; border: 0; background: none; padding: 10px 12px; font: inherit; font-size: 16px; outline: none; }
+.rl-input b { font-size: 13px; font-weight: 500; color: var(--muted); }
+.rl-sum { margin: 0; padding: 8px 12px; border-radius: 10px; background: var(--primary-soft); font-size: 13.5px; }
+.rl-sum.is-bad { background: #fdecec; color: #a12b2b; }
+.rl-note { margin: 0; font-size: 12px; color: var(--muted); text-align: center; }
+.rl .rl-input input { border: 0 !important; box-shadow: none !important; border-radius: 12px; background: transparent !important; }
+
+/* ---- เลื่อนเกินขอบบน (เด้ง) ต้องไม่เห็นพื้นทุ่งหญ้าเหนือแถบหัวสีขาว ---- */
+html { background: #fff; }
+html, body { overscroll-behavior-y: none; }
+.mobile-topbar, .m-brand-header { box-shadow: 0 -120px 0 0 #fff; }
+
+/* ---- ตลาดนัดมือถือ: ขยับไอคอนหมวดลงจากช่องค้นหาเล็กน้อย ---- */
+@media (max-width: 719px) {
+  .m-icon-cats { margin-top: 0; padding-top: 14px; }
+}
+
+/* ---- ปั้นร้าน: แถวกะทัดรัด สถานะอยู่ฝั่งขวาบรรทัดเดียวกับชื่อ ---- */
+.learn.bh .bh-row {
+  flex-wrap: nowrap;
+  align-items: center;
+  min-height: 58px;
+  padding: 8px 10px 8px 12px;
+  gap: 10px;
+}
+.learn.bh .bh-row-end {
+  width: auto;
+  padding-left: 0;
+  margin-top: 0;
+  justify-content: flex-end;
+}
+.learn.bh .bh-row-main strong {
+  font-size: 15px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.learn.bh .bh-row .status-chip { white-space: nowrap; font-size: 11.5px; }
+.learn.bh .bh-row .em-art { --s: 42px; }
+.learn.bh .bh-sub { padding-top: 14px; }
+.learn.bh .bh-phases li span b { display: block; }
+.learn.bh .bh-relist-row { padding: 8px 10px 8px 12px; }
+.learn.bh .bh-teacher .bh-row { min-height: 54px; }
+.learn.bh .bh-phases { gap: 6px; }
+.learn.bh .bh-phases .em-art { --s: 36px; }
+
+/* ---- ตลาดนัดมือถือ: แถบหัวใหญ่ขึ้นและติดด้านบน / ช่องค้นหาเลื่อนไปกับหน้า ---- */
+@media (max-width: 719px) {
+  .m-brand-header {
+    padding: calc(10px + var(--safe-top)) 14px 10px;
+    box-shadow: 0 -120px 0 0 #fff, 0 1px 0 var(--border-soft, #eef0ea);
+  }
+  .m-brand-row,
+  .m-brand { min-height: 44px; }
+  .m-brand-header .brand-mark { width: 40px; height: 40px; font-size: 17px; border-radius: 12px; }
+  .m-brand-header .brand-name { font-size: 21px; }
+  .m-brand-header .m-topbar-btn { width: 42px; height: 42px; }
+  .m-brand-header .m-topbar-btn svg { width: 23px; height: 23px; }
+  .m-brand-header + .m-search-sticky {
+    position: static;
+    top: auto;
+    padding-top: 10px;
+    box-shadow: none;
+  }
+}
+
+/* ---- ปั้นร้าน ภาพรวม: 3 ช่วงเป็นแถวขั้นตอนสั้น ๆ ไม่มีไอคอน ---- */
+.bh-steps {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  counter-reset: step;
+}
+.bh-steps li {
+  counter-increment: step;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px 5px 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid #e4ddfb;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.bh-steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ece6ff;
+  color: #5b3fc4;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.em-intro p b { white-space: nowrap; }
+.bh-steps { flex-wrap: nowrap; gap: 4px; }
+.bh-steps li { flex: 0 1 auto; min-width: 0; padding: 4px 8px 4px 4px; font-size: 12.5px; gap: 5px; white-space: nowrap; }
+.bh-steps li::before { width: 18px; height: 18px; font-size: 11px; }
+
+/* ==========================================================================
+   ตะกร้าแบบแอปช้อปปิ้ง (cx-*): การ์ดต่อร้าน · แถวสินค้า รูป-ชื่อ-ราคา-ปุ่มจำนวน
+   ตัวเลือกรับของ/โค้ด พับเป็นแถวเดียว · แถบล่าง เลือกทั้งหมด | รวม | สั่งซื้อ
+   ========================================================================== */
+.cx .sheet-body { background: #f3f4f1; padding: 10px 10px 16px; }
+.cx-orders {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  padding: 13px 14px; margin-bottom: 10px; border: 0; border-radius: 14px;
+  background: #fff; font: inherit; color: var(--text, #111); text-align: left; cursor: pointer;
+}
+.cx-orders span { font-weight: 600; flex: 1; }
+.cx-orders b { font-size: 12.5px; font-weight: 600; color: #c2410c; }
+.cx-orders > svg:last-child { color: #9ca3af; }
+.cx-groups { display: flex; flex-direction: column; gap: 10px; }
+.cx-shop { background: #fff; border-radius: 14px; padding: 4px 12px 10px; }
+.cx-shop.is-muted .cx-shop-name { opacity: .7; }
+.cx-shop-head { display: flex; align-items: center; gap: 6px; padding: 8px 0 6px; border-bottom: 1px solid #f0f0ee; }
+.cx-shop-name {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1;
+  border: 0; background: none; padding: 4px 0; font: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.cx-shop-name strong { font-size: 15px; }
+.cx-shop-name svg { color: #9ca3af; flex-shrink: 0; }
+.cx-item { display: flex; align-items: flex-start; gap: 8px; padding: 12px 0; }
+.cx-item + .cx-item { border-top: 1px solid #f5f5f3; }
+.cx-item .cart-check-hit { margin-top: 24px; }
+.cx-item.is-off .cx-thumb, .cx-item.is-off .cx-info { opacity: .55; }
+.cx-thumb {
+  width: 76px; height: 76px; flex-shrink: 0; border-radius: 10px; overflow: hidden;
+  border: 0; padding: 0; background: #f3f4f6; cursor: pointer;
+}
+.cx-thumb img, .cx-thumb > * { width: 100%; height: 100%; object-fit: cover; }
+.cx-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; min-height: 76px; }
+.cx-info strong { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.cx-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
+.cx-price { font-size: 15.5px; font-weight: 700; color: #ea580c; white-space: nowrap; }
+.cx-price s { margin-left: 6px; font-size: 12px; font-weight: 400; color: #9ca3af; }
+.cx-step { display: inline-flex; align-items: center; border: 1px solid #e5e7eb; border-radius: 9px; overflow: hidden; flex-shrink: 0; }
+.cx-step button {
+  width: 32px; height: 30px; min-height: 30px !important; display: grid; place-items: center;
+  border: 0; background: #fff; color: #374151; cursor: pointer; padding: 0;
+}
+.cx-step button:disabled { color: #d1d5db; cursor: default; }
+.cx-step b { min-width: 32px; text-align: center; font-size: 14px; border-inline: 1px solid #e5e7eb; line-height: 30px; }
+.cx-warn { color: #dc2626; font-size: 12.5px; }
+.cx-opts { border-top: 1px solid #f0f0ee; padding-top: 4px; display: flex; flex-direction: column; }
+.cx-voucher {
+  display: flex; align-items: center; gap: 6px; margin: 6px 0 2px; padding: 7px 10px;
+  border-radius: 9px; background: var(--t-amb); color: var(--t-amb-ink); font-size: 13px;
+}
+.cx-voucher.is-on { background: var(--t-lime); color: #3f6212; }
+.cx-opt {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 11px 0;
+  border: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-align: left;
+}
+.cx-opt + .cx-opt, .cx-panel + .cx-opt { border-top: 1px solid #f5f5f3; }
+.cx-opt > span { font-size: 14px; color: #4b5563; flex-shrink: 0; }
+.cx-opt em { flex: 1; min-width: 0; font-style: normal; font-size: 13.5px; text-align: right; color: #111; }
+.cx-opt em.is-ok { color: #15803d; }
+.cx-opt.is-need em { color: #dc2626; }
+.cx-opt > svg { color: #9ca3af; flex-shrink: 0; transition: transform .15s; }
+.cx-opt.is-open > svg { transform: rotate(90deg); }
+.cx-panel { display: flex; flex-direction: column; gap: 8px; padding: 2px 0 12px; }
+.cx-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.cx-seg button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 6px;
+  border: 1px solid #e5e7eb; border-radius: 10px; background: #fff; font: inherit; font-size: 13.5px; cursor: pointer;
+}
+.cx-seg button.is-on { border-color: #84cc16; background: var(--t-lime); font-weight: 600; }
+.cx-seg button:disabled { opacity: .45; cursor: default; }
+.cx-note { margin: 0; font-size: 13px; color: #4b5563; }
+.cx-field { display: flex; align-items: center; gap: 10px; }
+.cx-field > span { font-size: 13.5px; color: #4b5563; width: 70px; flex-shrink: 0; }
+.cx-field select, .cx .cx-input {
+  flex: 1; min-width: 0; min-height: 40px; padding: 0 10px; border: 1px solid #e5e7eb !important;
+  border-radius: 10px; background: #fff; font: inherit; font-size: 14px;
+}
+.cx-code { display: flex; gap: 8px; }
+.cx-code .btn { min-height: 40px; }
+.cx-link { align-self: flex-start; border: 0; background: none; padding: 0; color: #dc2626; font: inherit; font-size: 13px; cursor: pointer; }
+.cx-sub { display: flex; justify-content: space-between; align-items: baseline; padding-top: 10px; border-top: 1px solid #f5f5f3; font-size: 14px; }
+.cx-sub b { font-size: 15px; }
+.cx-hint { margin: 2px 4px 0; text-align: center; font-size: 12.5px; color: #6b7280; }
+.cx .sheet-foot { padding: 0; }
+.cx-bar { display: flex; align-items: center; gap: 10px; padding: 10px 12px calc(10px + var(--safe-bottom, 0px)) 14px; }
+.cx-all { display: flex; align-items: center; gap: 6px; font-size: 13.5px; cursor: pointer; flex-shrink: 0; }
+.cx-total { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; }
+.cx-total span { font-size: 13.5px; white-space: nowrap; }
+.cx-total b { font-size: 17px; color: #ea580c; }
+.cx-total small { font-size: 12px; color: #15803d; }
+.cx-checkout {
+  min-width: 110px; height: 46px; padding: 0 16px; border: 0; border-radius: 12px;
+  background: var(--primary); color: var(--primary-ink); font: inherit; font-weight: 700; font-size: 15.5px; cursor: pointer;
+}
+.cx-checkout:disabled { background: #e5e7eb; color: #9ca3af; cursor: default; }
+
+/* หน้าสินค้า: แถบล่างแบบแอปช้อปปิ้ง  แชท | ตะกร้า | เพิ่มลงตะกร้า | ซื้อเลย */
+.pd-title-acts { display: flex; gap: 2px; flex-shrink: 0; }
+.pd-title-acts .icon-btn.wished { color: #e11d48; }
+.pd-title-acts .icon-btn.wished svg { fill: currentColor; }
+.pdetail-actions.pd-bar { grid-template-columns: 52px 52px minmax(0, 1fr) minmax(0, 1fr); gap: 6px; align-items: stretch; }
+.pd-bar-icon {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 0; background: none; padding: 0; font: inherit; font-size: 11.5px; color: #374151; cursor: pointer; min-height: 48px;
+}
+.pd-bar-icon b {
+  position: absolute; top: 2px; right: 6px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: #ea580c; color: #fff; font-size: 11px; line-height: 17px; text-align: center;
+}
+.pd-bar-add, .pd-bar-buy {
+  display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 48px; padding: 0 8px;
+  border-radius: 12px; font: inherit; font-weight: 700; font-size: 14.5px; cursor: pointer; white-space: nowrap;
+}
+.pd-bar-add { border: 1.5px solid #84cc16; background: var(--t-lime); color: #1a2e05; }
+.pd-bar-buy { border: 0; background: var(--primary); color: var(--primary-ink); }
+.pd-bar-add:disabled, .pd-bar-buy:disabled { border-color: #e5e7eb; background: #f3f4f6; color: #9ca3af; cursor: default; }
+
+/* ---- ตลาดนัด: เว้นระยะระหว่างแถบหมวด (พื้นขาว) กับโพสต์ขาย ---- */
+.m-icon-cats { margin-bottom: 12px; }
+
+/* ==========================================================================
+   หน้าสินค้าเต็มจอ (pp-*) แนวเดียวกับแอป SASOM
+   พื้นขาวล้วน · รูปใหญ่เลื่อนได้ + แถวรูปย่อ · ราคา/ขายแล้ว สองช่อง · แถวเมนู › · แถบล่าง
+   ========================================================================== */
+.pp {
+  position: fixed; inset: 0; z-index: 110; display: flex; flex-direction: column;
+  background: #fff; color: #111; animation: pp-in .24s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes pp-in { from { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .pp { animation: none; } }
+.pp-top {
+  display: flex; align-items: center; justify-content: space-between; flex-shrink: 0;
+  padding: calc(6px + var(--safe-top, 0px)) 8px 6px; background: #fff;
+}
+.pp-top-acts { display: flex; gap: 2px; }
+.pp-top-btn {
+  position: relative; width: 44px; height: 44px; display: grid; place-items: center;
+  border: 0; background: none; color: #111; border-radius: 50%; cursor: pointer; padding: 0;
+}
+.pp-top-btn:hover { background: #f3f4f6; }
+.pp-top-btn b {
+  position: absolute; top: 4px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px;
+  background: #ea580c; color: #fff; font-size: 11px; line-height: 17px; text-align: center;
+}
+.pp-scroll { flex: 1; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+.pp-main { padding: 0 0 18px; }
+
+/* รูปสินค้า */
+.pp-gallery { padding: 0 16px; }
+.pp-stage { position: relative; border-radius: 14px; overflow: hidden; background: #f6f6f4; }
+.pp-track { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.pp-track::-webkit-scrollbar { display: none; }
+.pp-slide { flex: 0 0 100%; aspect-ratio: 1; scroll-snap-align: start; }
+.pp-slide img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pp-gallery.is-empty .product-art { border-radius: 14px; overflow: hidden; aspect-ratio: 1; }
+.pp-count {
+  position: absolute; right: 10px; bottom: 10px; padding: 3px 9px; border-radius: 999px;
+  background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px;
+}
+.pp-thumbs { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 14px 0 2px; }
+.pp-thumbs::-webkit-scrollbar { display: none; }
+.pp-thumbs button {
+  flex: 0 0 64px; height: 64px; padding: 3px; border: 1px solid #e5e7eb; border-radius: 6px; background: #fff; cursor: pointer;
+}
+.pp-thumbs button.is-on { border: 1.5px solid #111; }
+.pp-thumbs img { width: 100%; height: 100%; object-fit: cover; border-radius: 3px; display: block; }
+
+/* ชื่อและราคา */
+.pp-info { padding: 18px 16px 0; }
+.pp-name { margin: 0; font-size: 22px; font-weight: 500; line-height: 1.4; letter-spacing: 0; }
+.pp-stats { display: grid; grid-template-columns: 1fr 1fr; margin-top: 18px; }
+.pp-stats > div { display: flex; flex-direction: column; gap: 6px; }
+.pp-stats > div + div { border-left: 1px solid #e5e7eb; padding-left: 22px; }
+.pp-stats small { font-size: 13px; color: #6b7280; }
+.pp-stats strong { font-size: 19px; font-weight: 500; }
+.pp-stats s { margin-left: 8px; font-size: 13px; color: #9ca3af; font-weight: 400; }
+.pp-flags { display: flex; gap: 6px; margin-top: 12px; }
+
+/* แถวเมนู */
+.pp-sheet { border-top: 8px solid #f4f4f2; padding: 0 16px 8px; }
+.pp-row { border-bottom: 1px solid #ececec; }
+.pp-row-head {
+  display: flex; align-items: center; gap: 10px; width: 100%; padding: 18px 2px;
+  border: 0; background: none; font: inherit; color: #111; cursor: pointer; text-align: left;
+}
+.pp-row-head strong { flex: 1; font-size: 16px; font-weight: 500; }
+.pp-row-extra { font-size: 14px; color: #6b7280; }
+.pp-row-head svg { color: #111; flex-shrink: 0; transition: transform .15s; }
+.pp-row.is-open .pp-row-head svg { transform: rotate(90deg); }
+.pp-row-body { padding: 0 2px 18px; }
+.pp-spec { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 16px; margin: 0; }
+.pp-spec dt { font-size: 13px; color: #6b7280; margin-bottom: 4px; }
+.pp-spec dd { margin: 0; font-size: 15px; }
+.pp-link {
+  display: inline-flex; align-items: center; gap: 2px; padding: 0; border: 0; background: none;
+  font: inherit; color: #111; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; text-align: left;
+}
+.pp-desc { margin: 18px 0 0; font-size: 15px; line-height: 1.65; color: #374151; white-space: pre-wrap; }
+.pp-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.pp-facts li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; color: #374151; }
+.pp-facts svg { flex-shrink: 0; margin-top: 2px; color: #6b7280; }
+.pp-review-form { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid #f0f0f0; }
+.pp-review-form .btn { align-self: flex-start; }
+.pp-shop {
+  display: flex; align-items: center; gap: 12px; width: 100%; margin: 20px 0 8px; padding: 16px;
+  border: 0; border-radius: 12px; background: var(--t-lime); font: inherit; color: #111; cursor: pointer; text-align: left;
+}
+.pp-shop-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pp-shop-text strong { font-size: 15.5px; font-weight: 600; }
+.pp-shop-text small { font-size: 13px; color: #4b5563; }
+.pp-shop-go { font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.pp-mine { margin: 6px 0 0; font-size: 13.5px; color: #6b7280; }
+
+/* สินค้าอื่นที่น่าสนใจ */
+.pp-more { background: #f4f4f2; padding: 22px 0 26px; }
+.pp-more h3 { margin: 0 16px 14px; font-size: 18px; font-weight: 500; }
+.pp-more-row { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding: 0 16px; scroll-snap-type: x proximity; }
+.pp-more-row::-webkit-scrollbar { display: none; }
+.pp-card { position: relative; flex: 0 0 172px; scroll-snap-align: start; background: #fff; border-radius: 12px; }
+.pp-card-hit {
+  display: flex; flex-direction: column; width: 100%; padding: 12px 12px 14px; border: 0; background: none;
+  font: inherit; color: #111; text-align: left; cursor: pointer;
+}
+.pp-card-img { display: block; aspect-ratio: 1; border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+.pp-card-img .product-art { height: 100%; }
+.pp-card-hit strong { font-size: 14px; font-weight: 600; }
+.pp-card-name { font-size: 14px; color: #374151; min-height: 2.8em; line-height: 1.4; margin-top: 2px; }
+.pp-card-hit small { margin-top: 12px; font-size: 12px; color: #6b7280; }
+.pp-card-hit b { font-size: 15px; font-weight: 500; }
+.pp-card-heart {
+  position: absolute; right: 10px; bottom: 12px; width: 34px; height: 34px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: #f3f4f6; color: #374151; cursor: pointer; padding: 0;
+}
+.pp-card-heart.is-on, .pp-heart.is-on { color: #e11d48; }
+.pp-card-heart.is-on svg, .pp-heart.is-on svg { fill: currentColor; }
+
+/* แถบล่าง */
+.pp-bar {
+  flex-shrink: 0; display: flex; align-items: center; gap: 10px;
+  padding: 10px 16px calc(10px + var(--safe-bottom, 0px)); background: #fff; border-top: 1px solid #eee;
+}
+.pp-heart {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; width: 44px; flex-shrink: 0;
+  border: 0; background: none; padding: 0; color: #111; font: inherit; font-size: 12px; cursor: pointer;
+}
+.pp-add, .pp-buy {
+  flex: 1; height: 50px; border-radius: 8px; border: 0; font: inherit; font-size: 16px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.pp-add { background: #111; color: #fff; }
+.pp-buy { background: var(--primary); color: var(--primary-ink); }
+.pp-add:disabled, .pp-buy:disabled { background: #e5e7eb; color: #9ca3af; cursor: default; }
+
+/* จอใหญ่: รูปซ้าย ข้อมูลขวา เนื้อหากว้างไม่เกิน 1080px */
+@media (min-width: 900px) {
+  .pp-top, .pp-main, .pp-sheet, .pp-bar { width: min(1080px, 100%); margin-inline: auto; }
+  .pp-main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; padding: 8px 24px 28px; }
+  .pp-gallery { padding: 0; }
+  .pp-info { padding-top: 8px; }
+  .pp-name { font-size: 28px; }
+  .pp-sheet { border-top: 0; padding: 0 24px 8px; }
+  .pp-more-row, .pp-more h3 { width: min(1080px, 100%); margin-inline: auto; padding-inline: 24px; }
+  .pp-bar { border-top: 0; justify-content: flex-end; }
+  .pp-add, .pp-buy { flex: 0 0 220px; }
+}
+
+/* ---- หน้าสินค้า: คงการจัดวางแบบ SASOM แต่ใช้สีและน้ำหนักตัวอักษรชุดเดิมของแอป ---- */
+.pp { color: var(--ink); }
+.pp-top-btn { color: var(--ink); }
+.pp-top-btn:hover { background: var(--surface-2); }
+.pp-stage, .pp-gallery.is-empty .product-art { border-radius: var(--radius); background: #f6f7fa; }
+.pp-thumbs button { border-color: var(--border); border-radius: var(--radius-sm); }
+.pp-thumbs button.is-on { border: 2px solid var(--ink); padding: 2px; }
+.pp-thumbs img { border-radius: 7px; }
+.pp-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.pp-name { font-size: 21px; font-weight: 700; line-height: 1.35; word-break: break-word; }
+.pp-stats { margin-top: 16px; }
+.pp-stats > div + div { border-left-color: var(--border); }
+.pp-stats small { color: var(--muted); }
+.pp-stats strong { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+.pp-stats > div + div strong { font-size: 20px; }
+.pp-stats s { color: var(--muted); }
+.pp-sheet { border-top-color: var(--surface-2); }
+.pp-row { border-bottom-color: var(--border-soft); }
+.pp-row-head { color: var(--ink); padding: 16px 2px; }
+.pp-row-head strong { font-size: 15.5px; font-weight: 700; }
+.pp-row-extra { color: var(--muted); font-weight: 600; }
+.pp-row-head svg { color: var(--ink-2); }
+.pp-spec dt { color: var(--muted); }
+.pp-spec dd { font-weight: 600; }
+.pp-link { color: var(--ink); font-weight: 600; }
+.pp-desc { color: var(--ink-2); font-size: 14.5px; }
+.pp-row-body .pdetail-pickup { margin: 0; }
+.pp-shop { margin: 18px 0 6px; }
+.pp-mine { color: var(--muted); }
+.pp-more { background: var(--surface-2); }
+.pp-more h3 { font-size: 17px; font-weight: 700; }
+.pp-card { border: 1px solid var(--border-soft); border-radius: var(--radius); }
+.pp-card-img { border-radius: var(--radius-sm); }
+.pp-card-hit strong { font-weight: 700; color: var(--ink); }
+.pp-card-name { color: var(--ink-2); }
+.pp-card-hit small { color: var(--muted); }
+.pp-card-hit b { font-size: 16px; font-weight: 700; }
+.pp-card-heart { background: var(--surface-2); color: var(--ink-2); }
+.pp-bar { gap: 8px; border-top-color: var(--border-soft); }
+.pp-heart { color: var(--ink); font-weight: 600; }
+.pp-bar .btn { flex: 1; min-height: 48px; white-space: nowrap; }
+@media (min-width: 900px) {
+  .pp-bar .btn { flex: 0 0 220px; }
+  .pp-name { font-size: 26px; }
+}
+.pp-shop.pdetail-shop-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+.pp-shop.pdetail-shop-card:active { background: var(--surface-2); }
+
+/* ---- ปั้นร้าน: ไม่มีหัวหน้าแล้ว / "ขายอีกรอบ" เป็นบล็อกแยกเด่น ๆ / ภาพรวมเหลือแค่หัวข้อสั้น ---- */
+.bh-join { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.bh-join .learn-class { margin: 0; }
+.bh-relist-card {
+  background: #fff;
+  border: 1.5px solid #bef264;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 0 rgba(132, 204, 22, 0.18);
+}
+.bh-relist-head {
+  display: flex; align-items: center; gap: 8px; margin: 0;
+  padding: 12px 14px; background: var(--t-lime);
+  font-size: 16px; font-weight: 700; color: #1a2e05;
+}
+.bh-relist-card .bh-relist-row:first-of-type { border-top: 0; }
+.learn.bh > .bh-relist-card { margin-bottom: 4px; }
+.learn.bh > .em-intro.bh-intro { padding: 12px 16px 14px; }
+.learn.bh > .em-intro.bh-intro h2 { margin: 8px 0 0; font-size: 19px; }
+
+/* ---- แถบหัวทุกหน้า: โลโก้ขนาดเดียวกับหน้าตลาดนัด (หน้าแรก) ---- */
+@media (max-width: 719px) {
+  .mobile-topbar {
+    height: calc(64px + var(--safe-top));
+    padding: var(--safe-top) 14px 0;
+  }
+  .mobile-topbar .brand { min-height: 44px; }
+  .mobile-topbar .brand-mark { width: 40px; height: 40px; font-size: 17px; border-radius: 12px; }
+  .mobile-topbar .brand-name { font-size: 21px; }
+  .mobile-topbar .icon-btn { width: 42px; height: 42px; }
+  .mobile-topbar .icon-btn svg { width: 23px; height: 23px; }
+}
+.topbar-profile-btn .avatar.avatar-initial.small {
+  width: 30px;
+  height: 30px;
+  background: var(--surface-2);
+  color: var(--ink);
+  font-size: 13px;
+}
+
+/* ---- โปรไฟล์ (แตะรูปโปรไฟล์มุมขวาบน) ---- */
+.prof { display: grid; gap: 14px; }
+.prof-head { display: flex; align-items: center; gap: 12px; }
+.prof .prof-av.avatar { width: 56px; height: 56px; font-size: 22px; flex-shrink: 0; }
+.prof-who { display: grid; gap: 4px; justify-items: start; min-width: 0; }
+.prof-who strong { font-size: 19px; font-weight: 700; }
+.prof-list { list-style: none; margin: 0; padding: 0; border: 1px solid var(--border-soft); border-radius: 14px; background: #fff; }
+.prof-list li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; font-size: 14px; }
+.prof-list li + li { border-top: 1px solid var(--border-soft); }
+.prof-list li > span { color: var(--muted); flex-shrink: 0; }
+.prof-list b { font-weight: 600; min-width: 0; text-align: right; }
+.prof-shop { display: inline-flex; align-items: center; gap: 8px; }
+
+/* ---- ปั้นร้าน: โปร่งขึ้น ตัวหนังสือใหญ่และห่างขึ้นเล็กน้อย (เจ้าของบอกว่าอัดไป) ---- */
+.learn.bh { gap: 16px; }
+.learn.bh > .bh-relist-card { margin-bottom: 0; }
+.learn.bh .bh-row {
+  min-height: 70px;
+  padding: 14px 14px 14px 16px;
+  gap: 14px;
+}
+.learn.bh .bh-row .em-art { --s: 46px; }
+.learn.bh .bh-row-main { gap: 4px; }
+.learn.bh .bh-kicker { font-size: 13px; letter-spacing: 0.01em; }
+.learn.bh .bh-row-main strong { font-size: 16.5px; line-height: 1.45; letter-spacing: 0.01em; }
+.learn.bh .bh-row .status-chip { font-size: 12.5px; padding: 4px 10px; }
+.learn.bh .bh-sub { padding: 22px 16px 8px; font-size: 16.5px; gap: 2px 10px; letter-spacing: 0.01em; }
+.learn.bh .bh-sub:first-child { padding-top: 18px; }
+.learn.bh .bh-sub-k { font-size: 13.5px; }
+.learn.bh .bh-cta { margin-top: 14px; gap: 10px; }
+.learn.bh .bh-relist-head { padding: 14px 16px; font-size: 17px; letter-spacing: 0.01em; }
+.learn.bh .bh-relist-row { padding: 12px 14px; gap: 12px; }
+.learn.bh .bh-relist-txt { gap: 4px; }
+.learn.bh .bh-relist-txt strong { font-size: 16px; letter-spacing: 0.01em; }
+.learn.bh .bh-relist-txt small { font-size: 13.5px; }
+.learn.bh > .em-intro.bh-intro { padding: 16px 18px 18px; }
+.learn.bh > .em-intro.bh-intro h2 { margin: 10px 0 0; font-size: 20.5px; line-height: 1.4; letter-spacing: 0.01em; }
+/* การ์ดภาพรวมต้องต่อกับการ์ดเส้นทางเป็นก้อนเดียว (ชดเชย gap 16px ด้านบน) */
+.learn.bh > .em-intro.bh-intro { margin-bottom: -16px; }
+
+/* ---- รายการแชทแบบไอจี: รูปโปรไฟล์ใหญ่กว่าตัวหนังสือนิดหนึ่ง ไม่มีเส้นคั่น เวลาอยู่ต่อท้ายข้อความล่าสุด ---- */
+.chat-list .chat-thread {
+  grid-template-columns: 56px minmax(0, 1fr) auto;
+  gap: 14px;
+  padding: 10px 16px;
+  min-height: 76px;
+  border-bottom: 0;
+}
+.chat-list .chat-thread .avatar,
+.chat-list .chat-thread .avatar.avatar-sys,
+.chat-list .chat-thread .shop-logo {
+  width: 56px;
+  height: 56px;
+  font-size: 21px;
+}
+.chat-list .chat-thread .shop-logo { border-radius: 18px; }
+.chat-list .chat-thread .avatar.avatar-sys svg { width: 24px; height: 24px; }
+.chat-list .chat-thread-main { gap: 3px; }
+.chat-list .chat-thread-title strong { font-size: 15.5px; font-weight: 600; }
+.chat-list .chat-thread-sub { display: flex; align-items: baseline; gap: 5px; min-width: 0; font-size: 14px; color: var(--muted); }
+.chat-list .chat-thread-sub .truncate { min-width: 0; }
+.chat-list .chat-thread-time { flex-shrink: 0; white-space: nowrap; }
+.chat-list .chat-thread.unread .chat-thread-title strong { font-weight: 700; }
+.chat-list .chat-thread.unread .chat-thread-sub { color: var(--ink); font-weight: 600; }
+.chat-list .thread-tag { font-size: 11.5px; padding: 2px 8px; }
+.chat-list .pill-row { gap: 8px; }
+/* ตัวกรอง "ครู" = ม่วง ตรงกับป้ายคุณครูในห้องแชท */
+.chat-list .pill-row button.f-teacher { background: var(--t-vio-soft) !important; border-color: var(--t-vio-line, #ddd6fe) !important; color: var(--t-vio-ink) !important; }
+.chat-list .pill-row button.f-teacher.selected { background: var(--t-vio) !important; border-color: #c4b5fd !important; color: var(--t-vio-ink) !important; }
+
+/* ---- หน้าสินค้า: ใช้หน้าตาเดียวกับหน้าตลาดนัด (พื้นทุ่งหญ้า + การ์ดขาวมุมมน + เขียวมะนาว) ---- */
+.pp { background: transparent; isolation: isolate; }
+.pp::before {
+  content: ""; position: absolute; inset: -12px; z-index: -1; pointer-events: none;
+  background: url("/assets/bg-meadow.jpg") center top / cover no-repeat;
+  filter: blur(2.5px) saturate(0.92);
+}
+.pp::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: rgb(255 255 255 / 0.18); }
+.pp-top { background: #fff; box-shadow: 0 1px 0 var(--border-soft); padding-inline: 10px; }
+.pp-top-btn { background: var(--surface-2); }
+.pp-top-btn b { background: #f97316; color: #fff; }
+.pp-scroll { padding: 12px 12px 16px; display: flex; flex-direction: column; gap: 12px; }
+.pp-main, .pp-sheet, .pp-more {
+  background: #fff; border-radius: 18px; box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 18px rgb(16 24 40 / 0.06);
+}
+.pp-main { padding: 12px 0 16px; overflow: hidden; }
+.pp-gallery { padding: 0 12px; }
+.pp-info { padding: 16px 16px 0; }
+.pp-stats {
+  margin-top: 14px; padding: 12px 14px; border-radius: 14px;
+  background: var(--primary-soft); border: 1px solid #e3f8b4;
+}
+.pp-stats > div + div { border-left-color: #d9f99d; }
+.pp-stats small { color: #4d7c0f; font-weight: 600; }
+.pp-sheet { border-top: 0; padding: 2px 16px 14px; }
+.pp-sheet .pp-row:last-of-type { border-bottom: 0; }
+.pp-shop { margin: 10px 0 2px; }
+.pp-shop.pdetail-shop-card { background: var(--t-lime-soft, #f7fee7); border-color: #d9f99d; }
+.pp-more { padding: 18px 0 18px; }
+.pp-more h3 { margin-top: 0; }
+.pp-card { background: #fff; }
+.pp-bar { background: #fff; box-shadow: 0 -1px 0 var(--border-soft); border-top: 0; }
+.pp-bar .btn.pp-buy-btn { background: var(--primary); color: var(--primary-ink, #1a2e05); border-color: transparent; font-weight: 700; box-shadow: 0 2px 0 #9fcf1c; }
+.pp-bar .btn.pp-buy-btn:hover:not(:disabled) { background: var(--primary-hover); }
+.pp-bar .btn.pp-buy-btn:disabled { background: #e5e7eb; color: #9ca3af; box-shadow: none; }
+@media (min-width: 900px) {
+  .pp-scroll { align-items: center; padding: 18px 24px 24px; gap: 16px; }
+  .pp-main, .pp-sheet, .pp-more { width: min(1080px, 100%); }
+  .pp-main { padding: 20px 24px 24px; }
+  .pp-sheet { padding: 4px 24px 18px; }
+  .pp-more-row, .pp-more h3 { width: 100%; }
+}
+
+/* ส่งข้อความหาผู้ขาย (แบบ Facebook Marketplace) */
+.pp-ask { margin-top: 14px; border: 1.5px solid #bae6fd; border-radius: 16px; overflow: hidden; background: #fff; }
+.pp-ask-h {
+  display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 14px;
+  background: var(--t-sky); color: var(--t-sky-ink); font-size: 15.5px; font-weight: 700;
+}
+.pp-ask-ic { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: #0284c7; }
+.pp-ask-quick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 12px 14px 0; }
+.pp-ask-quick::-webkit-scrollbar { display: none; }
+.pp-ask-quick button {
+  flex-shrink: 0; min-height: 34px; padding: 0 12px; border-radius: 999px; font: inherit; font-size: 13.5px; font-weight: 600;
+  border: 1px solid var(--t-sky-line, #bae6fd); background: var(--t-sky-soft, #f0f9ff); color: var(--t-sky-ink); cursor: pointer;
+}
+.pp-ask-quick button.is-on { background: var(--t-sky); border-color: #7dd3fc; }
+.pp-ask-form { display: flex; gap: 8px; padding: 10px 14px 14px; }
+.pp-ask-form input {
+  flex: 1; min-width: 0; height: 44px; padding: 0 14px; border-radius: 999px; font: inherit; font-size: 15px;
+  border: 1px solid var(--border) !important; background: var(--surface-2) !important; outline: none; box-shadow: none !important;
+}
+.pp-ask-form input:focus { border-color: #38bdf8 !important; background: #fff !important; }
+.pp-ask-send {
+  flex-shrink: 0; height: 44px; padding: 0 20px; border: 0; border-radius: 999px; font: inherit; font-size: 15px; font-weight: 700;
+  background: #0284c7; color: #fff; cursor: pointer;
+}
+.pp-ask-send:disabled { background: #e5e7eb; color: #9ca3af; cursor: default; }
+.pp-ask-sent { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px; font-size: 14.5px; font-weight: 600; color: #166534; }
+.pp-ask-sent span { display: inline-flex; align-items: center; gap: 6px; }
+.pp-ask-go { border: 0; border-radius: 999px; padding: 8px 16px; font: inherit; font-size: 14px; font-weight: 700; background: var(--t-sky); color: var(--t-sky-ink); cursor: pointer; }
+.pp-scroll > * { flex-shrink: 0; }
+
+/* ราคา กับ ขายแล้ว ต้องใช้ตัวอักษรขนาดและน้ำหนักเดียวกัน */
+.pp-stats strong, .pp-stats > div + div strong { font-size: 22px; font-weight: 700; letter-spacing: 0; line-height: 1.3; }
+
+/* ==========================================================================
+   โปรไฟล์ร้าน (แนวคิดหน้าโปรไฟล์เฟซบุ๊ก แต่สีและภาพประกอบของเรา) — ใช้ทั้ง "ร้านของฉัน" และหน้าร้านที่คนอื่นเปิดดู
+   ========================================================================== */
+.sp { display: flex; flex-direction: column; gap: 12px; }
+.sp-head, .sp-block {
+  background: #fff; border-radius: 18px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 18px rgb(16 24 40 / 0.06);
+}
+.sp-head { overflow: hidden; }
+/* ภาพปก: รูปสินค้าจริงของร้าน */
+.sp-cover { position: relative; height: 150px; display: grid; gap: 2px; background: var(--t-lime); }
+.sp-cover.tone-sky { background: var(--t-sky); }
+.sp-cover.tone-lavender { background: var(--t-vio); }
+.sp-cover.tone-peach { background: var(--t-tan); }
+.sp-cover.tone-yellow { background: var(--t-amb); }
+.sp-cover.tone-pink { background: #fce7f3; }
+.sp-cover.n2 { grid-template-columns: 1fr 1fr; }
+.sp-cover.n3 { grid-template-columns: 2fr 1fr; grid-template-rows: 1fr 1fr; }
+.sp-cover.n3 img:first-child { grid-row: span 2; }
+.sp-cover img { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; }
+.sp-cover::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 55%, rgb(0 0 0 / 0.18)); }
+/* โลโก้ใหญ่ทับขอบปก + ชื่อ + ตัวเลข */
+.sp-id { position: relative; padding: 0 16px; }
+.sp-id .shop-logo.sp-logo {
+  position: relative; z-index: 1; width: 96px; height: 96px; margin-top: -48px; font-size: 38px;
+  border-radius: 28px; box-shadow: 0 0 0 4px #fff, 0 6px 16px rgb(16 24 40 / 0.14);
+}
+.sp-name { margin: 10px 0 0; font-size: 24px; font-weight: 700; line-height: 1.3; letter-spacing: 0; word-break: break-word; }
+.sp-tagline { margin: 4px 0 0; font-size: 14.5px; color: var(--ink-2); line-height: 1.5; }
+.sp-stats { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+.sp-stats b { color: var(--ink); font-weight: 700; }
+.sp-avs { display: flex; margin-top: 10px; padding-left: 6px; }
+.sp-avs .avatar.small { width: 30px; height: 30px; font-size: 13px; margin-left: -6px; box-shadow: 0 0 0 2px #fff; }
+/* ปุ่มแถวโปรไฟล์: ปุ่มหลักเขียวมะนาว ปุ่มรองเทา */
+.sp-actions { display: flex; gap: 8px; padding: 14px 16px 16px; }
+.sp-actions .btn { flex: 1; min-height: 44px; border-radius: 12px; font-size: 15px; font-weight: 700; justify-content: center; border: 0; white-space: nowrap; }
+.sp-actions .btn.sp-btn-main { background: var(--primary); color: var(--primary-ink, #1a2e05); box-shadow: 0 2px 0 #9fcf1c; }
+.sp-actions .btn.sp-btn-main:hover { background: var(--primary-hover); }
+.sp-actions .btn.sp-btn-main.is-on { background: var(--primary-soft); color: var(--primary-strong); box-shadow: inset 0 0 0 1.5px #bef264; }
+.sp-actions .btn.sp-btn-2 { background: var(--surface-2); color: var(--ink); }
+.sp-actions .btn.sp-btn-2:hover { background: #e9ebe4; }
+/* การ์ดข้อมูล */
+.sp-block { padding: 16px; }
+.sp-block-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+.sp-block-h h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.sp-count { font-size: 14px; color: var(--muted); }
+.sp-intro { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.sp-intro li { display: flex; align-items: center; gap: 12px; font-size: 15px; color: var(--ink-2); }
+.sp-intro li svg { flex-shrink: 0; color: var(--muted); }
+.sp-intro b { color: var(--ink); font-weight: 600; }
+.sp-block .promo-chips, .sp-block .pchips { margin-top: 12px; }
+/* เจ้าของร้าน: การ์ดโปรไฟล์คนละใบ */
+.sp-owners { display: grid; grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); gap: 10px; }
+.sp-owner {
+  position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0;
+  padding: 16px 10px 14px; border-radius: 14px; background: var(--surface-2); text-align: center; font: inherit; color: inherit; border: 0;
+}
+.sp-owner .avatar.sp-owner-av { width: 68px; height: 68px; font-size: 26px; margin-bottom: 8px; }
+.sp-owner strong { max-width: 100%; font-size: 15px; font-weight: 700; }
+.sp-owner strong small { font-weight: 500; color: var(--muted); }
+.sp-owner > small { max-width: 100%; font-size: 13px; color: var(--muted); }
+.sp-owner .sp-owner-class { font-size: 12px; }
+.sp-owner-x {
+  position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; display: grid; place-items: center;
+  border: 0; border-radius: 50%; background: #fff; color: var(--muted); cursor: pointer;
+}
+.sp-owner-add { cursor: pointer; background: var(--primary-soft); }
+.sp-owner-add:hover { background: #ecfbcf; }
+.sp-owner-plus { width: 68px; height: 68px; margin-bottom: 8px; border-radius: 50%; display: grid; place-items: center; background: #fff; color: var(--primary-strong); }
+/* แท็บหน้าร้าน (คนอื่นเปิดดู) */
+.sp-tabs { display: flex; gap: 8px; }
+.sp-tabs button {
+  flex: 1; min-height: 44px; border-radius: 12px; border: 0; font: inherit; font-size: 15px; font-weight: 700;
+  background: rgb(255 255 255 / 0.9); color: var(--ink-2); cursor: pointer;
+}
+.sp-tabs button.selected { background: var(--primary); color: var(--primary-ink, #1a2e05); }
+/* หน้าร้านเต็มจอ: ใช้กรอบเดียวกับหน้าสินค้า */
+.sp-page .pp-top { gap: 8px; }
+.sp-top-title { flex: 1; min-width: 0; font-size: 17px; font-weight: 700; text-align: center; }
+.sp-top-gap { width: 44px; flex-shrink: 0; }
+.sp-page .store-pgrid { margin: 0; }
+@media (min-width: 900px) {
+  .sp-page .pp-scroll > * { width: min(820px, 100%); }
+  .sp-cover { height: 220px; }
+  .sp-id .shop-logo.sp-logo { width: 120px; height: 120px; margin-top: -60px; font-size: 46px; }
+  .sp-name { font-size: 28px; }
+  .sp-actions { max-width: 460px; }
+}
+/* ร้านของฉัน: หัวโปรไฟล์แทนการ์ดหัวร้านเดิม */
+.myshop .sp { margin-bottom: 4px; }
+.sp-block-h { align-items: center; }
+.sp-invite {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: var(--primary-soft); color: var(--primary-strong); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.sp-invite:hover { background: #ecfbcf; }
+
+/* ---- โปรไฟล์ร้านรอบ 2: แบบหน้าโปรไฟล์เฟซบุ๊กจริง — ภาพปกเต็มด้านบน แผ่นขาวมุมบนมนทับปก โลโก้กลมกลางหน้า ---- */
+.sp-head { position: relative; }
+.sp-cover { height: 190px; }
+.sp-cover::after { background: linear-gradient(180deg, rgb(0 0 0 / 0.06), rgb(0 0 0 / 0.22)); }
+.sp-sheet {
+  position: relative; margin-top: -28px; padding: 0 16px; border-radius: 24px 24px 0 0; background: #fff;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.sp-sheet .shop-logo.sp-logo {
+  width: 124px; height: 124px; margin-top: -78px; border-radius: 50%; font-size: 46px;
+  box-shadow: 0 0 0 5px #fff, 0 8px 20px rgb(16 24 40 / 0.16);
+}
+.sp-sheet .shop-logo.sp-logo img { border-radius: 50%; }
+.sp-sheet .sp-name { margin-top: 12px; font-size: 25px; }
+.sp-sheet .sp-stats { justify-content: center; gap: 0; margin-top: 6px; font-size: 14.5px; }
+.sp-sheet .sp-stats span + span::before { content: "·"; margin: 0 7px; color: var(--muted); }
+.sp-sheet .sp-tagline { margin-top: 8px; }
+.sp-sheet .sp-avs { align-self: stretch; display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 0; font-size: 14.5px; color: var(--ink-2); text-align: left; }
+.sp-avs-pics { display: flex; flex-shrink: 0; padding-left: 8px; }
+.sp-avs-pics .avatar.small { width: 36px; height: 36px; font-size: 15px; margin-left: -8px; box-shadow: 0 0 0 2px #fff; }
+.sp-actions { padding-top: 14px; }
+/* สินค้าที่ร้านขาย: แถวเลื่อนข้าง */
+.sp-goods { padding-inline: 0; }
+.sp-goods .sp-block-h, .sp-goods .sp-empty { padding-inline: 16px; }
+.sp-goods > :last-child:not(.sp-slide):not(.sp-empty) { margin: 12px 16px 0; }
+.sp-slide { display: flex; gap: 10px; overflow-x: auto; padding: 0 16px 4px; scroll-snap-type: x proximity; scrollbar-width: none; }
+.sp-slide::-webkit-scrollbar { display: none; }
+.sp-good {
+  flex: 0 0 136px; scroll-snap-align: start; display: flex; flex-direction: column; gap: 4px; padding: 0; border: 0;
+  background: none; text-align: left; font: inherit; color: inherit; cursor: pointer;
+}
+.sp-good-img { display: block; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.sp-good-img img, .sp-good-img > * { width: 100%; height: 100%; object-fit: cover; }
+.sp-good-name { font-size: 14px; line-height: 1.4; color: var(--ink-2); min-height: 2.8em; }
+.sp-good b { font-size: 15.5px; font-weight: 700; }
+.sp-empty { margin: 0; color: var(--muted); font-size: 14px; }
+/* รีวิว: 3 อันแรก */
+.sp-reviews:not(.is-all) .reviews > .review:nth-child(n+4) { display: none; }
+.sp-more { width: 100%; min-height: 42px; margin-top: 10px; border: 0; border-radius: 12px; background: var(--surface-2); font: inherit; font-size: 14.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+/* เส้นแบ่งในร้านของฉัน: ส่วนที่ลูกค้าเห็น / ส่วนของเจ้าของร้าน */
+.sp-divider { display: flex; align-items: center; gap: 10px; margin: 6px 2px 2px; color: var(--ink-2); font-size: 12.5px; font-weight: 600; }
+.sp-divider::before, .sp-divider::after { content: ""; flex: 1; height: 1px; background: rgb(17 19 21 / 0.22); }
+.sp-divider span { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; background: rgb(255 255 255 / 0.85); white-space: nowrap; }
+@media (min-width: 900px) {
+  .sp-cover { height: 260px; }
+  .sp-sheet .shop-logo.sp-logo { width: 150px; height: 150px; margin-top: -96px; }
+  .sp-actions { max-width: 520px; margin-inline: auto; }
+}
+
+/* ---- หน้าสินค้า/หน้าร้าน: พื้นทุ่งหญ้าอ่อนเท่าหน้าอื่น (ม่านขาวแบบเดียวกับ body::after) ---- */
+.pp::after {
+  background: linear-gradient(180deg, rgba(252, 253, 248, 0.54) 0%, rgba(249, 252, 245, 0.46) 55%, rgba(248, 251, 243, 0.52) 100%);
+}
+.sp-slide { scroll-padding-inline: 16px; }
+
+/* ---- โปรไฟล์ร้านรอบ 3: ปกรูปเดียว · สินค้าเป็นตารางแบบ Shopee · เจ้าของร้านเล็กลง · รีวิวเด่นขึ้น ---- */
+.sp-cover { display: block; height: 230px; }
+.sp-cover img { width: 100%; height: 100%; object-fit: cover; }
+/* สินค้า: ตาราง 2 คอลัมน์ ใช้การ์ดเดียวกับหน้าตลาดนัด */
+.sp-goods { padding-inline: 12px; padding-bottom: 12px; }
+.sp-goods .sp-block-h, .sp-goods .sp-empty { padding-inline: 4px; }
+.sp-goods > .promo-chips, .sp-goods > .pchips, .sp-goods > div:not(.pgrid):not(.sp-block-h) { margin: 0 4px 12px; }
+.sp-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; }
+.sp-grid .pcard { box-shadow: none; border: 1px solid var(--border-soft); }
+@media (min-width: 720px) { .sp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 900px) { .sp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+/* เจ้าของร้าน: แถวเล็ก รูป 40px + ชื่อ + บทบาท */
+.sp-owners { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.sp-owner { flex-direction: row; align-items: center; gap: 10px; padding: 8px 10px; text-align: left; border-radius: 12px; }
+.sp-owner .avatar.sp-owner-av { width: 40px; height: 40px; font-size: 16px; margin: 0; flex-shrink: 0; }
+.sp-owner-txt { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.sp-owner strong { font-size: 14.5px; }
+.sp-owner-txt > small { font-size: 12.5px; color: var(--muted); }
+.sp-owner-x { position: static; width: 26px; height: 26px; flex-shrink: 0; }
+/* รีวิว: เด่นขึ้น */
+.sp-reviews .sp-block-h h2 { font-size: 19px; }
+.sp-rate { display: flex; align-items: center; gap: 18px; padding: 14px; margin-bottom: 6px; border-radius: 16px; background: var(--t-amb, #fef3c7); }
+.sp-rate-big { display: flex; flex-direction: column; align-items: center; flex-shrink: 0; min-width: 92px; }
+.sp-rate-big strong { font-size: 44px; font-weight: 800; line-height: 1; color: var(--ink); }
+.sp-rate-stars { margin-top: 6px; font-size: 17px; letter-spacing: 1px; color: #f59e0b; }
+.sp-rate-big small { margin-top: 2px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+.sp-rate-bars { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; gap: 5px; }
+.sp-rate-bars li { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--ink-2); }
+.sp-rate-bars li > span { width: 12px; flex-shrink: 0; font-weight: 600; }
+.sp-rate-bars i { flex: 1; height: 8px; border-radius: 99px; background: rgb(255 255 255 / 0.8); overflow: hidden; }
+.sp-rate-bars b { display: block; height: 100%; border-radius: 99px; background: #f59e0b; }
+.sp-rate-bars small { width: 18px; text-align: right; }
+.sp-reviews .review { padding: 14px 0; gap: 12px; }
+.sp-reviews .review .avatar.small { width: 42px; height: 42px; font-size: 17px; }
+.sp-reviews .review strong { font-size: 15.5px; }
+.sp-reviews .review .stars { font-size: 16px; color: #f59e0b; }
+.sp-reviews .review p { font-size: 15.5px; line-height: 1.55; color: var(--ink); margin: 4px 0; }
+.sp-reviews .review small { font-size: 12.5px; }
+
+/* ---- ปั้นร้าน: หน้าแรกเลือกหมวดก่อน (ขายอีกรอบ · ตั้งร้านค้าใหม่ · บทเรียนจากอาจารย์) แล้วค่อยเข้าหน้าย่อย ---- */
+.lp-title { margin: 4px 2px 0; font-size: 24px; font-weight: 700; color: var(--ink); }
+.lp-choices { display: flex; flex-direction: column; gap: 14px; }
+.lp-choice {
+  display: flex; align-items: center; gap: 16px; width: 100%;
+  padding: 20px 18px; min-height: 108px; text-align: left;
+  background: #fff; border: 1px solid var(--border-soft); border-radius: 22px;
+  box-shadow: 0 6px 20px -14px rgb(15 23 42 / 0.25);
+  color: var(--ink); cursor: pointer; transition: transform .12s, box-shadow .12s;
+}
+.lp-choice:hover { box-shadow: 0 10px 26px -14px rgb(15 23 42 / 0.32); }
+.lp-choice:active { transform: scale(.985); }
+.lp-choice:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.lp-choice .em-art.lg { --s: 68px; }
+.lp-choice-txt { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.lp-choice-txt strong { font-size: 19px; font-weight: 700; }
+.lp-choice-txt small { font-size: 14px; color: var(--muted); }
+.lp-choice > svg { color: var(--muted); flex-shrink: 0; }
+.lp-choice .status-chip { flex-shrink: 0; }
+.lp-back-row { display: flex; align-items: center; gap: 8px; margin: 0 0 2px; }
+.lp-back-row h1 { margin: 0; font-size: 21px; font-weight: 700; color: var(--ink); }
+.lp-back {
+  display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0;
+  border-radius: 999px; border: 1px solid var(--border-soft); background: #fff; color: var(--ink); cursor: pointer;
+}
+.lp-back:hover { background: var(--surface-2); }
+.lp-sub.is-relist .bh-relist-card { margin-top: 0; }
+
+/* ---- บทเรียน (แท็บของนักเรียน): บทความของอาจารย์แสดงทันที ---- */
+.lp-lessons .lp-title { margin-bottom: -4px; }
+
+/* ---- ร้านของฉัน → คำสั่งซื้อ: บล็อกสถานะ 4 ช่อง ----
+   ตั้งใจให้ต่างจากการ์ดตัวเลขร้านด้านบน (การ์ดขาว + ภาพประกอบ): ที่นี่เป็นพื้นสีเต็มตามสถานะ ตัวเลขใหญ่ กดเลือกแล้วเป็นสีทึบ */
+.ob-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 560px) { .ob-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ob {
+  --bg: #f3f4f6; --ink: #374151; --solid: #374151;
+  position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; align-items: end;
+  gap: 2px 8px; min-height: 92px; padding: 14px 14px 12px; text-align: left;
+  background: var(--bg); color: var(--ink); border: 0; border-radius: 18px; cursor: pointer;
+  transition: background .15s, color .15s, transform .12s, box-shadow .15s;
+}
+.ob-amb { --bg: #fff3d6; --ink: #9a5a06; --solid: #f59e0b; }
+.ob-grn { --bg: #e3f6e9; --ink: #166534; --solid: #22a55a; }
+.ob-red { --bg: #ffe9e6; --ink: #b42318; --solid: #ef4444; }
+.ob-vio { --bg: #efe9ff; --ink: #5b21b6; --solid: #8b5cf6; }
+.ob-ic {
+  grid-column: 2; grid-row: 1; align-self: start; display: grid; place-items: center;
+  width: 32px; height: 32px; border-radius: 999px; background: #fff; color: var(--solid);
+}
+.ob-n { grid-column: 1; grid-row: 1; font-size: 30px; font-weight: 800; line-height: 1; align-self: start; }
+.ob-l { grid-column: 1 / -1; grid-row: 2; font-size: 14.5px; font-weight: 700; }
+.ob:hover { filter: saturate(1.15); }
+.ob:active { transform: scale(.98); }
+.ob:focus-visible { outline: 3px solid var(--solid); outline-offset: 2px; }
+.ob.is-on { background: var(--solid); color: #fff; box-shadow: 0 8px 20px -10px var(--solid); }
+.ob.is-on .ob-ic { color: var(--solid); }
+.ob.is-on::after {
+  content: ""; position: absolute; left: 50%; bottom: -7px; width: 14px; height: 14px; margin-left: -7px;
+  background: var(--solid); border-radius: 3px; transform: rotate(45deg);
+}
+@media (prefers-reduced-motion: reduce) { .ob { transition: none; } }
+
+/* ---- หน้าแก้ไขสินค้า (ProductPlanEditor): ปรับได้ทุกค่าเหมือนปั้นร้าน ---- */
+.pe .pe-round { flex-shrink: 0; margin-right: 4px; }
+.pe-card { background: #fff; border-radius: 18px; padding: 16px; box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 18px rgb(16 24 40 / 0.06); display: flex; flex-direction: column; gap: 14px; }
+.pe-h { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
+.pe-h span { font-size: 12.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: var(--primary-soft); color: #3f6212; }
+.pe-sub { margin: 2px 0 -6px; font-size: 14.5px; font-weight: 700; color: var(--ink-2); }
+.pe-field { display: flex; flex-direction: column; gap: 7px; }
+.pe-l { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.pe-text {
+  width: 100%; min-height: 46px; padding: 10px 12px; font: inherit; font-size: 15.5px; color: var(--ink);
+  background: #fff; border: 1px solid var(--border); border-radius: 12px;
+}
+textarea.pe-text { resize: vertical; line-height: 1.5; }
+.pe-text:focus, .pe-num:focus-within, .pe-cost select:focus { outline: 2px solid var(--primary); outline-offset: 1px; border-color: transparent; }
+.pe-num { display: flex; align-items: center; min-height: 46px; border: 1px solid var(--border); border-radius: 12px; background: #fff; overflow: hidden; }
+.pe-num input { flex: 1; min-width: 0; padding: 10px 12px; border: 0; font: inherit; font-size: 16px; font-weight: 600; background: transparent; color: var(--ink); }
+.pe-num input:focus { outline: none; }
+.pe-num b { padding: 0 12px; font-size: 14px; font-weight: 600; color: var(--muted); background: var(--surface-2); align-self: stretch; display: grid; place-items: center; }
+.pe-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-chip {
+  display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 7px 14px; font: inherit; font-size: 14.5px;
+  border: 1px solid var(--border); border-radius: 999px; background: #fff; color: var(--ink); cursor: pointer; text-align: left;
+}
+.pe-chip.is-on { background: var(--primary-soft); border-color: #a3d13b; font-weight: 600; }
+.pe-add-line { display: flex; gap: 8px; }
+.pe-add-line .pe-text { min-height: 40px; padding: 8px 12px; font-size: 14.5px; }
+.pe-mini { flex-shrink: 0; padding: 0 16px; border: 0; border-radius: 12px; background: var(--surface-2); font: inherit; font-weight: 600; cursor: pointer; }
+.pe-mini:disabled { opacity: .5; cursor: default; }
+.pe-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pe-seg button {
+  display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; text-align: left; font: inherit; cursor: pointer;
+  border: 1.5px solid var(--border); border-radius: 14px; background: #fff; color: var(--ink);
+}
+.pe-seg button strong { font-size: 15.5px; }
+.pe-seg button small { font-size: 13px; color: var(--muted); }
+.pe-seg button.is-on { border-color: #84cc16; background: var(--primary-soft); box-shadow: inset 0 0 0 1px #84cc16; }
+.pe-cost { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--surface-2); }
+.pe-cost-top { display: flex; align-items: center; gap: 8px; }
+.pe-cost select { flex: 1; min-height: 40px; padding: 6px 10px; font: inherit; font-size: 14.5px; font-weight: 600; border: 1px solid var(--border); border-radius: 10px; background: #fff; color: var(--ink); }
+.pe-cost-nums { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pe-cost-nums label { display: flex; flex-direction: column; gap: 4px; }
+.pe-cost-nums small { font-size: 12.5px; color: var(--muted); }
+.pe-x { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border: 0; border-radius: 10px; background: #fff; color: var(--muted); cursor: pointer; }
+.pe-x:hover { color: #dc2626; }
+.pe-addrow { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; border: 1px solid var(--border); border-radius: 12px; background: #fff; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.pe-addrow:hover { background: var(--surface-2); }
+.pe-calc { display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 14px; border-radius: 12px; background: #f0f9e4; font-size: 14.5px; color: var(--ink-2); }
+.pe-calc b { color: var(--ink); }
+.pe-calc.is-bad { background: #fff1ef; color: #b42318; }
+.pe-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.pe-need { display: flex; align-items: center; gap: 6px; margin: 0; padding: 10px 14px; border-radius: 12px; background: #fff7e6; color: #9a5a06; font-size: 14px; font-weight: 600; }
+.pe-missing { padding: 24px; text-align: center; color: var(--muted); }
+/* รูป */
+.pe-photos { gap: 10px; }
+.pe-photo-main { aspect-ratio: 4 / 3; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.pe-photo-main img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pe-photo-empty { display: grid; place-items: center; width: 100%; height: 100%; color: var(--muted); }
+.pe-thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
+.pe-thumb { position: relative; width: 68px; height: 68px; }
+.pe-thumb-img { width: 100%; height: 100%; padding: 0; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; cursor: pointer; background: #fff; }
+.pe-thumb-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pe-thumb.is-main .pe-thumb-img { border: 2px solid #84cc16; }
+.pe-thumb i { position: absolute; left: 4px; bottom: 4px; padding: 1px 6px; border-radius: 6px; background: #84cc16; color: #1a2e05; font-size: 10.5px; font-style: normal; font-weight: 700; }
+.pe-thumb-x { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 999px; background: var(--ink); color: #fff; cursor: pointer; }
+.pe-thumb-add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; width: 68px; height: 68px; border: 1.5px solid var(--border); border-radius: 12px; background: #fff; font-size: 11.5px; font-weight: 600; color: var(--ink-2); cursor: pointer; text-align: center; }
+.pe-thumb-add.is-busy { opacity: .6; cursor: progress; }
+.pe-bar .btn { gap: 6px; }
+@media (min-width: 720px) { .pe-scroll { padding-inline: max(12px, calc((100% - 680px) / 2)); } }
+.pp-bar .btn.pe-save { background: var(--surface-2); color: var(--ink); border-color: transparent; box-shadow: none; font-weight: 700; }
+.pp-bar .btn.pe-save:hover:not(:disabled) { background: #e9ebef; }
+.pp-bar .btn.pe-save:disabled { opacity: .55; }
+@media (max-width: 559px) { .ob.is-on::after { display: none; } }
+
+/* ---- หน้าเพิ่มสินค้า (SetupRoad v43): 6 ขั้นเป็นบล็อกแยกใหญ่ ๆ ไม่มีช่วงที่ 1/3 และการ์ดภาพรวมสีม่วง ---- */
+.sr { display: flex; flex-direction: column; gap: 16px; }
+.sr-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 720px) { .sr-steps { grid-template-columns: 1fr 1fr; } }
+.sr-step {
+  position: relative; display: flex; align-items: center; gap: 16px; width: 100%; min-height: 112px;
+  padding: 18px 16px 18px 18px; text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: #fff; border: 2px solid transparent; border-radius: 22px;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 22px -12px rgb(16 24 40 / 0.22);
+  transition: transform .12s, box-shadow .15s;
+}
+.sr-step:hover { box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 12px 26px -12px rgb(16 24 40 / 0.3); }
+.sr-step:active { transform: scale(.985); }
+.sr-step:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.sr-step.is-current { border-color: #a3e635; background: linear-gradient(180deg, #fbffef 0%, #fff 70%); }
+.sr-art { position: relative; flex-shrink: 0; }
+.sr-art .em-art.lg { --s: 72px; border-radius: 22px; }
+.sr-tick {
+  position: absolute; right: -4px; bottom: -4px; display: grid; place-items: center; width: 24px; height: 24px;
+  border-radius: 999px; background: #22a55a; color: #fff; border: 2px solid #fff;
+}
+.sr-txt { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; flex: 1; min-width: 0; }
+.sr-k { font-size: 13px; font-weight: 700; color: #4d7c0f; letter-spacing: .01em; }
+.sr-txt strong { font-size: 19px; font-weight: 700; line-height: 1.3; }
+.sr-txt .status-chip { margin-top: 2px; }
+.sr-go { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.sr-step.is-current .sr-go { background: var(--primary); color: #1a2e05; }
+.sr-cta { display: flex; flex-direction: column; gap: 8px; }
+.sr-cta .btn.sr-cta-btn { min-height: 52px; font-size: 16.5px; font-weight: 700; background: var(--primary); color: #1a2e05; border-color: transparent; box-shadow: 0 2px 0 #9fcf1c; }
+@media (prefers-reduced-motion: reduce) { .sr-step { transition: none; } }
+
+/* ---- ร้านของฉัน → แท็บ "สินค้าและโปรโมชัน" (v44 ProductsTab): สองการ์ด สินค้า / โปรโมชัน แถวเรียบ ๆ ---- */
+.pt { display: flex; flex-direction: column; gap: 14px; }
+.pt-card { background: #fff; border-radius: 20px; padding: 16px; box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 18px rgb(16 24 40 / 0.06); display: flex; flex-direction: column; gap: 12px; }
+.pt-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pt-head h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 18px; font-weight: 700; color: var(--ink); }
+.pt-head h2 span { min-width: 26px; padding: 2px 8px; border-radius: 999px; background: var(--surface-2); font-size: 13px; font-weight: 700; text-align: center; color: var(--ink-2); }
+.pt-add { display: inline-flex; align-items: center; gap: 5px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--primary); color: #1a2e05; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.pt-add:hover { background: var(--primary-hover); }
+.pt-list { display: flex; flex-direction: column; }
+.pt-list > * + * { border-top: 1px solid var(--border-soft); }
+.pt-empty { margin: 0; padding: 14px; border-radius: 14px; background: var(--surface-2); color: var(--muted); font-size: 14.5px; text-align: center; }
+/* แถวสินค้า */
+.pt-row, .pt-prow { display: flex; align-items: center; gap: 10px; padding: 12px 0; }
+.pt-main { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 14px; }
+.pt-main:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.pt-thumb { width: 60px; height: 60px; flex-shrink: 0; border-radius: 14px; overflow: hidden; background: var(--surface-2); }
+.pt-thumb img, .pt-thumb .product-art { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pt-txt { display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0; }
+.pt-txt strong { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+.pt-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px; font-size: 13.5px; color: var(--muted); }
+.pt-meta b { font-size: 15px; font-weight: 700; color: var(--ink); }
+.pt-meta s { font-size: 12.5px; }
+.pt-meta .is-out { color: #dc2626; font-weight: 600; }
+.pt-promos { display: flex; flex-wrap: wrap; gap: 4px; }
+.pt-promo { padding: 2px 8px; border-radius: 6px; background: #fff1e6; color: #c2410c; font-size: 12px; font-weight: 700; }
+.pt-edit { display: grid; place-items: center; width: 32px; height: 32px; flex-shrink: 0; border-radius: 999px; background: var(--surface-2); color: var(--ink-2); }
+.pt-main:hover .pt-edit { background: var(--primary-soft); color: #3f6212; }
+.pt-side { display: flex; flex-direction: column; align-items: center; gap: 4px; flex-shrink: 0; min-width: 52px; }
+.pt-side small { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.pt-switch .switch-label { display: none; }
+.pt-row.is-off .pt-thumb, .pt-row.is-off .pt-txt { opacity: .5; }
+/* โปรโมชัน */
+.pt-create { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.pt-new {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; min-height: 92px;
+  border: 1px solid var(--border-soft); border-radius: 16px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--ink); cursor: pointer; text-align: center;
+}
+.pt-new > svg:last-child { color: var(--muted); }
+.pt-new:hover { background: var(--surface-2); }
+.pt-pbadge { display: grid; place-items: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 12px; font-size: 17px; font-weight: 800; }
+.t-discount .pt-pbadge { background: #fff1e6; color: #ea580c; }
+.t-voucher .pt-pbadge { background: #e0f2fe; color: #0369a1; }
+.t-code .pt-pbadge { background: #ede9fe; color: #6d28d9; }
+.pt-prow .pt-side { flex-direction: row; gap: 6px; }
+.pt-state { align-self: flex-start; padding: 1px 8px; border-radius: 6px; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 700; }
+.pt-prow.is-off .pt-pbadge, .pt-prow.is-off .pt-txt strong { opacity: .55; }
+.pt-del { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 999px; background: none; color: var(--muted); cursor: pointer; }
+.pt-del:hover { background: #fff1ef; color: #dc2626; }
+
+/* ==========================================================================
+   v46 หน้างาน ฟีล Google Classroom (เจ้าของส่งภาพตัวอย่าง): โพสต์ข้อความธรรมดา + แผ่น "งานของคุณ" ติดล่าง (wk-*)
+   ไม่มีไอคอน/ภาพประกอบ ใช้แค่โทนสีของแอป
+   ========================================================================== */
+.wk { background: #fff; }
+.wk-top { background: var(--primary-soft); }
+.wk-missing { padding: 40px 20px; text-align: center; color: var(--muted); }
+.wk-scroll { background: #fff; }
+.wk-post { max-width: 720px; margin: 0 auto; padding: 22px 20px 28px; }
+.wk-post h1 { margin: 0; font-size: 25px; line-height: 1.35; font-weight: 600; color: var(--ink); }
+.wk-pts { margin: 8px 0 0; font-size: 15.5px; color: var(--ink-2); }
+.wk-post hr { margin: 18px -20px; border: 0; border-top: 1px solid var(--border); }
+.wk-body { margin: 0; font-size: 16px; line-height: 1.75; color: var(--ink); }
+.wk-att-h { margin: 26px 0 10px; font-size: 16px; font-weight: 600; }
+.wk-atts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px; }
+.wk-att { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.wk-att-prev {
+  position: relative; display: block; height: 128px; border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden;
+  background: var(--primary-soft);
+}
+.wk-att-prev iframe { position: absolute; top: 0; left: 0; width: 200%; height: 200%; border: 0; transform: scale(.5); transform-origin: 0 0; pointer-events: none; background: #fff; }
+.wk-att-prev img { width: 100%; height: 100%; object-fit: cover; }
+.wk-att-link { display: grid; place-items: center; height: 100%; padding: 0 12px; color: var(--muted); font-size: 13px; word-break: break-all; }
+.wk-att:hover .wk-att-prev { border-color: #b5d96a; }
+.wk-att-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; }
+.wk-att-kind, .wk-kind {
+  flex-shrink: 0; display: inline-grid; place-items: center; height: 24px; padding: 0 7px; border-radius: 7px;
+  background: var(--surface-2); color: var(--ink-2); font-size: 11.5px; font-weight: 700;
+}
+.wk-att-kind.k-pdf, .wk-kind.k-pdf { background: #fde8e6; color: #c2341f; }
+.wk-att-kind.k-link, .wk-att-kind.k-canva, .wk-kind.k-link, .wk-kind.k-canva { background: #e0f2fe; color: #0369a1; }
+
+/* แผ่น "งานของคุณ" ติดล่าง */
+.wk-sheet {
+  flex-shrink: 0; max-height: 62vh; overflow-y: auto; padding: 8px 20px calc(18px + var(--safe-bottom, 0px));
+  background: #f7faf0; border-radius: 26px 26px 0 0; box-shadow: 0 -6px 24px rgba(30, 60, 10, .08);
+}
+.wk-sheet > * { max-width: 720px; margin-left: auto; margin-right: auto; }
+.wk-grab { display: block; width: 40px; height: 5px; margin: 4px auto 12px; border-radius: 3px; background: #cfd6c4; }
+.wk-sheet-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.wk-sheet-h h2 { margin: 0; font-size: 19px; font-weight: 600; }
+.wk-sheet-r { color: var(--ink-2); font-size: 15px; text-align: right; }
+.wk-sheet-r b { font-size: 18px; color: #3f6212; }
+.wk-sheet-r .is-done { color: #3f6212; font-weight: 600; }
+.wk-sheet-r .is-late { color: #b91c1c; font-weight: 600; }
+.wk-btn {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; height: 52px; margin-top: 12px;
+  border: 0; border-radius: 999px; background: var(--primary); color: var(--primary-ink, #1a2e05); font: inherit; font-size: 16.5px; font-weight: 700;
+  box-shadow: 0 2px 0 #9fcf1c; cursor: pointer;
+}
+.wk-btn:hover:not(:disabled) { background: var(--primary-hover); }
+.wk-btn:disabled { opacity: .6; cursor: default; }
+.wk-btn.is-line { background: #fff; border: 1.5px solid var(--border); box-shadow: none; color: #3f6212; }
+.wk-btn.is-line:hover:not(:disabled) { background: var(--primary-soft); }
+.wk-files { display: grid; gap: 8px; margin-top: 14px; }
+.wk-file { display: flex; align-items: center; min-width: 0; border: 1px solid var(--border); border-radius: 14px; background: #fff; overflow: hidden; }
+.wk-file-main { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 15px; text-align: left; text-decoration: none; cursor: pointer; }
+.wk-file-main:hover { background: #fafbf7; }
+.wk-kind img { width: 36px; height: 36px; margin: 0 -7px; object-fit: cover; border-radius: 7px; }
+.wk-kind:has(img) { height: 36px; padding: 0 7px; background: none; }
+.wk-file-txt { min-width: 0; }
+.wk-file-x { flex-shrink: 0; display: grid; place-items: center; width: 44px; align-self: stretch; border: 0; background: none; color: var(--muted); cursor: pointer; }
+.wk-file-x:hover { background: #fff1ef; color: #dc2626; }
+.wk-note { display: block; width: 100%; box-sizing: border-box; height: 46px; margin-top: 10px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; }
+.wk-menu { display: grid; gap: 8px; margin-top: 12px; }
+.wk-menu-opt { height: 48px; border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--ink); font: inherit; font-size: 15.5px; font-weight: 600; cursor: pointer; }
+.wk-menu-opt:hover { background: var(--primary-soft); }
+.wk-link { display: flex; gap: 8px; }
+.wk-link input { flex: 1; min-width: 0; height: 46px; padding: 0 14px; border: 1px solid var(--border); border-radius: 12px; font: inherit; }
+.wk-link button { padding: 0 16px; border: 0; border-radius: 12px; background: var(--ink); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.wk-link button:disabled { opacity: .4; }
+.wk-feedback { margin: 10px 0 0; padding: 12px 14px; border-radius: 14px; background: var(--primary-soft); font-size: 15px; }
+.wk-note-done { margin: 10px 0 0; padding: 10px 14px; border-radius: 12px; background: #fff; border: 1px solid var(--border-soft); }
+.wk-when { margin: 10px 0 0; color: var(--muted); font-size: 13.5px; }
+.wk-sub { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 0; border: 0; border-top: 1px solid var(--border-soft); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.wk-sheet-h + .wk-sub { margin-top: 8px; }
+.wk-sub-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.wk-sub-txt small { color: var(--muted); font-size: 13px; }
+.wk-sub-wait { color: #a16207; font-weight: 600; font-size: 14px; }
+.wk-view { z-index: 111; }
+.wk-view-title { flex: 1; min-width: 0; text-align: center; font-size: 15px; }
+.wk-view-body { flex: 1; min-height: 0; background: #eef0ea; }
+.wk-view-body iframe { display: block; width: 100%; height: 100%; border: 0; }
+.wk-view-body img { display: block; width: 100%; height: 100%; object-fit: contain; }
+/* การ์ดงานท้ายบทความ */
+.ar-work { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 22px; padding: 12px 14px; border: 1px solid var(--border-soft); border-radius: 16px; background: #fffaf0; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+.ar-work:hover { background: #fff4dc; }
+.ar-work-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ar-work-txt small { color: var(--muted); font-size: 13px; }
+.ar-work-txt strong { font-size: 15.5px; }
+.linkish { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.linkish:hover { text-decoration: underline; }
+/* หน้างานพื้นขาวทั้งหน้าแบบ Classroom (ไม่เห็นทุ่งหญ้าตรงมุมแผ่นล่าง) · ไฟล์แนบกว้างประมาณครึ่งจอ */
+.pp.wk::before, .pp.wk::after { display: none; }
+.pp.wk { background: #fff; }
+.wk-atts { grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); }
+/* v47 ไฟล์ Excel: ภาพตัวอย่างเป็นตารางเส้นบาง ๆ (ดาวน์โหลดไปเปิดในเครื่อง) */
+.wk-att-sheet {
+  position: absolute; inset: 14px 14px 0; border-radius: 6px 6px 0 0; background-color: #fff;
+  background-image: linear-gradient(#d9f27a, #d9f27a), linear-gradient(#e3e8da 1px, transparent 1px), linear-gradient(90deg, #e3e8da 1px, transparent 1px);
+  background-size: 100% 16px, 100% 16px, 44px 100%; background-repeat: no-repeat, repeat, repeat;
+  box-shadow: 0 0 0 1px #e3e8da;
+}
+.wk-att-kind.k-xlsx, .wk-kind.k-xlsx { background: #dcfce7; color: #15803d; }
+a.wk-att { text-decoration: none; }
+.attach-btn.xlsx { text-decoration: none; }
+.wk-atts { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 12px; }
+@media (min-width: 560px) { .wk-atts { grid-template-columns: repeat(auto-fill, minmax(170px, 220px)); } }
+.wk-att-prev { height: 112px; }
+
+/* ===== v48 ร้านของฉัน: หลังร้าน (แทนเส้นแบ่ง + การ์ดตัวเลข 3 ใบ) ===== */
+.bo { margin-top: 10px; padding: 16px; border-radius: var(--radius); background: rgb(255 255 255 / 0.94); box-shadow: 0 1px 2px rgb(17 19 21 / 0.06); }
+.bo-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.bo-head h2 { margin: 0; font-size: 20px; }
+.bo-head span { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-2); font-size: 13px; }
+.bo-stats { display: grid; grid-template-columns: 1fr; gap: 10px; }
+@media (min-width: 400px) { .bo-stats { grid-template-columns: 1fr 1fr; } }
+.bo-stat { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 16px; border: 0; border-radius: var(--radius-sm); text-align: left; font: inherit; color: var(--ink); }
+.bo-sales { background: var(--lime); }
+.bo-todo { background: var(--surface-2, #f3f4f6); cursor: pointer; }
+.bo-todo.is-due { background: #fde7c2; }
+.bo-todo:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.bo-l { font-size: 15px; font-weight: 700; }
+.bo-n { font-size: 40px; line-height: 1.05; font-weight: 800; letter-spacing: -0.5px; }
+.bo-n small { font-size: 16px; font-weight: 700; letter-spacing: 0; }
+.bo-s { font-size: 13px; color: rgb(17 19 21 / 0.7); }
+.myshop .insights-subnav button b { margin-left: 4px; font-weight: 800; }
+.of-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.of { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border: 1px solid rgb(17 19 21 / 0.14); border-radius: 999px; background: rgb(255 255 255 / 0.92); font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.of b { font-weight: 800; }
+.of.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.of:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* ===== v51 การ์ดคำสั่งซื้อ: 3 ขั้น + จุดแดงที่ปุ่มแชท ===== */
+.order-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chat-btn-wrap { position: relative; display: inline-flex; }
+.chat-dot { position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #e5484d; border: 2px solid #fff; pointer-events: none; }
+
+/* ===== v52 ร้านต้องให้ครูอนุมัติ ===== */
+.ab { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; padding: 14px 16px; border-radius: var(--radius); background: #fff4dc; border: 1px solid #f1d28c; }
+.ab-none, .ab-rejected { background: #fdecec; border-color: #f2b8b8; }
+.ab > div { flex: 1; min-width: 0; }
+.ab strong { display: block; font-size: 16px; }
+.ab p { margin: 2px 0 0; font-size: 13.5px; color: var(--ink-2); }
+.sv-form .sv-lead { margin: 0; font-size: 14px; color: var(--ink-2); }
+.sv-group { border: 0; margin: 0; padding: 0; display: grid; gap: 10px; }
+.sv-group legend { font-weight: 800; font-size: 16px; margin-bottom: 6px; padding: 0; }
+.sv-owner, .pay-method, .pf-unit { display: flex; gap: 6px; flex-wrap: wrap; }
+.sv-owner button, .pay-method button, .pf-unit button { min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(17 19 21 / 0.16); background: #fff; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.sv-owner button.is-on, .pay-method button.is-on, .pf-unit button.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.sv-warn { margin: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: #fff4dc; font-size: 13.5px; }
+.sv-next { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); text-align: center; }
+.sa { display: grid; gap: 12px; margin-bottom: 16px; }
+.sa-title { margin: 4px 0 0; font-size: 18px; display: flex; align-items: center; gap: 8px; }
+.sa-title span { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #fde7c2; font-size: 13px; display: inline-grid; place-items: center; }
+.sa-list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); }
+.sa-card { padding: 14px; border-radius: var(--radius); background: #fff; border: 1px solid var(--border-soft, #e5e7eb); display: grid; gap: 10px; }
+.sa-card.is-pending { border-color: #f1d28c; box-shadow: 0 0 0 3px #fff4dc; }
+.sa-head { display: flex; align-items: center; gap: 10px; }
+.sa-head > div { flex: 1; min-width: 0; display: grid; }
+.sa-head small { color: var(--ink-2); }
+.sa-info { margin: 0; display: grid; gap: 6px; }
+.sa-info > div { display: grid; grid-template-columns: 128px 1fr; gap: 8px; font-size: 14px; }
+.sa-info dt { color: var(--ink-2); }
+.sa-info dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.sa-reason dd { color: #b42318; }
+.sa-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.sa-ask { display: grid; gap: 8px; }
+.sa-ask textarea { width: 100%; padding: 10px; border-radius: var(--radius-sm); border: 1px solid rgb(17 19 21 / 0.16); font: inherit; }
+.sa-empty { margin: 0; color: var(--ink-2); font-size: 14px; }
+
+/* ===== v52 จ่ายเงินด้วย QR พร้อมเพย์ ===== */
+.pay-list { display: grid; gap: 14px; }
+.pay-shop { display: grid; gap: 12px; padding: 14px; border-radius: var(--radius); background: #fff; border: 1px solid var(--border-soft, #e5e7eb); }
+.pay-head { display: flex; align-items: center; gap: 8px; }
+.pay-head strong { flex: 1; min-width: 0; }
+.pay-head b { font-size: 18px; }
+.pay-steps { margin: 0; padding-left: 20px; display: grid; gap: 3px; font-size: 14px; color: var(--ink-2); }
+.pay-cash { margin: 0; padding: 12px; border-radius: var(--radius-sm); background: var(--surface-2, #f3f4f6); font-size: 14.5px; }
+.pay-bar .pay-back { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; font: inherit; font-weight: 600; color: var(--ink); cursor: pointer; padding: 8px 4px; }
+.pay-bar .cx-total small { color: #b42318; }
+.ppq { display: grid; justify-items: center; gap: 8px; }
+.ppq-card { width: min(100%, 280px); display: grid; justify-items: center; gap: 6px; padding: 14px 14px 12px; border-radius: 16px; background: #fff; border: 2px solid #113566; }
+.ppq-brand { justify-self: stretch; text-align: center; padding: 6px; margin: -14px -14px 2px; border-radius: 13px 13px 0 0; background: #113566; color: #fff; font-weight: 800; letter-spacing: 0.5px; }
+.ppq-img { width: 100%; max-width: 230px; height: auto; display: block; }
+.ppq-amt { font-size: 24px; font-weight: 800; }
+.ppq-to { color: var(--ink-2); text-align: center; }
+.ppq-demo { margin: 0; padding: 8px 12px; border-radius: var(--radius-sm); background: #fdecec; color: #b42318; font-size: 13px; font-weight: 600; text-align: center; }
+.ppq-save { display: inline-flex; align-items: center; gap: 6px; min-height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid rgb(17 19 21 / 0.16); background: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+.slip { display: grid; gap: 8px; justify-items: stretch; }
+.slip-img { max-height: 220px; width: auto; max-width: 100%; justify-self: center; border-radius: var(--radius-sm); border: 1px solid var(--border-soft, #e5e7eb); }
+.slip-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; border-radius: 999px; background: var(--lime); font-weight: 800; cursor: pointer; }
+.slip-btn.is-line { background: #fff; border: 1px solid rgb(17 19 21 / 0.16); font-weight: 600; min-height: 40px; }
+.slip-btn.is-busy { opacity: 0.6; }
+.pay-line { margin: 0; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.pay-line.is-yellow { color: #8a5a00; }
+.pay-line.is-red { color: #b42318; }
+.pay-line.is-green { color: #1a7f37; }
+.pay-check { display: flex; gap: 12px; padding: 12px; border-radius: var(--radius-sm); background: #fff4dc; }
+.pay-slip { flex: none; width: 84px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; gap: 4px; font: inherit; font-size: 12.5px; font-weight: 600; }
+.pay-slip img { width: 84px; height: 112px; object-fit: cover; border-radius: 8px; border: 1px solid rgb(17 19 21 / 0.12); background: #fff; }
+.pay-check-main { min-width: 0; display: grid; gap: 4px; }
+.pay-check-main p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.pay-check-btns { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.pay-again { display: grid; gap: 10px; padding: 12px; border-radius: var(--radius-sm); background: #fdecec; }
+.pay-again p { margin: 0; font-size: 14px; }
+.media-img { display: block; max-width: 100%; max-height: 75vh; margin: 0 auto; border-radius: 8px; }
+
+/* ===== v52 ฟอร์มโปรโมชัน (แบบเป็นมิตร) ===== */
+.pf { display: grid; gap: 16px; }
+.pf-intro { margin: 0; font-size: 14.5px; color: var(--ink-2); }
+.pf-sec { display: grid; gap: 10px; }
+.pf-sec h3 { margin: 0; font-size: 16px; }
+.pf-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.pf-prod { position: relative; display: grid; gap: 4px; padding: 8px; text-align: left; border-radius: 14px; border: 2px solid rgb(17 19 21 / 0.1); background: #fff; font: inherit; color: var(--ink); cursor: pointer; }
+.pf-prod.is-on { border-color: var(--ink); }
+.pf-prod-img { display: block; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 10px; }
+.pf-prod-img > * { width: 100%; height: 100%; }
+.pf-prod-name { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.pf-prod-price { font-size: 13.5px; color: var(--ink-2); }
+.pf-prod-price b { color: #b42318; }
+.pf-check { position: absolute; top: 12px; right: 12px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: rgb(255 255 255 / 0.92); border: 2px solid rgb(17 19 21 / 0.25); }
+.pf-prod.is-on .pf-check { background: var(--ink); border-color: var(--ink); color: #fff; }
+.pf-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 16px; font-weight: 600; }
+.pf-line input { width: 110px; min-height: 48px; padding: 0 12px; border-radius: 12px; border: 1px solid rgb(17 19 21 / 0.18); font: inherit; font-size: 20px; font-weight: 800; text-align: center; }
+.pf-code { width: 100%; min-height: 52px; padding: 0 14px; border-radius: 12px; border: 1px solid rgb(17 19 21 / 0.18); font: inherit; font-size: 22px; font-weight: 800; letter-spacing: 2px; text-transform: uppercase; }
+.pf-note { color: var(--ink-2); }
+.pf-preview { display: grid; gap: 2px; padding: 12px 14px; border-radius: 14px; background: #fdecec; }
+.pf-preview small { color: var(--ink-2); }
+.pf-preview strong { color: #b42318; font-size: 16px; }
+.pf-more { border-radius: 12px; background: var(--surface-2, #f3f4f6); padding: 10px 14px; }
+.pf-more summary { cursor: pointer; font-weight: 600; }
+.pf-more[open] summary { margin-bottom: 10px; }
+.pf-switch { display: flex; align-items: center; justify-content: space-between; gap: 12px; cursor: pointer; }
+.pf-switch span { display: grid; }
+.pf-switch small { color: var(--ink-2); }
+.pf-switch input { appearance: none; flex: none; width: 48px; height: 28px; border-radius: 999px; background: #d1d5db; position: relative; cursor: pointer; transition: background 0.15s; }
+.pf-switch input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); transition: transform 0.15s; }
+.pf-switch input:checked { background: #1a7f37; }
+.pf-switch input:checked::after { transform: translateX(20px); }
+.pf-switch input:focus-visible, .pf-prod:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .pf-switch input, .pf-switch input::after { transition: none; } }
+/* รายการสินค้าในฟอร์มลดราคา: แถวกะทัดรัด (ร้านที่มีสินค้าเยอะไม่ยาวเกิน) */
+.pf-products { grid-template-columns: 1fr; gap: 8px; max-height: 330px; overflow-y: auto; padding: 2px; }
+.pf-prod { grid-template-columns: 52px minmax(0, 1fr) 26px; grid-template-rows: auto auto; column-gap: 12px; row-gap: 2px; align-items: center; padding: 8px 10px; }
+.pf-prod-img { grid-row: 1 / 3; width: 52px; height: 52px; aspect-ratio: auto; }
+.pf-prod-name { grid-column: 2; align-self: end; }
+.pf-prod-price { grid-column: 2; align-self: start; }
+.pf-check { position: static; grid-column: 3; grid-row: 1 / 3; }
+.pf .pf-line { display: flex !important; flex-direction: row !important; align-items: center; flex-wrap: nowrap; }
+.pf .pf-line > span { flex: none; white-space: nowrap; }
+.pf .pf-line input { width: 96px !important; flex: none; min-height: 48px; }
+.pf .pf-line .pf-unit { flex-wrap: nowrap; }
+
+/* ===== v53 หน้าสินค้า: ปุ่มใจย้ายไปข้างชื่อสินค้า · สินค้าร้านตัวเองเห็นแถบซื้อแบบเดียวกันแต่กดไม่ได้ ===== */
+.pp-name-row { display: flex; align-items: flex-start; gap: 12px; }
+.pp-name-row .pp-name { flex: 1; min-width: 0; }
+.pp-name-row .pp-heart { width: 48px; min-height: 48px; justify-content: center; border-radius: 14px; background: var(--surface-2, #f3f4f6); }
+.pp-bar { flex-wrap: wrap; }
+.pp-own-bar { flex: 1 0 100%; margin: 0; text-align: center; font-size: 13px; color: var(--ink-2); }
+.pp-own-note { margin: 0; padding: 2px 14px 14px; font-size: 13.5px; color: var(--ink-2); }
+
+/* v54: หัวใจอยู่บนรูปสินค้า มุมขวาล่าง (ตัวนับรูปย้ายไปซ้ายล่าง) */
+.pp-gallery.is-empty { position: relative; }
+.pp-stage .pp-count { right: auto; left: 10px; }
+.pp-heart.pp-photo-heart {
+  position: absolute; right: 12px; bottom: 12px; z-index: 2;
+  flex-direction: row; gap: 5px; min-width: 48px; height: 44px; padding: 0 14px;
+  border: 0; border-radius: 999px; justify-content: center;
+  background: rgba(255, 255, 255, .94); color: #111;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .18); font-size: 14px; font-weight: 600;
+}
+.pp-gallery.is-empty .pp-photo-heart { right: 12px; bottom: 12px; }
+.pp-heart.pp-photo-heart.is-on { color: #e11d48; }
+
+/* v55: สมัครสมาชิก (นักเรียน / ครู) + ครูรออนุมัติ + หน้ากั้นนักเรียนที่ยังไม่มีห้องเรียน */
+.auth-note { margin: -4px 0 0; font-size: 13px; color: var(--muted, #6b7280); }
+.auth-wait { align-items: center; text-align: center; }
+.auth-wait h1 { margin: 0; }
+.auth-wait p { margin: 0; color: var(--muted, #6b7280); line-height: 1.6; }
+.auth-wait-icon {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: #fef3c7; color: #92400e;
+}
+
+.cg { display: flex; justify-content: center; padding: 24px 16px 40px; }
+.cg-card {
+  width: 100%; max-width: 420px; background: #fff; border-radius: 20px; padding: 28px 22px 20px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, .08); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center;
+}
+.cg-card h1 { margin: 6px 0 0; font-size: 21px; }
+.cg-why { margin: 0 0 6px; color: var(--muted, #6b7280); font-size: 14.5px; line-height: 1.55; }
+.cg-form { width: 100%; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.cg-field { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #374151; }
+.cg-field input {
+  height: 52px; padding: 0 14px; border: 1.5px solid #d1d5db; border-radius: 12px;
+  font-size: 18px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; background: #fff;
+}
+.cg-field input::placeholder { letter-spacing: normal; text-transform: none; font-weight: 400; color: #9ca3af; }
+.cg-field input:focus { outline: none; border-color: #111; }
+.cg-field input[aria-invalid="true"] { border-color: #dc2626; }
+.cg-error { margin: -2px 0 0; color: #dc2626; font-size: 13px; }
+.cg-market {
+  margin-top: 4px; border: 0; background: none; color: var(--muted, #6b7280); font-size: 13.5px;
+  text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 8px;
+}
+
+.adm-tab-count {
+  display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 6px;
+  border-radius: 999px; background: #dc2626; color: #fff; font-size: 11px; vertical-align: 1px;
+}
+.adm-wait { display: flex; flex-direction: column; gap: 10px; }
+.adm-wait .section-h { margin: 6px 0 0; }
+.adm-wait-row.is-pending { border-color: #fcd34d; background: #fffbeb; }
+.adm-wait-row .admin-row2-main.person { align-items: center; }
+
+/* v58 (เจ้าของสั่ง): แถบหัวทุกหน้าใหญ่ขึ้น โลโก้ + ชื่อ edumarket + ตะกร้า + รูปโปรไฟล์
+   ตลาดนัดใช้ .m-brand-header · หน้าอื่นใช้ .mobile-topbar (มือถือ) */
+.mobile-topbar {
+  height: calc(76px + var(--safe-top));
+  padding: var(--safe-top) 12px 0 16px;
+}
+.m-brand-header { padding-top: calc(12px + var(--safe-top)); padding-bottom: 12px; }
+.mobile-topbar .brand,
+.m-brand-header .m-brand-row,
+.m-brand-header .m-brand { min-height: 52px; gap: 12px; }
+.mobile-topbar .brand-mark,
+.m-brand-header .brand-mark { width: 50px; height: 50px; font-size: 22px; border-radius: 15px; }
+.mobile-topbar .brand-name,
+.m-brand-header .brand-name { font-size: 28px; letter-spacing: -.01em; }
+.mobile-topbar-user,
+.m-topbar-actions { gap: 6px; }
+.mobile-topbar .icon-btn,
+.m-brand-header .m-topbar-btn { width: 52px; height: 52px; }
+.mobile-topbar .icon-btn svg,
+.m-brand-header .m-topbar-btn svg { width: 29px; height: 29px; }
+.topbar-profile-btn .avatar.avatar-initial.small,
+.m-topbar-logout .avatar.avatar-initial.small { width: 40px; height: 40px; font-size: 17px; }
+.topbar-cart-btn .badge-count,
+.m-brand-header .m-topbar-btn .badge-count { top: 3px; right: 2px; min-width: 20px; height: 20px; font-size: 11.5px; }
+.offline-banner { top: calc(76px + var(--safe-top)); }
+@media (max-width: 380px) {
+  .mobile-topbar .brand-mark,
+  .m-brand-header .brand-mark { width: 44px; height: 44px; font-size: 19px; border-radius: 13px; }
+  .mobile-topbar .brand-name,
+  .m-brand-header .brand-name { font-size: 24px; }
+  .mobile-topbar .icon-btn,
+  .m-brand-header .m-topbar-btn { width: 46px; height: 46px; }
+}
+/* v58: จอคอม/แท็บเล็ต ใช้โลโก้ในเมนูซ้าย ขยายตามกัน (แถบแคบโชว์แค่ตัว em) */
+@media (min-width: 768px) {
+  .side-nav .brand { gap: 10px; }
+  .side-nav .brand-mark { width: 48px; height: 48px; font-size: 21px; border-radius: 14px; }
+  .side-nav .brand-name { font-size: 24px; }
+}
+
+/* ======================================================================
+   v60: หน้าสั่งซื้อแบบใหม่ (CartDrawer, คลาส ck-*) — ไม่มีช่องติ๊ก ไม่มีโค้ดส่วนลด
+   การ์ดขาวขอบบาง ตัวเลือกเป็นข้อความล้วน เลือกแล้วพื้นเข้ม
+   ====================================================================== */
+.ck .sheet-body { background: #f4f5f1; padding: 12px 12px 18px; display: flex; flex-direction: column; gap: 12px; }
+.ck .sheet-foot { padding: 0; }
+.ck-card { background: #fff; border: 1px solid #e4e7de; border-radius: 16px; padding: 4px 14px 14px; }
+.ck-shop {
+  display: flex; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 6px 0;
+  border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer; font: inherit;
+}
+.ck-shop strong { flex: 1; min-width: 0; font-size: 15px; }
+.ck-shop svg { color: #9aa092; }
+.ck-shop.is-static { cursor: default; }
+.ck-shop.is-static b { font-size: 15px; }
+
+.ck-item { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid #eef0ea; }
+.ck-thumb { width: 64px; height: 64px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: #f1f2ee; cursor: pointer; }
+.ck-thumb .product-art, .ck-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.ck-info { display: grid; gap: 4px; min-width: 0; }
+.ck-info strong { font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.ck-price { font-size: 15px; font-weight: 700; }
+.ck-price s { margin-left: 6px; font-size: 12.5px; font-weight: 400; color: #9aa092; }
+.ck-qty { display: flex; align-items: center; border: 1px solid #dfe2d9; border-radius: 999px; height: 38px; }
+.ck-qty button { width: 38px; height: 36px; border: 0; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; border-radius: 999px; }
+.ck-qty button:disabled { color: #c9ccc3; cursor: default; }
+.ck-qty b { min-width: 22px; text-align: center; font-size: 15px; }
+
+.ck-meet { margin-top: 4px; padding: 12px; border-radius: 12px; background: #f7f8f4; display: grid; gap: 10px; }
+.ck-meet-place { display: flex; gap: 10px; align-items: flex-start; }
+.ck-meet-place svg { flex-shrink: 0; margin-top: 2px; color: #3f4a2c; }
+.ck-meet-place small { display: block; font-size: 12px; color: #737a69; }
+.ck-meet-place strong { display: block; font-size: 15.5px; line-height: 1.35; }
+.ck-label { font-size: 12.5px; font-weight: 600; color: #4b5240; margin-bottom: -4px; }
+
+.ck-choice { display: flex; flex-wrap: wrap; gap: 8px; }
+.ck-choice button {
+  min-height: 40px; padding: 0 14px; border-radius: 10px; border: 1px solid #d9dcd2; background: #fff;
+  color: var(--ink); font: inherit; font-size: 14px; cursor: pointer;
+}
+.ck-choice button.is-on { background: #1f2614; border-color: #1f2614; color: #fff; font-weight: 600; }
+.ck-choice button:focus-visible { outline: 2px solid #1f2614; outline-offset: 2px; }
+
+.ck-sum { display: grid; gap: 4px; padding-top: 10px; }
+.ck-sum p { margin: 0; display: flex; justify-content: space-between; font-size: 13.5px; color: #5d6452; }
+.ck-sum .ck-tip { color: #737a69; }
+.ck-sum .ck-sub { color: var(--ink); font-size: 14.5px; }
+.ck-sum .ck-sub b { font-size: 16px; }
+.ck-warn { margin: 10px 0 0; padding: 10px 12px; list-style: none; border-radius: 10px; background: #fdf1ef; color: #b42318; font-size: 13px; display: grid; gap: 2px; }
+
+.ck-orders {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 14px;
+  border: 1px solid #e4e7de; border-radius: 14px; background: #fff; color: var(--ink); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer;
+}
+.ck-orders span { flex: 1; text-align: left; }
+.ck-orders small { font-weight: 500; color: #5d6452; }
+.ck-orders svg { color: #9aa092; }
+.ck-empty { margin: 24px 8px; text-align: center; color: #737a69; font-size: 14px; }
+
+.ck-bar { display: flex; align-items: center; gap: 12px; padding: 12px 16px calc(12px + var(--safe-bottom)); }
+.ck-total { flex: 1; display: grid; min-width: 0; }
+.ck-total small { font-size: 12px; color: #737a69; }
+.ck-total b { font-size: 20px; line-height: 1.2; }
+.ck-go {
+  min-height: 50px; padding: 0 24px; border: 0; border-radius: 14px; background: var(--primary); color: var(--primary-ink);
+  font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.ck-go:hover:not(:disabled) { background: var(--primary-hover); }
+.ck-go:disabled { background: #e5e7e1; color: #9aa092; cursor: default; }
+.ck-back { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--ink); font: inherit; font-size: 14px; cursor: pointer; }
+
+.ck-pay-meet { margin: 0 0 12px; display: flex; align-items: center; gap: 6px; font-size: 13.5px; color: #4b5240; }
+.ck-qr { display: grid; gap: 12px; margin-top: 12px; }
+.ck-steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; font-size: 13.5px; color: #4b5240; }
+.ck-cash { margin: 12px 0 0; padding: 12px; border-radius: 12px; background: #f7f8f4; font-size: 14px; }
+.ck-foot { margin: 2px 6px 0; font-size: 12.5px; color: #737a69; text-align: center; }
+
+/* v60: หน้าโพสต์ — จุดนัดรับที่ร้านกำหนด อยู่ใต้ราคา ไม่ต้องกดเปิด */
+.pp-meet { display: flex; gap: 12px; margin-top: 12px; padding: 14px; border-radius: 14px; border: 1px solid #e4e7de; background: #fff; }
+.pp-meet-ic { width: 40px; height: 40px; flex-shrink: 0; border-radius: 12px; display: grid; place-items: center; background: #f1f4e8; color: #3f4a2c; }
+.pp-meet-body { display: grid; gap: 2px; min-width: 0; }
+.pp-meet-body small { font-size: 12.5px; color: #737a69; }
+.pp-meet-body strong { font-size: 16.5px; line-height: 1.35; }
+.pp-meet-body p { margin: 0; font-size: 13.5px; color: #4b5240; }
+.pp-meet-body .pp-meet-lead { color: #737a69; font-size: 12.5px; }
+
+/* v60: เหลือปุ่มสร้างโปร 2 แบบ (ไม่มีโค้ดส่วนลด) */
+.pt-create { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* v60: คำอธิบายเล็กข้างหัวข้อในหน้าแก้โพสต์ */
+.pe-l small { display: block; font-weight: 400; font-size: 12.5px; color: #737a69; margin-top: 1px; }
+
+/* v61: การ์ดสินค้าแบบบอกครบ (ชื่อ ราคา โปรโมชัน จุดนัดรับ เหลือกี่ชิ้น ดาว) */
+.pcard-body.pc2 { display: flex; flex-direction: column; gap: 6px; padding: 10px 10px 11px; }
+.pc2-name { border: 0; background: none; padding: 0; text-align: left; font: inherit; font-size: 14px; font-weight: 700; line-height: 1.35; color: #1f2614; cursor: pointer; min-height: 2.7em; }
+.pc2-price { margin: 0; display: flex; align-items: baseline; gap: 6px; }
+.pc2-price strong { font-size: 17px; font-weight: 800; color: #1f2614; }
+.pc2-price.is-sale strong { color: #c2410c; }
+.pc2-price s { font-size: 12.5px; color: #8a9180; }
+.pc2-deals { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
+.pc2-deal { padding: 2px 7px; border-radius: 6px; background: #fff1e6; color: #c2410c; font-size: 11.5px; font-weight: 700; line-height: 1.45; }
+.pc2-foot { margin-top: auto; display: flex; flex-direction: column; gap: 3px; padding-top: 7px; border-top: 1px solid #eef0ea; }
+.pc2-place { margin: 0; display: flex; align-items: center; gap: 4px; min-width: 0; font-size: 12.5px; font-weight: 600; color: #3d4434; }
+.pc2-place svg { flex-shrink: 0; color: #6b7360; }
+.pc2-line { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 12px; color: #6b7360; }
+.pc2-line .is-low { color: #c2410c; font-weight: 700; }
+.pc2-star { flex-shrink: 0; font-weight: 700; color: #3d4434; }
+.pc2-star > span { color: #e0a100; }
+.pc2-star.is-none { font-weight: 400; color: #8a9180; }
+.pt-new-txt { display: flex; flex-direction: column; gap: 1px; }
+.pt-new-txt b { font-size: 14px; }
+.pt-new-txt small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.pt-new.t-discount { border-color: #fdba74; background: #fff7f0; }
+
+/* v61: หน้าโพสต์ ราคา / เหลือ / ดาว + กล่องโปรโมชัน */
+.pp-stats.is-3 { grid-template-columns: 1.3fr 1fr 1fr; }
+.pp-stats .is-sale-price { color: #c2410c; }
+.pp-stats .pp-star-ic { color: #e0a100; }
+.pp-deals { margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: #fff7f0; border: 1px solid #fed7aa; }
+.pp-deals > small { display: block; font-size: 12.5px; font-weight: 700; color: #c2410c; margin-bottom: 6px; }
+.pp-deals ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.pp-deals li { display: flex; flex-direction: column; }
+.pp-deals li b { font-size: 15px; color: #1f2614; }
+.pp-deals li span { font-size: 12.5px; color: #6b7360; }
+.pp-stats.is-3 > div + div { padding-left: 14px; }
+
+/* v63: เบอร์โทร (สมัครสมาชิก / โปรไฟล์) + ปุ่มโทรในแชท */
+.auth-hint { display: block; margin-top: 4px; font-size: 12.5px; color: var(--muted, #6b7280); }
+.prof-phone { display: flex; flex-direction: column; gap: 6px; margin: 4px 0 14px; }
+.prof-phone label { font-size: 13px; font-weight: 700; color: var(--ink-2); }
+.prof-phone > div { display: flex; gap: 8px; }
+.prof-phone input { flex: 1; min-width: 0; height: 44px; padding: 0 12px; border: 1px solid #dfe3d8; border-radius: 12px; font: inherit; font-size: 16px; background: #fff; }
+.prof-phone small { font-size: 12.5px; color: var(--muted); }
+.chat-header .chat-call { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; margin-left: auto; border-radius: 999px; background: #eaf7d4; color: #2f5d12; text-decoration: none; border: 0; cursor: pointer; }
+.chat-header .chat-call.is-off { background: #f1f2ee; color: #9aa190; }
+.chat-header .chat-call + .button, .chat-header .chat-call + button { margin-left: 0; }
+
+/* v64: หน้าโพสต์ รายละเอียดสินค้า = คำอธิบาย + ปุ่มดูหน้าร้าน */
+.pp-shop-btn { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; height: 42px; padding: 0 14px 0 12px; border: 1px solid #dfe3d8; border-radius: 999px; background: #fff; font: inherit; font-size: 14.5px; font-weight: 700; color: #1f2614; cursor: pointer; }
+.pp-shop-btn:hover { background: #f4f6f0; }
+.pp-shop-btn svg:last-child { color: #8a9180; }
+.pp-sheet .pp-desc + .pp-shop-btn { margin-top: 14px; }
+.pp-sheet .pp-shop-btn:first-child { margin-top: 0; }
+
+/* v65: ⋯ ในหน้าร้าน + รายงานร้าน */
+.sp-menu { position: relative; flex-shrink: 0; }
+.sp-menu-scrim { position: fixed; inset: 0; z-index: 4; border: 0; background: transparent; cursor: default; }
+.sp-menu-list { position: absolute; right: 0; top: calc(100% + 6px); z-index: 5; min-width: 190px; padding: 6px; border-radius: 14px; background: #fff; box-shadow: 0 10px 30px rgb(31 38 20 / 0.16); border: 1px solid #e4e7de; }
+.sp-menu-list button { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px; border: 0; border-radius: 10px; background: none; font: inherit; font-size: 15px; font-weight: 600; color: #b42318; cursor: pointer; text-align: left; }
+.sp-menu-list button:hover { background: #fef3f2; }
+.rp { display: flex; flex-direction: column; gap: 14px; }
+.rp-lead { margin: 0; font-size: 15px; }
+.rp-reasons { display: flex; flex-direction: column; gap: 8px; }
+.rp-reason { min-height: 46px; padding: 0 14px; border: 1px solid #e4e7de; border-radius: 12px; background: #fff; font: inherit; font-size: 15px; text-align: left; color: #1f2614; cursor: pointer; }
+.rp-reason.is-on { background: #1f2614; border-color: #1f2614; color: #fff; font-weight: 700; }
+.rp-detail { display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; font-weight: 700; color: #3d4434; }
+.rp-detail textarea { padding: 10px 12px; border: 1px solid #dfe3d8; border-radius: 12px; font: inherit; font-size: 15px; font-weight: 400; resize: vertical; }
+.rp-note { margin: 0; font-size: 12.5px; color: #6b7360; }
+.rp-done { margin: 0; font-size: 15px; }
+.srp { margin-bottom: 16px; padding: 14px; border-radius: 18px; background: #fff; border: 1px solid #f4c7c3; }
+.srp-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.srp-h h2 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+.srp-h h2 b { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #d92d20; color: #fff; font-size: 12.5px; display: inline-grid; place-items: center; }
+.srp-toggle { border: 0; background: none; font: inherit; font-size: 13px; color: #6b7360; cursor: pointer; }
+.srp-empty { margin: 0; font-size: 14px; color: #6b7360; }
+.srp-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-top: 1px solid #f0f1ec; }
+.srp-row.is-closed { opacity: .6; }
+.srp-shop { border: 0; background: none; padding: 0; cursor: pointer; }
+.srp-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.srp-txt strong { font-size: 15px; }
+.srp-reason { font-size: 14px; font-weight: 700; color: #b42318; }
+.srp-txt p { margin: 2px 0 0; font-size: 14px; color: #3d4434; }
+.srp-txt small { font-size: 12.5px; color: #6b7360; }
+.srp-close { flex-shrink: 0; height: 36px; padding: 0 12px; border: 1px solid #dfe3d8; border-radius: 99px; background: #fff; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+
+/* v67: การ์ดสินค้าแบบแถวคงที่ ทุกใบสูงเท่ากัน ตัวอักษรขนาด/สี/ความสูงตรงกันทั้งซ้ายขวา */
+.pcard-body.pc3 { display: flex; flex-direction: column; gap: 0; padding: 10px 10px 10px; }
+.pc3-name { display: block; height: 40px; margin: 0 0 6px; padding: 0; border: 0; background: none; text-align: left; font: inherit; font-size: 14px; font-weight: 700; line-height: 20px; color: #1f2614; cursor: pointer; overflow: hidden; }
+.pc3-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.pc3-price { height: 26px; }
+.pc3-price strong { font-size: 17px; line-height: 26px; font-weight: 800; color: #1f2614; white-space: nowrap; }
+.pc3-deal { height: 24px; margin-top: 4px; }
+.pc3-slot { display: inline-flex; align-items: center; height: 22px; padding: 0 7px; border-radius: 6px; background: #eef6df; color: #2f5d12; font-size: 12px; line-height: 22px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.pc3-slot.is-empty { visibility: hidden; }
+.pc3-foot { margin-top: 8px; padding-top: 8px; border-top: 1px solid #eef0ea; display: flex; flex-direction: column; gap: 2px; }
+.pc3-meta { height: 20px; justify-content: flex-start; gap: 4px; font-size: 12.5px; line-height: 20px; font-weight: 500; color: #4f5745; }
+.pc3-meta svg { flex-shrink: 0; color: #4f5745; }
+.pc3-meta .pc3-star { margin-left: auto; flex-shrink: 0; }
+.pe-count { display: block; margin-top: 4px; text-align: right; font-size: 12px; color: #8a9180; }
+/* v68: ป้ายลดราคาขยับเข้าจากขอบขวาเล็กน้อยให้สมดุลกับราคา */
+.pc3-price .pc3-slot { margin-right: 6px; }

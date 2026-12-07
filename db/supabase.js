@@ -29,7 +29,17 @@ const LOCAL_DB_PATH = path.join(DATA_DIR, 'local-db.json');
 
 // Seed data comes from src/data/seed.js (the same Mn() the frontend uses),
 // compiled to CommonJS at db/seed-data.js by `npm run build`.
+// v60: ข้อมูลตัวอย่างหลักอยู่ที่ database/demo-db.json (โพสต์ขายแก้ใน database/posts/ แล้วรัน npm run db:import)
+//      ไม่มีไฟล์นั้น = ใช้ Mn() แบบเดิม
+const DEMO_DB_PATH = path.join(__dirname, '..', 'database', 'demo-db.json');
 function getSeedData() {
+  if (fs.existsSync(DEMO_DB_PATH)) {
+    try {
+      return JSON.parse(fs.readFileSync(DEMO_DB_PATH, 'utf8').replace(/^\uFEFF/, ''));
+    } catch (e) {
+      console.warn('[Database] database/demo-db.json อ่านไม่ได้ ใช้ข้อมูลตั้งต้นแทน:', e.message);
+    }
+  }
   const { Mn } = require('./seed-data');
   return Mn();
 }
@@ -93,8 +103,15 @@ const TABLES = [
   },
   {
     key: 'users', table: 'users', level: 1,
-    toRow: (u) => ({ id: String(u.id), name: u.name, role: u.role, avatar: u.avatar || null, class_id: u.classId || null }),
-    fromRow: (u) => ({ id: u.id, name: u.name, role: u.role, avatar: u.avatar, classId: u.class_id }),
+    // v57: approval/registered_at = ครูที่สมัครเองรอแอดมินอนุมัติ (supabase/upgrade-v60-posts.sql)
+    toRow: (u) => ({
+      id: String(u.id), name: u.name, role: u.role, avatar: u.avatar || null, class_id: u.classId || null,
+      approval: u.approval || null, registered_at: u.registeredAt || null, phone: u.phone || null,
+    }),
+    fromRow: (u) => ({
+      id: u.id, name: u.name, role: u.role, avatar: u.avatar, classId: u.class_id,
+      ...(u.approval ? { approval: u.approval } : {}), ...(u.registered_at ? { registeredAt: u.registered_at } : {}), ...(u.phone ? { phone: u.phone } : {}),
+    }),
     legacy: ['id', 'name', 'role', 'avatar', 'class_id'],
   },
   {
@@ -120,6 +137,8 @@ const TABLES = [
       // preorder is kept for older databases: true when the product needs preparation days
       preorder: leadDays(p) > 0, lead_days: leadDays(p),
       active: p.active !== false, created_at: p.createdAt || undefined,
+      // v60: จุดนัดรับที่ร้านกำหนดในโพสต์ + รูปทั้งหมด (supabase/upgrade-v60-posts.sql)
+      pickup_place: p.pickupPlace || null, pickup_slots: p.pickupSlots || [], images: p.images || [],
     }),
     fromRow: (p) => ({
       id: p.id, shopId: p.shop_id, name: p.name, description: p.description, price: Number(p.price),
@@ -127,6 +146,7 @@ const TABLES = [
       image: p.image, views: p.views, wishBase: p.wish_base, wishedBy: p.wished_by || [],
       leadDays: p.lead_days === null || p.lead_days === undefined ? (p.preorder ? 1 : 0) : Number(p.lead_days),
       createdAt: p.created_at, active: p.active !== false,
+      pickupPlace: p.pickup_place || '', pickupSlots: p.pickup_slots || [], images: p.images || [],
     }),
     legacy: ['id', 'shop_id', 'name', 'description', 'price', 'cost', 'stock', 'category', 'emoji', 'color', 'image', 'views', 'wish_base', 'wished_by', 'preorder', 'created_at'],
   },
@@ -134,13 +154,13 @@ const TABLES = [
     key: 'promotions', table: 'promotions', level: 4,
     toRow: (p) => ({
       id: String(p.id), shop_id: p.shopId, type: p.type, title: p.title || '', product_ids: p.productIds || [],
-      discount_type: p.discountType || 'amount', value: num(p.value), min_spend: num(p.minSpend), code: p.code || null,
+      discount_type: p.discountType || 'amount', value: num(p.value), min_spend: num(p.minSpend), min_qty: num(p.minQty), code: p.code || null,
       max_uses: num(p.maxUses), used_count: num(p.usedCount), expires_at: p.expiresAt || null, active: p.active !== false,
       deleted: Boolean(p.deleted), created_by: p.createdBy || null, created_at: iso(p.createdAt),
     }),
     fromRow: (p) => ({
       id: p.id, shopId: p.shop_id, type: p.type, title: p.title, productIds: p.product_ids || [], discountType: p.discount_type,
-      value: Number(p.value), minSpend: Number(p.min_spend || 0), code: p.code, maxUses: p.max_uses || 0, usedCount: p.used_count || 0,
+      value: Number(p.value), minSpend: Number(p.min_spend || 0), minQty: Number(p.min_qty || 0), code: p.code, maxUses: p.max_uses || 0, usedCount: p.used_count || 0,
       expiresAt: p.expires_at, active: p.active !== false, deleted: Boolean(p.deleted), createdBy: p.created_by, createdAt: p.created_at,
     }),
   },

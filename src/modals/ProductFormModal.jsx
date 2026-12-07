@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
-import { CATEGORIES, MAX_LEAD_DAYS, leadDaysOf } from "../config/constants.js";
+import { CATEGORIES, DESC_MAX, MAX_LEAD_DAYS, NAME_MAX, categoryOf, leadDaysOf } from "../config/constants.js";
 import { Q } from "../state/context.js";
 import { St, ct } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -14,7 +14,7 @@ export function ProductFormModal({ id, shopId }) {
   const existing = data.products.find((p) => p.id === id);
   const [form, setForm] = useState(
     existing
-      ? { ...existing, cost: existing.cost ?? "", leadDays: leadDaysOf(existing) }
+      ? { ...existing, category: categoryOf(existing), cost: existing.cost ?? "", leadDays: leadDaysOf(existing), images: existing.images?.length ? existing.images : existing.image ? [existing.image] : [] }
       : {
           name: "",
           price: 25,
@@ -26,6 +26,7 @@ export function ProductFormModal({ id, shopId }) {
           leadDays: 0,
           cost: "",
           image: "",
+          images: [],
           active: true,
         },
   );
@@ -39,19 +40,27 @@ export function ProductFormModal({ id, shopId }) {
   const margin = hasCost && Number.isFinite(priceNum) && priceNum > 0 ? Math.round((priceNum - costNum) * 100) / 100 : null;
   const marginPct = margin !== null && priceNum > 0 ? Math.round((margin / priceNum) * 100) : null;
 
+  const MAX_IMAGES = 6;
+  const setImages = (images) => setForm((f) => ({ ...f, images, image: images[0] || "" }));
   const onImage = async (e) => {
-    const file = e.target.files?.[0];
+    const files = Array.from(e.target.files || []).slice(0, Math.max(0, MAX_IMAGES - form.images.length));
     e.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
     setUploading(true);
-    try {
-      const { url } = await uploadImage(file, { maxSide: 1280, quality: 0.72, maxBytes: 200 * 1024 });
-      set("image", url);
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      setUploading(false);
+    const urls = [];
+    for (const file of files) {
+      try {
+        const { url } = await uploadImage(file, { maxSide: 1280, quality: 0.72, maxBytes: 200 * 1024 });
+        if (url) urls.push(url);
+      } catch (err) {
+        toast(err.message);
+      }
     }
+    setForm((f) => {
+      const images = [...f.images, ...urls].slice(0, MAX_IMAGES);
+      return { ...f, images, image: images[0] || "" };
+    });
+    setUploading(false);
   };
 
   return (
@@ -82,7 +91,7 @@ export function ProductFormModal({ id, shopId }) {
       <div className="two-col">
         <div>
           <Field label="ชื่อสินค้า">
-            <input required maxLength={70} value={form.name} onChange={(e) => set("name", e.target.value)} />
+            <input required maxLength={NAME_MAX} value={form.name} onChange={(e) => set("name", e.target.value)} />
           </Field>
           <Field label="หมวดหมู่">
             <select value={form.category} onChange={(e) => set("category", e.target.value)}>
@@ -105,10 +114,10 @@ export function ProductFormModal({ id, shopId }) {
           {margin !== null && (
             <div className={"pform-margin tabular" + (margin < 0 ? " is-loss" : margin === 0 ? " is-even" : " is-profit")} role="status">
               {margin < 0
-                ? `ราคาขายต่ำกว่าต้นทุน ฿${Math.abs(margin)}/ชิ้น`
+                ? `ราคาขายต่ำกว่าต้นทุน ${Math.abs(margin)} บาท/ชิ้น`
                 : margin === 0
-                  ? "เท่าทุน (กำไร ฿0/ชิ้น)"
-                  : `กำไรเบื้องต้น ฿${margin}/ชิ้น (${marginPct}%)`}
+                  ? "เท่าทุน (กำไร 0 บาท/ชิ้น)"
+                  : `กำไรเบื้องต้น ${margin} บาท/ชิ้น (${marginPct}%)`}
             </div>
           )}
           <Field label="พร้อมส่งมอบใน (วัน)">
@@ -132,25 +141,29 @@ export function ProductFormModal({ id, shopId }) {
         <div>
           <div className="field">
             <span>รูปสินค้า</span>
-            <div className="image-uploader">
-              <span className="image-uploader-preview">
-                <ProductImage p={form} />
-              </span>
-              <div className="image-uploader-actions">
-                <label className="btn outline small">
-                  <Icon name="image" size={16} /> {uploading ? "กำลังอัปโหลด…" : form.image ? "เปลี่ยนรูป" : "อัปโหลดรูป"}
-                  <input type="file" accept="image/*" hidden onChange={onImage} disabled={uploading} />
+            <div className="pf-photos">
+              {form.images.map((src, i) => (
+                <div className={"pf-ph" + (i === 0 ? " is-cover" : "")} key={src + i}>
+                  <button type="button" className="pf-ph-img" onClick={() => i > 0 && setImages([src, ...form.images.filter((_, j) => j !== i)])} aria-label={i === 0 ? "รูปหลัก" : "ตั้งเป็นรูปหลัก"}>
+                    <img src={src} alt="" />
+                  </button>
+                  {i === 0 && <span className="pf-ph-cover">รูปหลัก</span>}
+                  <button type="button" className="pf-ph-x" onClick={() => setImages(form.images.filter((_, j) => j !== i))} aria-label="ลบรูปนี้">
+                    <Icon name="close" size={14} />
+                  </button>
+                </div>
+              ))}
+              {form.images.length < MAX_IMAGES && (
+                <label className={"pf-ph-add" + (uploading ? " is-busy" : "")}>
+                  <Icon name="image" size={22} />
+                  <span>{uploading ? "กำลังอัปโหลด" : form.images.length ? "เพิ่มรูป" : "เลือกรูป"}</span>
+                  <input type="file" accept="image/*" multiple hidden onChange={onImage} disabled={uploading} />
                 </label>
-                {form.image && (
-                  <Button type="button" variant="text small" onClick={() => set("image", "")}>
-                    ลบรูป
-                  </Button>
-                )}
-              </div>
+              )}
             </div>
           </div>
           <Field label="รายละเอียด">
-            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={600} />
+            <textarea value={form.description} onChange={(e) => set("description", e.target.value)} maxLength={DESC_MAX} />
           </Field>
         </div>
       </div>

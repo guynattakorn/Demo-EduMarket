@@ -1,29 +1,29 @@
 // components/OrderCard.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { useState } from "react";
-import { ACTIVE_ORDER_STATUSES, ORDER_STATUS, ORDER_STEPS, timeLabel } from "../config/constants.js";
+import { ACTIVE_ORDER_STATUSES, ORDER_STATUS, ORDER_STEPS, shopThreadKey, timeLabel } from "../config/constants.js";
 import { orderTotal } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
 import { canChangeOrder } from "../state/reducer.js";
 import { Nt, Pt, fmtTime } from "../utils/format.js";
 import { Avatar, ShopLogo } from "./Avatar.jsx";
 import { Button, Icon, StatusChip } from "./ui.jsx";
+import { PromptPayQr, SlipPicker } from "./PromptPayQr.jsx";
 
 /** ปุ่มเปลี่ยนสถานะขั้นถัดไปของฝั่งร้าน */
 const SHOP_NEXT = {
   awaiting: ["confirmed", "รับออเดอร์"],
-  confirmed: ["preparing", "เริ่มเตรียมของ"],
-  preparing: ["ready", "พร้อมส่งมอบ"],
-  ready: ["delivered", "ส่งมอบสำเร็จ"],
+  confirmed: ["ready", "ทำเสร็จแล้ว"],
+  preparing: ["ready", "ทำเสร็จแล้ว"],
+  ready: ["delivered", "ส่งมอบแล้ว"],
 };
 
 export const pickupLine = (o) => {
   return `${o.pickupType === "booth" ? "รับที่บูธ" : "นัดเจอที่"} ${o.pickup}${o.time ? ` · ${timeLabel(o.time)} น.` : ""}`;
 };
 
-/** ความคืบหน้า 4 ขั้น: รับออเดอร์แล้ว -> กำลังเตรียมของ -> พร้อมรับที่จุดนัด -> ส่งมอบสำเร็จ */
+/** ความคืบหน้า 3 ขั้น: รับออเดอร์ -> ทำเสร็จ -> ส่งมอบ */
 export function OrderProgress({ status }) {
-  const reached = ORDER_STEPS.findIndex((s) => s.status === status);
+  const reached = ORDER_STEPS.findIndex((s) => s.status === status || s.also?.includes(status));
   return (
     <ol className="order-steps" aria-label={`สถานะ: ${ORDER_STATUS[status]?.label || status}`}>
       {ORDER_STEPS.map((step, i) => (
@@ -36,10 +36,22 @@ export function OrderProgress({ status }) {
   );
 }
 
+const PAY_TEXT = {
+  slip_sent: ["ส่งสลิปแล้ว รอร้านตรวจยอด", "yellow"],
+  not_received: ["ร้านยังไม่เห็นเงินเข้า", "red"],
+  paid: ["ร้านได้รับเงินแล้ว", "green"],
+};
+
+/** บรรทัดบอกวิธีจ่าย / สถานะเงิน */
+function PaymentLine({ pay }) {
+  if (pay.method !== "promptpay") return <p className="pay-line">เงินสดตอนรับของ</p>;
+  const [text, tone] = PAY_TEXT[pay.status] || PAY_TEXT.slip_sent;
+  return <p className={"pay-line is-" + tone}>พร้อมเพย์ · {text}</p>;
+}
+
 /** การ์ดคำสั่งซื้อ (Timeline 4 ขั้น + ปุ่มตามบทบาท) ใช้ทั้งฝั่งผู้ซื้อและร้านค้า */
 export function OrderCard({ order, compact = false }) {
   const { data, user, dispatch, setModal, openChat, toast } = Q();
-  const [confirmCancel, setConfirmCancel] = useState(false);
   const shop = data.shops.find((s) => s.id === order.shopId);
   const buyer = data.users.find((u) => u.id === order.buyer);
   const side = shop?.members.includes(user.id) ? "shop" : order.buyer === user.id ? "buyer" : "viewer";
@@ -51,8 +63,13 @@ export function OrderCard({ order, compact = false }) {
     dispatch({ type: "ORDER_STATUS", id: order.id, status: to, user: user.id });
     if (message) toast(message);
   };
-  const next = side === "shop" ? SHOP_NEXT[order.status] : null;
-  const canCancel = side !== "viewer" && canChangeOrder(order, "cancelled", side);
+  // v52: จ่ายผ่านพร้อมเพย์ = ร้านต้องตรวจยอดเงินก่อนรับออเดอร์
+  const pay = order.payment || { method: "cash", status: "cash" };
+  const qrWaiting = pay.method === "promptpay" && order.status === "awaiting" && pay.status !== "paid";
+  const next = side === "shop" && !qrWaiting ? SHOP_NEXT[order.status] : null;
+  // จุดแดงที่ปุ่มแชท = มีข้อความในห้องแชทของออเดอร์นี้ที่เรายังไม่ได้อ่าน
+  const threadKey = shopThreadKey(order.shopId, order.buyer);
+  const unread = (data.notifications || []).some((n) => n.to === user.id && !n.read && n.type === "message" && n.threadKey === threadKey);
   const buyerCanConfirm = side === "buyer" && canChangeOrder(order, "delivered", "buyer");
 
   return (
@@ -76,8 +93,47 @@ export function OrderCard({ order, compact = false }) {
 
       <p className="order-card2-items">{order.items.map((it) => `${it.name} × ${it.qty}`).join(", ")}</p>
 
-      {order.status !== "cancelled" && order.status !== "awaiting" && !compact && <OrderProgress status={order.status} />}
-      {order.status === "awaiting" && !compact && <p className="order-waiting">รอร้านค้ายืนยันคำสั่งซื้อ</p>}
+      {order.payment && <PaymentLine pay={pay} />}
+
+      {order.status !== "awaiting" && !compact && <OrderProgress status={order.status} />}
+      {order.status === "awaiting" && !compact && !qrWaiting && <p className="order-waiting">รอร้านค้ายืนยันคำสั่งซื้อ</p>}
+
+      {/* ร้าน: ดูสลิป แล้วกดยืนยันว่าเงินเข้าแล้ว */}
+      {side === "shop" && qrWaiting && !compact && (
+        <div className="pay-check">
+          {pay.slipUrl && (
+            <button type="button" className="pay-slip" onClick={() => setModal({ type: "media", mediaType: "image", url: pay.slipUrl, title: `สลิปจาก ${buyer?.name || "ผู้ซื้อ"}` })}>
+              <img src={pay.slipUrl} alt="สลิปโอนเงิน" />
+              <span>ดูสลิป</span>
+            </button>
+          )}
+          <div className="pay-check-main">
+            <strong>{pay.status === "not_received" ? "แจ้งผู้ซื้อแล้วว่าเงินยังไม่เข้า" : "ตรวจยอดก่อนรับออเดอร์"}</strong>
+            <p>
+              เปิดแอปธนาคาร ดูว่ามีเงินเข้า <b className="tabular">{Nt(pay.amount ?? total)} บาท</b> จริง แล้วค่อยกด
+            </p>
+            <div className="pay-check-btns">
+              <Button variant="black small" onClick={() => (dispatch({ type: "PAY_CHECK", id: order.id, user: user.id, received: true }), toast("รับออเดอร์แล้ว แจ้งผู้ซื้อแล้ว"))}>
+                เงินเข้าแล้ว รับออเดอร์
+              </Button>
+              {pay.status !== "not_received" && (
+                <Button variant="outline small" onClick={() => (dispatch({ type: "PAY_CHECK", id: order.id, user: user.id, received: false }), toast("แจ้งผู้ซื้อให้เช็กการโอนแล้ว"))}>
+                  เงินยังไม่เข้า
+                </Button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ผู้ซื้อ: ร้านแจ้งว่าเงินยังไม่เข้า → จ่ายใหม่/แนบสลิปใหม่ */}
+      {side === "buyer" && qrWaiting && !compact && pay.status === "not_received" && (
+        <div className="pay-again">
+          <p>ร้านยังไม่เห็นเงินเข้า เช็กการโอนอีกครั้ง ถ้ายังไม่ได้โอนให้สแกนจ่าย แล้วแนบสลิปใหม่</p>
+          <PromptPayQr id={pay.payTo} amount={pay.amount ?? total} name={pay.payName} shopName={shop?.name} />
+          <SlipPicker label="แนบสลิปใหม่" toast={toast} onDone={(url) => (dispatch({ type: "PAY_SLIP", id: order.id, user: user.id, slipUrl: url }), toast("ส่งสลิปใหม่ให้ร้านแล้ว"))} />
+        </div>
+      )}
 
       {order.readyBy && active && (
         <p className="order-ready">
@@ -94,52 +150,33 @@ export function OrderCard({ order, compact = false }) {
       )}
 
       <div className="order-card2-total">
-        {order.discountAmount > 0 && <small>ส่วนลด -฿{Nt(order.discountAmount)}{order.promoCode ? ` (${order.promoCode})` : ""}</small>}
-        <strong>฿{Nt(total)}</strong>
+        {order.discountAmount > 0 && <small>ส่วนลด -{Nt(order.discountAmount)} บาท{order.promoCode ? ` (${order.promoCode})` : ""}</small>}
+        <strong>{Nt(total)} บาท</strong>
       </div>
 
       {side !== "viewer" && (
         <div className="order-card2-actions">
-          {confirmCancel ? (
-            <>
-              <span className="muted">ยกเลิกคำสั่งซื้อนี้?</span>
-              <Button variant="outline small" onClick={() => setConfirmCancel(false)}>
-                ไม่ยกเลิก
-              </Button>
-              <Button variant="danger small" onClick={() => change("cancelled", "ยกเลิกคำสั่งซื้อแล้ว คืนสต็อกให้ร้านเรียบร้อย")}>
-                ยืนยันยกเลิก
-              </Button>
-            </>
-          ) : (
-            <>
-              {next && (
-                <Button variant="black small" onClick={() => change(next[0], `อัปเดตเป็น "${ORDER_STATUS[next[0]].label}" แล้ว`)}>
-                  {next[1]}
-                </Button>
-              )}
-              {buyerCanConfirm && (
-                <Button variant="black small" onClick={() => change("delivered", "ยืนยันรับของแล้ว ขอบคุณที่อุดหนุน")}>
-                  ยืนยันรับของแล้ว
-                </Button>
-              )}
-              {side === "buyer" && order.status === "delivered" && order.items[0] && (
-                <Button variant="outline small" onClick={() => setModal({ type: "product", id: order.items[0].productId })}>
-                  เขียนรีวิว
-                </Button>
-              )}
-              <Button
-                variant="ghost small"
-                onClick={() => openChat({ shopId: order.shopId, buyerId: order.buyer, contextOrderId: order.id })}
-              >
-                แชท
-              </Button>
-              {canCancel && (
-                <Button variant="text small" onClick={() => setConfirmCancel(true)}>
-                  ยกเลิก
-                </Button>
-              )}
-            </>
+          {next && (
+            <Button variant="black small" onClick={() => change(next[0], `อัปเดตเป็น "${ORDER_STATUS[next[0]].label}" แล้ว`)}>
+              {next[1]}
+            </Button>
           )}
+          {buyerCanConfirm && (
+            <Button variant="black small" onClick={() => change("delivered", "ยืนยันรับของแล้ว ขอบคุณที่อุดหนุน")}>
+              ยืนยันรับของแล้ว
+            </Button>
+          )}
+          {side === "buyer" && order.status === "delivered" && order.items[0] && (
+            <Button variant="outline small" onClick={() => setModal({ type: "product", id: order.items[0].productId })}>
+              เขียนรีวิว
+            </Button>
+          )}
+          <span className="chat-btn-wrap">
+            <Button variant="ghost small" onClick={() => openChat({ shopId: order.shopId, buyerId: order.buyer, contextOrderId: order.id })}>
+              แชท
+            </Button>
+            {unread && <span className="chat-dot" role="status" aria-label="มีข้อความใหม่" />}
+          </span>
         </div>
       )}
     </article>

@@ -22,12 +22,13 @@ const MIME_TYPES = {
   '.svg': 'image/svg+xml',
   '.ico': 'image/x-icon',
   '.pdf': 'application/pdf',
+  '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
 };
 
 // Server-side folders/files that must never be served as static files
 // (credentials in data/, .env, server code, backups, source).
-const PRIVATE_TOP_LEVEL = new Set(['data', 'db', 'scripts', 'supabase', 'node_modules', 'backup-original', 'src']);
+const PRIVATE_TOP_LEVEL = new Set(['data', 'database', 'db', 'scripts', 'supabase', 'node_modules', 'backup-original', 'src']);
 const PRIVATE_FILES = new Set(['server.js', 'package.json', 'package-lock.json']);
 
 function isPublicStaticPath(relPath) {

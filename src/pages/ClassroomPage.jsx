@@ -2,22 +2,24 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { useState } from "react";
 import { AttachmentList } from "../components/Attachments.jsx";
+import { Kpi } from "../components/Art.jsx";
 import { Avatar } from "../components/Avatar.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { Ea, completedLessons } from "../config/constants.js";
+import { articleOf, dueLabel } from "../data/teacher-articles.js";
 import { Q } from "../state/context.js";
 import { Pt, timeAgo } from "../utils/format.js";
 
 const TABS = [
   ["students", "นักเรียน"],
   ["assignments", "งาน"],
-  ["content", "สื่อการสอน"],
+  ["content", "บทเรียนที่โพสต์"],
 ];
 const LESSON_SHORT = { "profit-cost": "ต้นทุน", "stock-plan": "สต็อก" };
 
 /** หน้า "ห้องเรียน" ของครู — เดิมชื่อ Ih */
 export function ClassroomPage() {
-  const { data, user, setModal, toast } = Q();
+  const { data, user, setModal, toast, dispatch } = Q();
   const classes = data.classes.filter((c) => c.teacherId === user.id);
   const [classId, setClassId] = useState(classes[0]?.id || "");
   const [tab, setTab] = useState("students");
@@ -25,8 +27,9 @@ export function ClassroomPage() {
   const students = data.users.filter((u) => u.role === "student" && u.classId === cls?.id);
   const shops = data.shops.filter((s) => s.classId === cls?.id);
   const assignments = data.assignments.filter((a) => a.classId === cls?.id);
-  const pendingReview = data.submissions.filter((s) => s.score === undefined && assignments.some((a) => a.id === s.assignmentId)).length;
+  const pendingReview = data.submissions.filter((s) => s.turnedIn !== false && s.score === undefined && assignments.some((a) => a.id === s.assignmentId)).length;
   const announcements = (data.announcements || []).filter((a) => a.classId === cls?.id).slice(0, 3);
+  const posts = data.contents.filter((c) => c.classId === cls?.id);
 
   const copyInvite = async () => {
     const link = `${location.origin}/?join=${cls.code}`;
@@ -87,22 +90,15 @@ export function ClassroomPage() {
           </section>
 
           <div className="kpi-grid four">
-            <div className="kpi">
-              <span>นักเรียน</span>
-              <strong className="tabular">{students.length} คน</strong>
-            </div>
-            <div className="kpi">
-              <span>ร้านค้า</span>
-              <strong className="tabular">{shops.length} ร้าน</strong>
-            </div>
-            <div className="kpi">
-              <span>เรียนครบทุกบท</span>
-              <strong className="tabular">{students.filter((s) => completedLessons(data.progress[s.id] || []) === Ea.length).length} คน</strong>
-            </div>
-            <div className="kpi">
-              <span>งานรอตรวจ</span>
-              <strong className="tabular">{pendingReview} งาน</strong>
-            </div>
+            <Kpi art="team" tint="t-amb" label="นักเรียน" value={`${students.length} คน`} />
+            <Kpi art="name" tint="t-lime" label="ร้านค้า" value={`${shops.length} ร้าน`} />
+            <Kpi
+              art="lens"
+              tint="t-vio"
+              label="อ่านคู่มือพื้นฐานครบ"
+              value={`${students.filter((s) => completedLessons(data.progress[s.id] || []) === Ea.length).length} คน`}
+            />
+            <Kpi art="clip" tint="t-sky" label="งานรอตรวจ" value={`${pendingReview} งาน`} />
           </div>
 
           {announcements.length > 0 && (
@@ -135,7 +131,7 @@ export function ClassroomPage() {
               icon="plus"
               onClick={() => setModal({ type: tab === "content" ? "contentForm" : tab === "assignments" ? "assignForm" : "studentForm", classId: cls.id })}
             >
-              {tab === "content" ? "เพิ่มสื่อ" : tab === "assignments" ? "มอบหมายงาน" : "เพิ่มนักเรียน"}
+              {tab === "content" ? "โพสต์บทเรียน" : tab === "assignments" ? "มอบหมายงาน" : "เพิ่มนักเรียน"}
             </Button>
           </div>
 
@@ -160,7 +156,7 @@ export function ClassroomPage() {
                       {students.map((s) => {
                         const shop = shops.find((x) => x.members.includes(s.id));
                         const prog = data.progress[s.id] || [];
-                        const sent = data.submissions.filter((x) => x.userId === s.id && assignments.some((a) => a.id === x.assignmentId)).length;
+                        const sent = data.submissions.filter((x) => x.userId === s.id && x.turnedIn !== false && assignments.some((a) => a.id === x.assignmentId)).length;
                         return (
                           <tr key={s.id}>
                             <td data-label="นักเรียน">
@@ -199,11 +195,15 @@ export function ClassroomPage() {
             <div className="stack">
               {assignments.length === 0 && <EmptyState>ยังไม่มีงาน</EmptyState>}
               {assignments.map((a) => {
-                const subs = data.submissions.filter((x) => x.assignmentId === a.id);
+                const subs = data.submissions.filter((x) => x.assignmentId === a.id && x.turnedIn !== false);
                 return (
                   <article className="card assignment-card" key={a.id}>
                     <div className="row-between">
-                      <h3>{a.title}</h3>
+                      <h3>
+                        <button type="button" className="linkish" onClick={() => setModal({ type: "assignment", id: a.id })}>
+                          {a.title}
+                        </button>
+                      </h3>
                       <StatusChip color="yellow">ส่ง {a.due ? Pt(a.due) : "-"}</StatusChip>
                     </div>
                     <p className="pre-wrap">{a.body}</p>
@@ -217,7 +217,7 @@ export function ClassroomPage() {
                       {subs.map((x) => (
                         <div className="submission-row" key={x.id}>
                           <span>
-                            {data.users.find((u) => u.id === x.userId)?.name} <small>· ส่ง {Pt(x.date)}</small>
+                            {data.users.find((u) => u.id === x.userId)?.name} <small>· ส่ง {Pt(x.date)}{(x.files || []).length > 0 ? ` · ${x.files.length} ไฟล์` : ""}</small>
                           </span>
                           <Button variant={x.score === undefined ? "black small" : "outline small"} onClick={() => setModal({ type: "grade", id: x.id })}>
                             {x.score === undefined ? "ตรวจงาน" : `${x.score}/100 · ดูผล`}
@@ -234,21 +234,72 @@ export function ClassroomPage() {
 
           {tab === "content" && (
             <div className="content-list">
-              {data.contents
-                .filter((c) => c.classId === cls.id)
-                .map((c) => (
-                  <article className="card content-item" key={c.id}>
-                    <div className="row-between">
-                      <h3>{c.title}</h3>
-                      <StatusChip color="violet">{c.category}</StatusChip>
-                    </div>
-                    {c.body && <p className="line-clamp-2">{c.body}</p>}
-                    <AttachmentList items={c.attachments} />
-                    <Button variant="link small" onClick={() => setModal({ type: "content", id: c.id })}>
-                      อ่านเต็ม
+              <p className="post-note">
+                <Icon name="info" size={16} />
+                <span>
+                  โพสต์ในแท็บนี้จะขึ้นที่หน้า <b>ปั้นร้าน</b> ของนักเรียนทุกคนในห้อง ในส่วน <b>บทเรียนจากอาจารย์</b> บทเรียนล่าสุดอยู่บนสุด
+                </span>
+              </p>
+              {posts.length === 0 && (
+                <EmptyState
+                  icon="book"
+                  hint="เขียนเรื่องที่อยากให้นักเรียนอ่านเพิ่ม หรือแนบไฟล์ PDF และลิงก์ Canva"
+                  action={
+                    <Button variant="black small" icon="plus" onClick={() => setModal({ type: "contentForm", classId: cls.id })}>
+                      โพสต์บทเรียน
                     </Button>
-                  </article>
-                ))}
+                  }
+                >
+                  ยังไม่มีบทเรียนในห้องนี้
+                </EmptyState>
+              )}
+              {posts.map((c) => (
+                <article className="card content-item" key={c.id}>
+                  <div className="row-between">
+                    <h3>{c.title}</h3>
+                    <StatusChip color="violet">{c.category}</StatusChip>
+                  </div>
+                  {(c.date || articleOf(c).homework) && (
+                    <small className="post-date">
+                      {[
+                        c.date && `โพสต์ · ${timeAgo(c.date)}`,
+                        articleOf(c).homework?.due && `กำหนดส่ง ${dueLabel(articleOf(c).homework.due)}`,
+                        articleOf(c).homework && `ส่งการบ้านแล้ว ${(data.homework || []).filter((h) => h.contentId === c.id).length} คน`,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </small>
+                  )}
+                  {c.body && <p className="line-clamp-2">{c.body}</p>}
+                  <AttachmentList items={c.attachments} />
+                  <div className="post-actions">
+                    <Button variant="link small" onClick={() => setModal({ type: "content", id: c.id })}>
+                      ดูแบบที่นักเรียนเห็น
+                    </Button>
+                    <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "contentForm", id: c.id, classId: cls.id })}>
+                      แก้ไข
+                    </Button>
+                    <Button
+                      variant="outline small"
+                      icon="trash"
+                      onClick={() =>
+                        setModal({
+                          type: "confirm",
+                          title: "ลบบทเรียนนี้",
+                          confirmLabel: "ลบบทเรียน",
+                          body: `"${c.title}" จะหายจากหน้าปั้นร้านของนักเรียนทุกคนในห้อง`,
+                          action: () => {
+                            dispatch({ type: "CONTENT_DELETE", id: c.id });
+                            toast("ลบบทเรียนแล้ว");
+                          },
+                        })
+                      }
+                    >
+                      ลบ
+                    </Button>
+                  </div>
+                </article>
+              ))}
             </div>
           )}
         </>

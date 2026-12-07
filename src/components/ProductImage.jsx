@@ -19,6 +19,7 @@ const CATEGORY_STYLE = {
 
 function categoryVisual(p) {
   const hay = `${p?.category || ""} ${p?.name || ""}`;
+  if (p?.category === "อื่นๆ") return { tone: "neutral", path: "M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8" };
   if (/อาหาร|เครื่องดื่ม|ขนม|ชา|นม|กาแฟ|คุกกี้|วาฟเฟิล|ข้าว|ผลไม้|น้ำ/.test(hay)) return CATEGORY_STYLE["อาหาร & เครื่องดื่ม"];
   if (/แฮนด์เมด|ทำมือ|ถัก|กำไล|พวงกุญแจ|เทียน|สบู่|กระเป๋า|แคคตัส|ไหมพรม/.test(hay)) return CATEGORY_STYLE["แฮนด์เมด"];
   if (/เครื่องเขียน|สมุด|ปากกา|ดินสอ|สติกเกอร์|คั่นหนังสือ/.test(hay)) return CATEGORY_STYLE["เครื่องเขียน"];

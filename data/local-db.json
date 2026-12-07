@@ -6,40 +6,50 @@
       "name": "มินต์",
       "role": "student",
       "avatar": "👩🏻",
-      "classId": "c1"
+      "classId": "c1",
+      "gender": "F",
+      "grade": "ม.4"
     },
     {
       "id": "student2",
       "name": "ปัน",
       "role": "student",
       "avatar": "👦🏻",
-      "classId": "c1"
+      "classId": "c1",
+      "gender": "M",
+      "grade": "ม.4"
     },
     {
       "id": "student3",
       "name": "ฟ้า",
       "role": "student",
       "avatar": "👩🏽",
-      "classId": "c1"
+      "classId": "c1",
+      "gender": "F",
+      "grade": "ม.4"
     },
     {
       "id": "student4",
       "name": "ต้น",
       "role": "student",
       "avatar": "👨🏻",
-      "classId": "c2"
+      "classId": "c2",
+      "gender": "M",
+      "grade": "ม.4"
     },
     {
       "id": "teacher1",
       "name": "ครูพลอย",
       "role": "teacher",
-      "avatar": "👩🏻‍🏫"
+      "avatar": "👩🏻‍🏫",
+      "gender": "F"
     },
     {
       "id": "teacher2",
       "name": "ครูนนท์",
       "role": "teacher",
-      "avatar": "👨🏻‍🏫"
+      "avatar": "👨🏻‍🏫",
+      "gender": "M"
     },
     {
       "id": "admin1",
@@ -52,56 +62,64 @@
       "name": "น้ำฝน",
       "classId": "c2",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     },
     {
       "id": "student6",
       "name": "กานต์",
       "classId": "c2",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     },
     {
       "id": "student7",
       "name": "แพรว",
       "classId": "c1",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     },
     {
       "id": "student8",
       "name": "ภีม",
       "classId": "c2",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     },
     {
       "id": "student9",
       "name": "ข้าวหอม",
       "classId": "c1",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     },
     {
       "id": "student10",
       "name": "นิว",
       "classId": "c2",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     },
     {
       "id": "student11",
       "name": "เบลล่า",
       "classId": "c1",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     },
     {
       "id": "student12",
       "name": "โจ้",
       "classId": "c2",
       "role": "student",
-      "avatar": ""
+      "avatar": "",
+      "grade": "ม.4"
     }
   ],
   "classes": [
@@ -288,7 +306,7 @@
       "active": true,
       "name": "asd",
       "price": 25,
-      "stock": 10,
+      "stock": 4,
       "category": "อาหาร & เครื่องดื่ม",
       "description": "dsa",
       "emoji": "",
@@ -315,7 +333,7 @@
       "emoji": "🥪",
       "color": "lime",
       "description": "ขนมปังนุ่ม ไข่ต้มเต็มคำ ทำสดตอนเช้า • มีไข่ นม และแป้งสาลี",
-      "views": 127,
+      "views": 128,
       "wishBase": 18,
       "wishedBy": [],
       "leadDays": 0,
@@ -348,7 +366,7 @@
       "name": "สมุดโน้ต ไอเดียเล็ก ๆ",
       "price": 29,
       "cost": 18,
-      "stock": 3,
+      "stock": 2,
       "category": "เครื่องเขียน",
       "emoji": "📒",
       "color": "pink",
@@ -367,7 +385,7 @@
       "name": "ส้มสดใส น้ำส้มคั้น",
       "price": 25,
       "cost": 17,
-      "stock": 15,
+      "stock": 5,
       "category": "อาหาร & เครื่องดื่ม",
       "emoji": "🍊",
       "color": "peach",
@@ -1257,6 +1275,397 @@
     }
   ],
   "orders": [
+    {
+      "id": "demo_mxdgcj5w_n7fd6",
+      "buyer": "student2",
+      "shopId": "s1",
+      "items": [
+        {
+          "productId": "p_mxb8wpzh_5aeq5",
+          "name": "asd",
+          "price": 25,
+          "cost": null,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:46.052Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcix0_j9yd0",
+      "buyer": "student2",
+      "shopId": "s1",
+      "items": [
+        {
+          "productId": "p_mxb8wpzh_5aeq5",
+          "name": "asd",
+          "price": 25,
+          "cost": null,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:45.732Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcisc_6omso",
+      "buyer": "student2",
+      "shopId": "s1",
+      "items": [
+        {
+          "productId": "p_mxb8wpzh_5aeq5",
+          "name": "asd",
+          "price": 25,
+          "cost": null,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:45.564Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcini_w200a",
+      "buyer": "student2",
+      "shopId": "s1",
+      "items": [
+        {
+          "productId": "p_mxb8wpzh_5aeq5",
+          "name": "asd",
+          "price": 25,
+          "cost": null,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:45.390Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcick_aap1e",
+      "buyer": "student2",
+      "shopId": "s1",
+      "items": [
+        {
+          "productId": "p_mxb8wpzh_5aeq5",
+          "name": "asd",
+          "price": 25,
+          "cost": null,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:44.996Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgchuz_qe3js",
+      "buyer": "student2",
+      "shopId": "s1",
+      "items": [
+        {
+          "productId": "p_mxb8wpzh_5aeq5",
+          "name": "asd",
+          "price": 25,
+          "cost": null,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:44.364Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcdx7_91j7c",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:39.259Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcdnw_4oksa",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:38.924Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcdik_seyib",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:38.732Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcdd0_3kccu",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:38.532Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcd7g_1e94e",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:38.332Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcd2c_c42kj",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:38.148Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgccxh_3skw1",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:37.973Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgccsb_rfahd",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:37.787Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgccnp_dhzgu",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:37.621Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgccab_v9d6a",
+      "buyer": "student2",
+      "shopId": "s3",
+      "items": [
+        {
+          "productId": "p4",
+          "name": "ส้มสดใส น้ำส้มคั้น",
+          "price": 25,
+          "cost": 17,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 25,
+      "discountAmount": 0,
+      "total": 25,
+      "date": "2026-12-07T15:55:37.139Z",
+      "demo": true
+    },
+    {
+      "id": "demo_mxdgcar1_lyez1",
+      "buyer": "student2",
+      "shopId": "s1",
+      "items": [
+        {
+          "productId": "p3",
+          "name": "สมุดโน้ต ไอเดียเล็ก ๆ",
+          "price": 29,
+          "cost": 18,
+          "qty": 1
+        }
+      ],
+      "status": "delivered",
+      "pickupType": "meetup",
+      "pickup": "โรงอาหารกลาง",
+      "time": "12:00",
+      "subtotal": 29,
+      "discountAmount": 0,
+      "total": 29,
+      "date": "2026-12-07T15:55:35.149Z",
+      "demo": true
+    },
     {
       "id": "seed-o-0-0",
       "buyer": "student2",
@@ -4012,6 +4421,142 @@
   ],
   "reviews": [
     {
+      "id": "r_mxdgcj5w_ryaq9",
+      "productId": "p_mxb8wpzh_5aeq5",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:46.052Z"
+    },
+    {
+      "id": "r_mxdgcix0_m1ekw",
+      "productId": "p_mxb8wpzh_5aeq5",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:45.732Z"
+    },
+    {
+      "id": "r_mxdgcisc_hfqqo",
+      "productId": "p_mxb8wpzh_5aeq5",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:45.564Z"
+    },
+    {
+      "id": "r_mxdgcini_bii48",
+      "productId": "p_mxb8wpzh_5aeq5",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:45.390Z"
+    },
+    {
+      "id": "r_mxdgcick_l92fn",
+      "productId": "p_mxb8wpzh_5aeq5",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:44.996Z"
+    },
+    {
+      "id": "r_mxdgchv0_zvfwp",
+      "productId": "p_mxb8wpzh_5aeq5",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:44.364Z"
+    },
+    {
+      "id": "r_mxdgcdx7_dzdsd",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:39.259Z"
+    },
+    {
+      "id": "r_mxdgcdnw_zq1gb",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:38.924Z"
+    },
+    {
+      "id": "r_mxdgcdik_xj6dw",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:38.732Z"
+    },
+    {
+      "id": "r_mxdgcdd0_prghb",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:38.532Z"
+    },
+    {
+      "id": "r_mxdgcd7g_z4ply",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:38.332Z"
+    },
+    {
+      "id": "r_mxdgcd2c_nwdqb",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:38.148Z"
+    },
+    {
+      "id": "r_mxdgccxh_hjz4x",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:37.973Z"
+    },
+    {
+      "id": "r_mxdgccsb_ouqcg",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:37.787Z"
+    },
+    {
+      "id": "r_mxdgccnp_uqroc",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:37.621Z"
+    },
+    {
+      "id": "r_mxdgccab_mmdv8",
+      "productId": "p4",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:37.139Z"
+    },
+    {
+      "id": "r_mxdgcar1_n8wdd",
+      "productId": "p3",
+      "userId": "student2",
+      "rating": 5,
+      "text": "[ข้อมูลทดลอง] สินค้าดี นัดรับสะดวก",
+      "date": "2026-12-07T15:55:35.149Z"
+    },
+    {
       "id": "r0a",
       "productId": "p1",
       "userId": "student2",
@@ -4712,6 +5257,17 @@
     }
   ],
   "logs": [
+    {
+      "id": "log_mxd3ookh_1gg7p",
+      "date": "2026-12-07T10:01:17.921Z",
+      "shopId": "s2",
+      "productId": "p11",
+      "type": "ลองปรับแผน (Learning Loop)",
+      "before": "-",
+      "after": "คนสั่งซื้อเพิ่มขึ้น",
+      "reason": "คนสั่งซื้อเพิ่มขึ้น",
+      "actor": "student3"
+    },
     {
       "id": "log_mxbcn8ki_k8k1o",
       "date": "2026-12-06T04:36:34.722Z",
@@ -5547,15 +6103,15 @@
         "model": "gemini-flash-lite-latest",
         "fallbackReason": null,
         "cached": false,
-        "generatedAt": "2026-12-07T03:26:17.973Z",
+        "generatedAt": "2026-12-07T10:07:38.192Z",
         "analysis": {
-          "strengths": "รอบนี้ทำยอดขายได้ 8 ชิ้น ส่งมอบสำเร็จ 6 ชิ้น และมีกำไรสุทธิ 1 บาท แม้จะเป็นก้าวแรกแต่ก็เริ่มมีกำไรแล้วนะ! นอกจากนี้ อัตราการแปลงลูกค้าจากแชท (convFromInq) สูงถึง 30.8% จากยอดทัก 26 คน ถือว่าน่าสนใจมาก",
-          "watchouts": "ยังมีออร์เดอร์ค้างส่งอีก 2 ชิ้นที่ต้องรีบเคลียร์ และยังไม่มีข้อมูลการผลิตจริงหรือสินค้าเหลือเพราะข้อมูลเป็น null ห้ามลืมเช็คคอขวดเรื่องการร้อยลูกปัดตามคิวด้วยนะ",
-          "advice": "รอบหน้าลองเพิ่มกำลังผลิตหรือเตรียมของให้สอดคล้องกับความต้องการคาด 10 ชิ้น เพื่อลดออร์เดอร์ค้างและดันกำไรให้พ้นจุดคุ้มทุนที่ 4 ชิ้น",
+          "strengths": "เก่งมากเลย! รอบนี้ขายกำไลลูกปัด สีของเธอ ไปได้ 6 ชิ้น สร้างรายได้รวม 294 บาท และถึงแม้กำไรสุทธิจะอยู่ที่ 1 บาท แต่ก็คุ้มทุนเป๊ะเพราะจุดคุ้มทุนคือ 4 ชิ้น แถมยังมีออเดอร์จองล่วงหน้าเข้ามาถึง 8 ชิ้นด้วย",
+          "watchouts": "น่าเสียดายที่มีออเดอร์ค้างส่งอยู่ 2 ชิ้น และจากข้อมูลยังไม่มีข้อมูลจำนวนผลิตจริงหรือสินค้าเหลือเก็บ จึงต้องระวังเรื่องกำลังการผลิตให้ทันส่งมอบนะ ส่วนต้นทุนรวมเกือบเท่ารายได้พอดีเพราะมีต้นทุนคงที่ 85 บาท",
+          "advice": "รอบหน้าลองเพิ่มยอดผลิตหรือเน้นปิดการขายจาก 26 อินบ็อกซ์ให้ได้มากขึ้น เพื่อดึงยอดส่งมอบให้ถึงเป้าคาด 10 ชิ้น จะช่วยให้กำไรสุทธิเพิ่มขึ้นจากเดิมแน่นอน",
           "quickQuestions": [
-            "ทำไมถึงส่งมอบได้แค่ 6 จากที่สั่ง 8 ชิ้น?",
-            "จะแก้ปัญหาคอขวดการร้อยลูกปัดทันรอบหน้าไหม?",
-            "ควรปรับราคาจาก 49 บาทเพื่อเพิ่มกำไรดีหรือเปล่า?"
+            "ทำไมเราถึงส่งมอบได้แค่ 6 ชิ้นจากที่สั่งมา 8 ชิ้น?",
+            "ถ้าเราเพิ่มราคาขายจาก 49 บาท จะมีผลกับยอดจองไหม?",
+            "เราจะบริหารเวลาตอนร้อยลูกปัดยังไงให้ทันส่ง 10 ชิ้นในรอบหน้า?"
           ]
         }
       }
@@ -5721,5 +6277,35 @@
     }
   ],
   "sellingRoundsV1": true,
-  "sellingRoundsV2": true
+  "sellingRoundsV2": true,
+  "homework": [],
+  "experiments": [
+    {
+      "id": "exp_mxd3ookh_quimi",
+      "shopId": "s2",
+      "productId": "p11",
+      "productName": "กริ๊บต๊อก (Griptok) ลายท้องฟ้าคราม",
+      "createdAt": "2026-12-07T10:01:17.921Z",
+      "actor": "student3",
+      "changes": [
+        {
+          "field": "note",
+          "label": "บันทึกการทดลอง",
+          "before": "-",
+          "after": "คนสั่งซื้อเพิ่มขึ้น"
+        }
+      ],
+      "hypothesis": "คนสั่งซื้อเพิ่มขึ้น",
+      "note": "",
+      "baseline": {
+        "soldQty": 0,
+        "orderedQty": 0,
+        "revenue": 0,
+        "views": 66,
+        "netProfit": -270,
+        "price": 45,
+        "stock": 15
+      }
+    }
+  ]
 }

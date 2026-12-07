@@ -291,7 +291,7 @@ function ProjectView({ shop, source, setSource }) {
     { title: "กำไรหลังหักต้นทุน", value: money(a.profit), badge: badge(a.profit, r.before.profit), down: a.profit < r.before.profit, note: "เทียบช่วงก่อน" },
   ];
 
-  // บทเรียนใต้กราฟ
+  // ข้อสังเกตใต้กราฟ
   const productRows = r.posts.map((p) => ({ p, m: r.product[p.id] })).sort((x, y) => y.m.revenue - x.m.revenue);
   let growthLesson, funnelLesson, profitLesson, mixLesson, forecastText, funnelTable, timing, audience;
   if (sample) {

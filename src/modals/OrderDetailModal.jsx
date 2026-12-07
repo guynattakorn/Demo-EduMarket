@@ -23,15 +23,15 @@ export function OrderDetailModal({ id }) {
               {it.name} × {it.qty}
             </span>
             <span>
-              ฿{Nt(it.price * it.qty)}
-              {it.originalPrice > it.price && <s className="muted"> ฿{Nt(it.originalPrice * it.qty)}</s>}
+              {Nt(it.price * it.qty)} บาท
+              {it.originalPrice > it.price && <s className="muted"> {Nt(it.originalPrice * it.qty)} บาท</s>}
             </span>
           </div>
         ))}
         {order.discountAmount > 0 && (
           <div className="row-between discount">
             <span>ส่วนลดโปรโมชัน/โค้ด</span>
-            <span>-฿{Nt(order.discountAmount)}</span>
+            <span>-{Nt(order.discountAmount)} บาท</span>
           </div>
         )}
       </section>

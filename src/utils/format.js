@@ -35,6 +35,6 @@ export const timeAgo = (iso) => {
   return Pt(iso);
 };
 
-/** เงินบาท เช่น "฿1,250" (ทศนิยมสูงสุด 2 ตำแหน่ง) */
+/** เงินบาท เช่น "1,250 บาท" (ทศนิยมสูงสุด 2 ตำแหน่ง) */
 export const baht = (n) =>
-  "฿" + new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(Number(n) || 0);
+  new Intl.NumberFormat("th-TH", { maximumFractionDigits: 2 }).format(Number(n) || 0) + " บาท";

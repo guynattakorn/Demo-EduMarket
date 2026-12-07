@@ -1,5 +1,6 @@
 // components/ChatPanel.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { formatPhone, phoneOfUser } from "../lib/phone.js";
 import { useEffect, useRef, useState } from "react";
 import { CUSTOM_OPTION, MEETUP_POINTS, ORDER_STATUS, PICKUP_TIMES, timeLabel } from "../config/constants.js";
 import { activeOrderBetween, describeThread, threadMessages, threadsForUser } from "../lib/chat.js";
@@ -8,6 +9,8 @@ import { Q } from "../state/context.js";
 import { Nt, St, ct, fmtTime, timeAgo } from "../utils/format.js";
 import { useVisualViewportVars } from "../lib/mobile.js";
 import { uploadImage } from "../utils/upload.js";
+import { notificationIcon, openNotification } from "../lib/notifyNav.js";
+import { Art } from "./Art.jsx";
 import { Avatar, ShopLogo } from "./Avatar.jsx";
 import { ProductImage } from "./ProductImage.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "./ui.jsx";
@@ -16,32 +19,66 @@ const ROLE_FILTERS = [
   ["all", "ทั้งหมด"],
   ["buyer", "ผู้ซื้อ"],
   ["shop", "ร้านค้า"],
+  ["teacher", "ครู"],
 ];
+const matchRole = (t, f) => f === "all" || (f === "teacher" ? t.kind === "dm" && t.peer?.role === "teacher" : t.as === f);
+
+/** ห้อง "แจ้งเตือนจากระบบ": งานจากอาจารย์ คำสั่งซื้อ ฯลฯ ส่งเข้ามาเหมือนข้อความแชท ปักไว้บนสุดเสมอ */
+const SYSTEM_KEY = "system";
+function systemThread(data, user) {
+  const list = data.notifications.filter((n) => n.to === user.id && n.type !== "message").sort((a, b) => new Date(a.date) - new Date(b.date));
+  if (!list.length) return null;
+  const last = list[list.length - 1];
+  return {
+    key: SYSTEM_KEY,
+    kind: "system",
+    as: "system",
+    title: "แจ้งเตือนจากระบบ",
+    label: "ระบบ",
+    list,
+    last: { kind: "system", text: last.title, date: last.date },
+    unread: list.filter((n) => !n.read).length,
+  };
+}
 
 /** รูปห้องแชท: โลโก้ร้าน หรือ ตัวอักษรย่อของผู้ใช้ */
 function ThreadAvatar({ thread }) {
+  if (thread.kind === "system")
+    return (
+      <span className="avatar avatar-sys" aria-hidden="true">
+        <Icon name="megaphone" size={18} />
+      </span>
+    );
   return thread.avatarShop ? <ShopLogo shop={thread.avatarShop} size="small" /> : <Avatar name={thread.avatarName} />;
 }
 
 /** แชทซื้อขายแบบ Shopee: รายชื่อห้อง (ซ้าย) + หน้าต่างสนทนา (ขวา / เต็มจอบนมือถือ) */
 export function ChatPanel() {
-  const { data, user, role, chat, setChat, dispatch } = Q();
+  const { data, user, role, chat, setChat, closeChat, dispatch } = Q();
   const [roleFilter, setRoleFilter] = useState("all");
   const [query, setQuery] = useState("");
 
   let threads = threadsForUser(data, user, role);
-  const selected = chat ? describeThread(data, user, chat) : null;
-  if (selected && !threads.some((t) => t.key === selected.key)) threads = [{ ...selected, last: null, unread: 0 }, ...threads];
+  const sys = systemThread(data, user);
+  const isSys = chat?.threadKey === SYSTEM_KEY;
+  const selected = isSys ? sys : chat ? describeThread(data, user, chat) : null;
+  if (selected && !isSys && !threads.some((t) => t.key === selected.key)) threads = [{ ...selected, last: null, unread: 0 }, ...threads];
   const q = query.trim().toLowerCase();
   const visible = threads.filter(
-    (t) => (roleFilter === "all" || t.as === roleFilter) && (!q || `${t.title} ${t.label}`.toLowerCase().includes(q)),
+    (t) => matchRole(t, roleFilter) && (!q || `${t.title} ${t.label}`.toLowerCase().includes(q)),
   );
-  const selectedUnread = threads.find((t) => t.key === selected?.key)?.unread || 0;
+  // ข้อความจากระบบอยู่บนสุดเสมอ แม้มีข้อความจากเพื่อนเข้ามาพร้อมกัน
+  if (sys && roleFilter === "all" && (!q || `${sys.title} ${sys.label}`.toLowerCase().includes(q))) visible.unshift(sys);
+  // นับจากแจ้งเตือนตรง ๆ (ห้องที่ยังไม่มีข้อความในรายการก็ล้างจุดแดงได้)
+  const selectedUnread = isSys || !selected ? 0 : (data.notifications || []).filter((n) => n.to === user.id && !n.read && n.type === "message" && n.threadKey === selected.key).length;
 
   // Opening a room marks its chat notifications as read.
   useEffect(() => {
     if (selected && selectedUnread > 0) dispatch({ type: "READ_THREAD", user: user.id, threadKey: selected.key });
   }, [selected?.key, selectedUnread]);
+  useEffect(() => {
+    if (isSys && sys?.unread > 0) dispatch({ type: "READ_SYSTEM", user: user.id });
+  }, [isSys, sys?.unread]);
 
   return (
     <div className={"chat-split" + (selected ? " has-thread" : "")}>
@@ -54,7 +91,7 @@ export function ChatPanel() {
           {role === "student" && (
             <div className="pill-row" role="tablist" aria-label="กรองห้องแชท">
               {ROLE_FILTERS.map(([key, label]) => (
-                <button role="tab" aria-selected={roleFilter === key} className={roleFilter === key ? "selected" : ""} onClick={() => setRoleFilter(key)} key={key}>
+                <button role="tab" aria-selected={roleFilter === key} className={"f-" + key + (roleFilter === key ? " selected" : "")} onClick={() => setRoleFilter(key)} key={key}>
                   {label}
                 </button>
               ))}
@@ -64,8 +101,8 @@ export function ChatPanel() {
         <div className="chat-threads">
           {visible.map((t) => (
             <button
-              className={"chat-thread" + (selected?.key === t.key ? " active" : "") + (t.unread ? " unread" : "")}
-              onClick={() => setChat({ threadKey: t.key, shopId: t.shopId, buyerId: t.buyerId, peerId: t.peerId })}
+              className={"chat-thread" + (t.kind === "system" ? " is-system" : "") + (selected?.key === t.key ? " active" : "") + (t.unread ? " unread" : "")}
+              onClick={() => setChat(t.kind === "system" ? { threadKey: SYSTEM_KEY } : { threadKey: t.key, shopId: t.shopId, buyerId: t.buyerId, peerId: t.peerId })}
               key={t.key}
             >
               <ThreadAvatar thread={t} />
@@ -74,14 +111,14 @@ export function ChatPanel() {
                   <strong className="truncate">{t.title}</strong>
                   {t.label && <span className={"thread-tag " + t.as}>{t.label}</span>}
                 </span>
-                <small className="truncate">
-                  {t.last ? (t.last.kind === "system" ? t.last.text : t.last.imageUrl ? "รูปภาพ" : t.last.text) : "ยังไม่มีข้อความ"}
+                <small className="chat-thread-sub">
+                  <span className="truncate">
+                    {t.last ? (t.last.kind === "system" ? t.last.text : t.last.imageUrl ? "รูปภาพ" : t.last.text) : "ยังไม่มีข้อความ"}
+                  </span>
+                  {t.last && <span className="chat-thread-time">· {timeAgo(t.last.date)}</span>}
                 </small>
               </span>
-              <span className="chat-thread-meta">
-                {t.last && <small>{timeAgo(t.last.date)}</small>}
-                {t.unread > 0 && <b className="badge-count">{t.unread}</b>}
-              </span>
+              <span className="chat-thread-meta">{t.unread > 0 && <b className="badge-count">{t.unread}</b>}</span>
             </button>
           ))}
           {!visible.length && (
@@ -92,20 +129,61 @@ export function ChatPanel() {
         </div>
       </aside>
       <section className="chat-room" aria-label="หน้าต่างสนทนา">
-        {selected ? (
-          <ChatRoom thread={selected} onBack={() => setChat(null)} key={selected.key} />
+        {selected?.kind === "system" ? (
+          <SystemRoom thread={selected} onBack={closeChat} />
+        ) : selected ? (
+          <ChatRoom thread={selected} onBack={closeChat} key={selected.key} />
         ) : (
           <div className="chat-placeholder">
             <div className="chat-placeholder-box">
-              <span className="empty-icon" aria-hidden="true">
-                <Icon name="chat" size={24} />
-              </span>
+              <Art name="phone" tint="t-sky" size="lg" />
               <strong>เลือกห้องแชทเพื่อเริ่มคุย</strong>
               <small>คลิกรายชื่อทางซ้ายเพื่อดูข้อความ สอบถามสินค้า หรือนัดรับที่บูธ</small>
             </div>
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** ห้องแจ้งเตือนจากระบบ: แต่ละแจ้งเตือนเป็นข้อความหนึ่งก้อน กดเพื่อไปยังเรื่องนั้น (ตอบกลับไม่ได้) */
+function SystemRoom({ thread, onBack }) {
+  const ctx = Q();
+  const endRef = useRef(null);
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [thread.list.length]);
+  return (
+    <div className="chat-room-inner">
+      <header className="chat-header">
+        <button className="icon-btn chat-back" onClick={onBack} aria-label="ย้อนกลับ">
+          <Icon name="back" />
+        </button>
+        <ThreadAvatar thread={thread} />
+        <div className="chat-header-title">
+          <strong className="truncate">{thread.title}</strong>
+          <span className="thread-tag system">{thread.label}</span>
+        </div>
+      </header>
+      <div className="chat-messages" role="log" aria-live="polite">
+        {thread.list.map((n) => (
+          <div className="bubble-row theirs" key={n.id}>
+            <button type="button" className="bubble sys-bubble" onClick={() => openNotification(ctx, n)}>
+              <span className="sys-bubble-head">
+                <Icon name={notificationIcon(n)} size={14} />
+                <b>{n.title}</b>
+              </span>
+              {n.text && <p>{n.text}</p>}
+              <small className="bubble-time">
+                {timeAgo(n.date)} · กดเพื่อเปิดดู
+              </small>
+            </button>
+          </div>
+        ))}
+        <div ref={endRef} />
+      </div>
+      <p className="sys-note">ข้อความจากระบบ ตอบกลับไม่ได้</p>
     </div>
   );
 }
@@ -136,6 +214,12 @@ function ChatRoom({ thread, onBack }) {
     thread.kind === "shop" ? (thread.as === "shop" ? m.from !== thread.buyerId : m.from === thread.buyerId) : m.from === user.id;
   const recipient =
     thread.kind === "shop" ? (thread.as === "shop" ? thread.buyerId : shop?.ownerId || shop?.members[0] || null) : thread.peerId;
+
+  // v63: ปุ่มโทร = เบอร์ของอีกฝั่ง (แชทร้าน: เจ้าของร้านก่อน แล้วสมาชิกคนอื่นที่มีเบอร์)
+  const callPhone =
+    thread.kind === "shop" && thread.as === "buyer"
+      ? [shop?.ownerId, ...(shop?.members || [])].map((id) => phoneOfUser(data, id)).find(Boolean) || ""
+      : phoneOfUser(data, recipient);
 
   const send = (extra) => {
     // Persist the pinned context on the message so the other side sees the same card.
@@ -185,6 +269,15 @@ function ChatRoom({ thread, onBack }) {
           <strong className="truncate">{thread.title}</strong>
           {thread.label && <span className={"thread-tag " + thread.as}>{thread.label}</span>}
         </div>
+        {callPhone ? (
+          <a className="icon-btn chat-call" href={`tel:${callPhone}`} aria-label={`โทรหา ${thread.title} ${formatPhone(callPhone)}`} title={`โทร ${formatPhone(callPhone)}`}>
+            <Icon name="phone" size={20} />
+          </a>
+        ) : (
+          <button type="button" className="icon-btn chat-call is-off" onClick={() => toast(`${thread.title} ยังไม่ได้ใส่เบอร์โทร`)} aria-label={`โทรหา ${thread.title} (ยังไม่มีเบอร์)`}>
+            <Icon name="phone" size={20} />
+          </button>
+        )}
         {thread.kind === "shop" && thread.as === "buyer" && (
           <Button variant="ghost small" onClick={() => setModal({ type: "store", id: thread.shopId })}>
             ดูร้าน
@@ -200,7 +293,7 @@ function ChatRoom({ thread, onBack }) {
               คำสั่งซื้อ #{String(pinnedOrder.id).slice(-5)} · {pinnedOrder.items.map((i) => `${i.name}×${i.qty}`).join(", ")}
             </strong>
             <small>
-              <StatusChip color={ORDER_STATUS[pinnedOrder.status]?.color}>{ORDER_STATUS[pinnedOrder.status]?.label}</StatusChip> ฿{Nt(orderTotal(pinnedOrder))}
+              <StatusChip color={ORDER_STATUS[pinnedOrder.status]?.color}>{ORDER_STATUS[pinnedOrder.status]?.label}</StatusChip> {Nt(orderTotal(pinnedOrder))} บาท
             </small>
           </div>
           <Button variant="link small" onClick={() => setModal({ type: "orderDetail", id: pinnedOrder.id })}>
@@ -215,7 +308,7 @@ function ChatRoom({ thread, onBack }) {
           </span>
           <div className="chat-context-info">
             <strong className="truncate">{pinnedProduct.name}</strong>
-            <small>฿{Nt(productPricing(data, pinnedProduct).price)}</small>
+            <small>{Nt(productPricing(data, pinnedProduct).price)} บาท</small>
           </div>
           <Button variant="link small" onClick={() => setModal({ type: "product", id: pinnedProduct.id })}>
             ดูสินค้า

@@ -15,6 +15,8 @@ export function Mn() {
         role: "student",
         avatar: "👩🏻",
         classId: "c1",
+        gender: "F",
+        grade: "ม.4",
       },
       {
         id: "student2",
@@ -22,6 +24,8 @@ export function Mn() {
         role: "student",
         avatar: "👦🏻",
         classId: "c1",
+        gender: "M",
+        grade: "ม.4",
       },
       {
         id: "student3",
@@ -29,6 +33,8 @@ export function Mn() {
         role: "student",
         avatar: "👩🏽",
         classId: "c1",
+        gender: "F",
+        grade: "ม.4",
       },
       {
         id: "student4",
@@ -36,18 +42,22 @@ export function Mn() {
         role: "student",
         avatar: "👨🏻",
         classId: "c2",
+        gender: "M",
+        grade: "ม.5",
       },
       {
         id: "teacher1",
         name: "ครูพลอย",
         role: "teacher",
         avatar: "👩🏻‍🏫",
+        gender: "F",
       },
       {
         id: "teacher2",
         name: "ครูนนท์",
         role: "teacher",
         avatar: "👨🏻‍🏫",
+        gender: "M",
       },
       {
         id: "admin1",
@@ -66,7 +76,7 @@ export function Mn() {
         emoji: "🥑",
         color: "lime",
         ownerId: "student1",
-        boothLocation: "บูธ A1 ลานอเนกประสงค์",
+        boothLocation: "ลานอเนกประสงค์",
         openHours: "พักเที่ยง 12:00–13:00 น.",
       },
       {
@@ -78,7 +88,7 @@ export function Mn() {
         emoji: "🌸",
         color: "lavender",
         ownerId: "student3",
-        boothLocation: "บูธ B2 หน้าโรงอาหาร",
+        boothLocation: "หน้าโรงอาหาร",
         openHours: "พักเช้า 10:30–11:00 น.",
       },
       {
@@ -90,7 +100,7 @@ export function Mn() {
         emoji: "🍊",
         color: "peach",
         ownerId: "student4",
-        boothLocation: "บูธ C3 ใต้ตึกเรียน 3",
+        boothLocation: "ใต้ตึกเรียน 3",
         openHours: "หลังเลิกเรียน 16:00–16:30 น.",
       },
     ],
@@ -368,6 +378,24 @@ export function Mn() {
     feedback: [],
   };
   addMarketExtras(state);
+  // v52: ร้านตัวอย่างอนุมัติแล้ว ใช้เบอร์พร้อมเพย์ตัวอย่างที่ไม่มีบัญชีจริง (ฟ้าทำเอง = รอครูอนุมัติ ไว้สาธิต)
+  for (const s of state.shops) {
+    if (s.approval) continue;
+    const first = s.members[0];
+    const cls = state.classes.find((c) => c.id === s.classId);
+    s.verify = {
+      realName: `${state.users.find((u) => u.id === first)?.name || "นักเรียน"} (ชื่อตัวอย่าง)`,
+      room: cls?.name || "",
+      studentNo: "",
+      payName: "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      payOwner: "self",
+      promptpay: "0000000000",
+      submittedBy: first,
+      submittedAt: "2026-11-20T08:00:00.000Z",
+      ...(s.id === "s2" ? {} : { reviewedBy: cls?.teacherId || "admin1", reviewedAt: "2026-11-21T08:00:00.000Z" }),
+    };
+    s.approval = s.id === "s2" ? "pending" : "approved";
+  }
   addSamplePromotions(state);
   state.marketPromosV1 = true;
   return state;

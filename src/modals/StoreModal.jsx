@@ -1,72 +1,68 @@
 // modals/StoreModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { useRef } from "react";
-import { ProductCard } from "../components/ProductCard.jsx";
-import { PromoChips } from "../components/PromoChips.jsx";
-import { ReviewList } from "../components/ReviewList.jsx";
-import { ShopCard } from "../components/ShopCard.jsx";
-import { Button, EmptyState, Icon, SectionTitle } from "../components/ui.jsx";
+// หน้าร้านที่คนอื่นกดเข้ามาดู: หน้าตาเดียวกับ "ร้านของฉัน" (โปรไฟล์แบบเฟซบุ๊ก) แต่ไม่มีปุ่มแก้ไข มีปุ่มติดตาม
+import { useEffect, useState } from "react";
+import { ShopProfile } from "../components/ShopProfile.jsx";
+import { EmptyState, Icon } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
-import { na } from "../state/selectors.js";
 
-/** หน้าร้านค้า (Store) — เดิมชื่อ e1 */
-export function StoreModal({ id }) {
-  const { data, user, role, openChat } = Q();
-  const reviewsRef = useRef(null);
+export function StoreModal({ id, back = null }) {
+  const { data, user, setModal } = Q();
   const shop = data.shops.find((s) => s.id === id);
-  if (!shop) return <EmptyState icon="store">ไม่พบร้านค้า</EmptyState>;
-  const products = data.products.filter((p) => p.shopId === id && p.active !== false);
-  const stats = na(data, id);
+  // v65: ⋯ มุมขวาบน → รายงานร้าน (ไม่แสดงกับร้านของตัวเอง)
+  const [menu, setMenu] = useState(false);
+  const canReport = shop && user && !shop.members.includes(user.id);
+  const report = () => {
+    setMenu(false);
+    setModal({ type: "shopReport", shopId: id, back: { type: "store", id, back } });
+  };
+  const close = () => setModal(back);
+  useEffect(() => {
+    const onKey = (ev) => ev.key === "Escape" && close();
+    document.addEventListener("keydown", onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      document.body.style.overflow = prev;
+    };
+  }, []);
   return (
-    <div className="stack store-modal">
-      <ShopCard shop={shop} />
-      <div className="store-trust-strip">
-        <span className="tabular">
-          <b>★ {stats.rating > 0 ? stats.rating.toFixed(1) : "—"}</b> ({stats.reviewCount} รีวิว)
-        </span>
-        <span aria-hidden="true">·</span>
-        <span className="tabular">สินค้า {products.length} รายการ</span>
-        {stats.reviewCount > 0 && (
-          <button
-            type="button"
-            className="store-jump-reviews"
-            onClick={() => reviewsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" })}
-          >
-            ดูรีวิว ↓
-          </button>
+    <div className="pp sp-page" role="dialog" aria-modal="true" aria-label={shop?.name || "หน้าร้าน"}>
+      <header className="pp-top">
+        <button type="button" className="pp-top-btn" onClick={close} aria-label="ย้อนกลับ">
+          <Icon name="back" size={22} />
+        </button>
+        <strong className="sp-top-title truncate">{shop?.name}</strong>
+        {canReport ? (
+          <div className="sp-menu">
+            <button type="button" className="pp-top-btn" aria-label="ตัวเลือกเพิ่มเติม" aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((v) => !v)}>
+              <Icon name="more" size={24} />
+            </button>
+            {menu && (
+              <>
+                <button type="button" className="sp-menu-scrim" aria-label="ปิดเมนู" onClick={() => setMenu(false)} />
+                <div className="sp-menu-list" role="menu">
+                  <button type="button" role="menuitem" onClick={report}>
+                    <Icon name="flag" size={18} /> รายงานร้านค้า
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        ) : (
+          <span className="sp-top-gap" />
+        )}
+      </header>
+      <div className="pp-scroll sp-scroll">
+        {!shop ? (
+          <EmptyState icon="store">ไม่พบร้านค้า</EmptyState>
+        ) : (
+          <>
+            <ShopProfile shop={shop} />
+          </>
         )}
       </div>
-      <div className="store-meta">
-        <span>
-          <Icon name="pin" size={15} /> {shop.boothLocation || "ยังไม่ระบุบูธ"}
-        </span>
-        {shop.openHours && (
-          <span>
-            <Icon name="clock" size={15} /> {shop.openHours}
-          </span>
-        )}
-        <span className="muted">{data.classes.find((c) => c.id === shop.classId)?.name}</span>
-      </div>
-      <PromoChips shopId={id} />
-      {role === "student" && !shop.members.includes(user.id) && (
-        <Button variant="outline" icon="chat" onClick={() => openChat({ shopId: id })}>
-          แชทกับร้าน
-        </Button>
-      )}
-      <SectionTitle title={`สินค้า (${products.length})`} />
-      {products.length ? (
-        <div className="pgrid store-pgrid">
-          {products.map((p) => (
-            <ProductCard p={p} observer={role === "teacher"} key={p.id} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState icon="box">ยังไม่มีสินค้าที่เปิดขาย</EmptyState>
-      )}
-      <div ref={reviewsRef}>
-        <SectionTitle title={`รีวิว (${stats.reviewCount})`} />
-      </div>
-      <ReviewList shopId={id} />
     </div>
   );
 }

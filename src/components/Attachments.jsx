@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
-import { uploadPdf } from "../utils/upload.js";
+import { isXlsx, uploadPdf, uploadXlsx } from "../utils/upload.js";
 import { Button, Icon } from "./ui.jsx";
 
 export const isCanvaUrl = (url) => /^https:\/\/([\w-]+\.)*canva\.(com|link)\//i.test(String(url || "").trim());
@@ -27,7 +27,12 @@ export function AttachmentList({ items }) {
   return (
     <div className="attach-list">
       {items.map((a) =>
-        a.type === "image" ? (
+        a.type === "xlsx" ? (
+          <a className={"attach-btn " + a.type} href={a.url} download={a.title + ".xlsx"} key={a.id}>
+            <span className="attach-kind">Excel</span>
+            <span className="truncate">{a.title}</span>
+          </a>
+        ) : a.type === "image" ? (
           <button className="attach-btn image" onClick={() => setModal({ type: "image", src: a.url, alt: a.title })} key={a.id}>
             <Icon name="image" size={16} /> <span className="truncate">{a.title || "รูปภาพ"}</span>
           </button>
@@ -51,19 +56,26 @@ export function AttachmentEditor({ value, onChange }) {
   const [canvaUrl, setCanvaUrl] = useState("");
   const items = value || [];
 
+  // เลือกได้หลายไฟล์พร้อมกัน (ไฟล์จากเครื่อง เช่น ใบงานที่ทำไว้ใน Word/Canva แล้ว export เป็น PDF)
   const addPdf = async (e) => {
-    const file = e.target.files?.[0];
+    const files = [...(e.target.files || [])];
     e.target.value = "";
-    if (!file) return;
+    if (!files.length) return;
     setUploading(true);
-    try {
-      const res = await uploadPdf(file);
-      onChange([...items, { id: St("att"), type: "pdf", title: file.name.replace(/\.pdf$/i, ""), url: res.url }]);
-      toast("แนบไฟล์ PDF แล้ว");
-    } catch (err) {
-      toast(err.message);
-    } finally {
-      setUploading(false);
+    const added = [];
+    for (const file of files) {
+      try {
+        const xl = isXlsx(file);
+        const res = xl ? await uploadXlsx(file) : await uploadPdf(file);
+        added.push({ id: St("att"), type: xl ? "xlsx" : "pdf", title: file.name.replace(/\.(pdf|xlsx)$/i, ""), url: res.url });
+      } catch (err) {
+        toast(err.message);
+      }
+    }
+    setUploading(false);
+    if (added.length) {
+      onChange([...items, ...added]);
+      toast(`แนบไฟล์แล้ว ${added.length} ไฟล์`);
     }
   };
   const addCanva = () => {
@@ -81,7 +93,7 @@ export function AttachmentEditor({ value, onChange }) {
         <ul className="attach-editor-list">
           {items.map((a) => (
             <li key={a.id}>
-              <span className={"attach-kind " + a.type}>{a.type === "pdf" ? "PDF" : a.type === "canva" ? "Canva" : "รูป"}</span>
+              <span className={"attach-kind " + a.type}>{a.type === "pdf" ? "PDF" : a.type === "xlsx" ? "Excel" : a.type === "canva" ? "Canva" : "รูป"}</span>
               <span className="truncate">{a.title}</span>
               <button type="button" className="team-remove" aria-label={"ลบ " + a.title} onClick={() => onChange(items.filter((x) => x.id !== a.id))}>
                 <Icon name="close" size={14} />
@@ -92,8 +104,8 @@ export function AttachmentEditor({ value, onChange }) {
       )}
       <div className="attach-editor-actions">
         <label className={"btn outline small" + (uploading ? " is-busy" : "")}>
-          {uploading ? "กำลังอัปโหลด…" : "แนบ PDF"}
-          <input type="file" accept="application/pdf,.pdf" hidden onChange={addPdf} disabled={uploading} />
+          <Icon name="file" size={16} /> {uploading ? "กำลังอัปโหลด…" : "อัปโหลดไฟล์จากเครื่อง (PDF / Excel)"}
+          <input type="file" accept="application/pdf,.pdf,.xlsx" multiple hidden onChange={addPdf} disabled={uploading} />
         </label>
         <Button type="button" variant="outline small" icon="link" onClick={() => setCanvaOpen(!canvaOpen)}>
           แนบลิงก์ Canva

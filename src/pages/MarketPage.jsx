@@ -1,10 +1,13 @@
 // pages/MarketPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { voucherText } from "../lib/deals.js";
+import { isShopOpen } from "../lib/shop-verify.js";
+import { Art } from "../components/Art.jsx";
 import { useMemo, useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
 import { ProductCard } from "../components/ProductCard.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
-import { ACTIVE_ORDER_STATUSES, CATEGORIES, leadDaysOf } from "../config/constants.js";
+import { ACTIVE_ORDER_STATUSES, CATEGORIES, categoryOf, leadDaysOf } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
 import { Xu, soldCountMap } from "../state/selectors.js";
@@ -12,34 +15,14 @@ import { Nt } from "../utils/format.js";
 
 const ALL = "ทั้งหมด";
 
-const CAT_ICONS = {
-  all: "M4 6h16M4 12h16M4 18h10",
-  food: "M7 11h10l-1 8a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2l-1-8zM5 11h14M12 11V5l3-2",
-  craft: "M12 3l2.2 5.3L20 10.5l-4.4 3.7L17 20l-5-3.1L7 20l1.4-5.8L4 10.5l5.8-2.2L12 3z",
-  stationery: "M4 20h4L19 9l-4-4L4 16v4zM13.5 6.5l4 4",
-  sale: "M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8zM7.5 7.5h.01",
-  ready: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5l3 2",
-  wish: "M20 4c-3-3-6-1-8 1-2-2-5-4-8-1-6 6 8 16 8 16S26 10 20 4",
-  myclass: "M2 9l10-5 10 5-10 5zM6 11v5c3 2 9 2 12 0v-5M22 9v6",
+/** หมวดในตลาดนัดใช้ภาพประกอบชุดเดียวกับหน้าปั้นร้าน */
+const CAT_ART = {
+  all: ["stall", "t-lime"],
+  food: ["bowl", "t-sky"],
+  drink: ["drink", "t-amb"],
+  sweet: ["sweet", "t-red"],
+  other: ["more", "t-vio"],
 };
-
-function CatSvg({ name }) {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d={CAT_ICONS[name] || CAT_ICONS.all} />
-    </svg>
-  );
-}
 
 /** หน้า "ตลาดนัด" — Grab-style Clean White Header + Circular Monochrome SVG Categories + 4-Tab Sort Bar + Tight 2-Col Grid */
 export function MarketPage() {
@@ -64,10 +47,10 @@ export function MarketPage() {
 
   const products = useMemo(() => {
     const list = data.products.filter((p) => {
-      if (p.active === false) return false;
-      if (category !== ALL && p.category !== category) return false;
+      if (p.active === false || !isShopOpen(shopOf(p))) return false; // v52: ร้านที่ครูยังไม่อนุมัติไม่ขึ้นในตลาด
+      if (category !== ALL && categoryOf(p) !== category) return false;
       const shop = shopOf(p);
-      if (q && !`${p.name} ${shop?.name || ""} ${shop?.boothLocation || ""}`.toLowerCase().includes(q)) return false;
+      if (q && !`${p.name} ${shop?.name || ""} ${p.pickupPlace || shop?.boothLocation || ""}`.toLowerCase().includes(q)) return false;
       if (myClassOnly && !myClassIds.includes(shop?.classId)) return false;
       if (readyToday && (leadDaysOf(p) > 0 || p.stock <= 0)) return false;
       if (onSale && productPricing(data, p).discount <= 0) return false;
@@ -98,13 +81,13 @@ export function MarketPage() {
   }, [data, category, q, myClassOnly, myClassIds, readyToday, onSale, wishedOnly, user.id, sort, soldMap]);
 
   const hasFilter = category !== ALL || readyToday || onSale || wishedOnly || myClassOnly || sort !== "recommended" || Boolean(q);
-  const showInGridPoster = !hasFilter && products.length > 0;
+  const showInGridPoster = false; // เจ้าของสั่งเอาการ์ดไฮไลต์ (ดีลเด็ดวันนี้) ออกจากฟีด
 
   const posters = useMemo(() => {
-    const active = data.products.filter((p) => p.active !== false && p.stock > 0);
+    const active = data.products.filter((p) => p.active !== false && p.stock > 0 && isShopOpen(shopOf(p)));
     const saleItems = active.map((p) => ({ p, pr: productPricing(data, p) })).filter((x) => x.pr.discount > 0);
     const readyItems = active.filter((p) => leadDaysOf(p) === 0);
-    const voucherPromo = (data.promotions || []).find((pr) => !pr.deleted && pr.active !== false && (pr.type === "code" || pr.type === "voucher"));
+    const voucherPromo = (data.promotions || []).find((pr) => !pr.deleted && pr.active !== false && pr.type === "voucher");
     const voucherShop = voucherPromo ? data.shops.find((s) => s.id === voucherPromo.shopId) : null;
     const list = [];
     if (saleItems.length > 0) {
@@ -114,7 +97,7 @@ export function MarketPage() {
         id: "sale",
         tag: "ดีลเด็ดวันนี้",
         headline: `ลดสูงสุด 15%`,
-        sub: `${saleItems.length} รายการ · เริ่ม ฿${Nt(Math.min(...saleItems.map((x) => x.pr.price)))}`,
+        sub: `${saleItems.length} รายการ · เริ่ม ${Nt(Math.min(...saleItems.map((x) => x.pr.price)))} บาท`,
         cta: "ดูโปรลด ›",
         image: hero.image,
         onClick: () => setOnSale(true),
@@ -136,9 +119,9 @@ export function MarketPage() {
       const hero = active.find((p) => p.shopId === voucherShop.id && p.image);
       list.push({
         id: "voucher",
-        tag: voucherPromo.code ? `โค้ด ${voucherPromo.code}` : "คูปองร้าน",
+        tag: "ซื้อครบลด",
         headline: voucherShop.name,
-        sub: voucherPromo.title || "รับส่วนลดเมื่อช้อปในร้าน",
+        sub: voucherText(voucherPromo),
         cta: "เข้าร้านเลย ›",
         image: hero?.image,
         onClick: () => setModal({ type: "store", id: voucherShop.id }),
@@ -164,68 +147,28 @@ export function MarketPage() {
     setMyClassOnly(false);
   };
 
+  const pickCat = (c) => setCategory((cur) => (cur === c ? ALL : c));
   const shortcuts = [
     {
       key: "all",
       label: "ทั้งหมด",
-      active: category === ALL && !onSale && !readyToday && !wishedOnly,
+      active: category === ALL,
       onClick: () => {
         setCategory(ALL);
         setOnSale(false);
         setReadyToday(false);
         setWishedOnly(false);
+        setMyClassOnly(false);
       },
     },
-    {
-      key: "food",
-      label: "อาหาร & น้ำ",
-      active: category === CATEGORIES[0],
-      onClick: () => setCategory((c) => (c === CATEGORIES[0] ? ALL : CATEGORIES[0])),
-    },
-    {
-      key: "craft",
-      label: "แฮนด์เมด",
-      active: category === CATEGORIES[1],
-      onClick: () => setCategory((c) => (c === CATEGORIES[1] ? ALL : CATEGORIES[1])),
-    },
-    {
-      key: "stationery",
-      label: "เครื่องเขียน",
-      active: category === CATEGORIES[2],
-      onClick: () => setCategory((c) => (c === CATEGORIES[2] ? ALL : CATEGORIES[2])),
-    },
-    {
-      key: "sale",
-      label: "โปรลดราคา",
-      active: onSale,
-      onClick: () => setOnSale((v) => !v),
-    },
-    {
-      key: "ready",
-      label: "รับวันนี้",
-      active: readyToday,
-      onClick: () => setReadyToday((v) => !v),
-    },
-    ...(!isTeacher
-      ? [
-          {
-            key: "wish",
-            label: "ที่สนใจ",
-            active: wishedOnly,
-            onClick: () => setWishedOnly((v) => !v),
-          },
-        ]
-      : [
-          {
-            key: "myclass",
-            label: "ห้องของฉัน",
-            active: myClassOnly,
-            onClick: () => setMyClassOnly((v) => !v),
-          },
-        ]),
+    ...[
+      ["food", CATEGORIES[0]],
+      ["drink", CATEGORIES[1]],
+      ["sweet", CATEGORIES[2]],
+      ["other", CATEGORIES[3]],
+    ].map(([key, c]) => ({ key, label: c, active: category === c, onClick: () => pickCat(c) })),
   ];
 
-  const togglePriceSort = () => setSort((s) => (s === "price_asc" ? "price_desc" : "price_asc"));
 
   return (
     <div className="market page-enter">
@@ -254,16 +197,6 @@ export function MarketPage() {
                 <button
                   type="button"
                   className="m-topbar-btn"
-                  onClick={openMyOrders}
-                  aria-label={`คำสั่งซื้อของฉัน${myActiveOrdersCount > 0 ? ` (${myActiveOrdersCount} กำลังดำเนินการ)` : ""}`}
-                  title="คำสั่งซื้อของฉัน"
-                >
-                  <Icon name="bag" size={20} />
-                  {myActiveOrdersCount > 0 && <b className="badge-count">{myActiveOrdersCount}</b>}
-                </button>
-                <button
-                  type="button"
-                  className="m-topbar-btn"
                   onClick={() => setCartOpen(true)}
                   aria-label={`ตะกร้าสินค้า ${cartCount} ชิ้น`}
                   title="ตะกร้าสินค้า"
@@ -276,9 +209,9 @@ export function MarketPage() {
             <button
               type="button"
               className="m-topbar-btn m-topbar-logout"
-              onClick={logout}
-              aria-label="ออกจากระบบ"
-              title={`ออกจากระบบ (${user?.name || ""})`}
+              onClick={() => setModal({ type: "profile" })}
+              aria-label={`โปรไฟล์ ${user?.name || ""}`}
+              title="โปรไฟล์"
             >
               <Avatar name={user?.name} size="small" />
             </button>
@@ -294,7 +227,7 @@ export function MarketPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาอาหาร ขนม ร้าน หรือบูธ..."
+              placeholder="ค้นหาอาหาร ขนม ร้าน หรือจุดนัดรับ..."
               aria-label="ค้นหาสินค้าหรือร้านค้า"
               enterKeyHint="search"
             />
@@ -306,16 +239,6 @@ export function MarketPage() {
           </label>
           {!isTeacher && (
             <div className="m-desktop-actions">
-              <button
-                type="button"
-                className="m-desktop-pill"
-                onClick={openMyOrders}
-                aria-label={`คำสั่งซื้อของฉัน${myActiveOrdersCount > 0 ? ` (${myActiveOrdersCount})` : ""}`}
-              >
-                <Icon name="bag" size={17} />
-                <span>คำสั่งซื้อ</span>
-                {myActiveOrdersCount > 0 && <b className="m-desktop-badge tabular">{myActiveOrdersCount}</b>}
-              </button>
               <button
                 type="button"
                 className="m-desktop-pill is-cart"
@@ -331,7 +254,7 @@ export function MarketPage() {
         </div>
       </div>
 
-      {/* Clean Circular Monochrome SVG Categories (Playbook 4.2 Color-Shape Decoupling) */}
+      {/* หมวดสินค้า: ภาพประกอบชุดเดียวกับหน้าปั้นร้าน */}
       <nav className="m-icon-cats" aria-label="หมวดหมู่และตัวกรองด่วน">
         {shortcuts.map((sc) => (
           <button
@@ -342,52 +265,12 @@ export function MarketPage() {
             key={sc.key}
           >
             <span className="m-icon-circle">
-              <CatSvg name={sc.key} />
+              <Art name={(CAT_ART[sc.key] || ["bag"])[0]} tint={(CAT_ART[sc.key] || [, "t-lime"])[1]} size="sm" />
             </span>
             <span className="m-icon-label">{sc.label}</span>
           </button>
         ))}
       </nav>
-
-      {/* 4-Column Inline Sort Bar */}
-      <div className="m-sortbar" role="tablist" aria-label="เรียงลำดับสินค้า">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sort === "recommended"}
-          className={sort === "recommended" ? "active" : ""}
-          onClick={() => setSort("recommended")}
-        >
-          แนะนำ
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sort === "popular"}
-          className={sort === "popular" ? "active" : ""}
-          onClick={() => setSort("popular")}
-        >
-          ขายดี
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sort === "price_asc" || sort === "price_desc"}
-          className={sort === "price_asc" || sort === "price_desc" ? "active" : ""}
-          onClick={togglePriceSort}
-        >
-          ราคา {sort === "price_desc" ? "↓" : sort === "price_asc" ? "↑" : "⇅"}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={sort === "rating"}
-          className={sort === "rating" ? "active" : ""}
-          onClick={() => setSort("rating")}
-        >
-          คะแนน
-        </button>
-      </div>
 
       {/* Dense 2-Column Marketplace Grid (+ Full-Bleed In-Grid Poster Card in Slot 1) */}
       {products.length ? (

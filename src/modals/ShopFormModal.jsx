@@ -1,11 +1,14 @@
 // modals/ShopFormModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { useState } from "react";
-import { ShopLogo } from "../components/Avatar.jsx";
-import { Button, Field } from "../components/ui.jsx";
-import { DEFAULT_OPEN_HOURS } from "../config/constants.js";
+// เปิดร้านใหม่ / ตั้งค่าร้าน: รูปโลโก้ของร้านเอง (หรือสีตัวอักษรย่อ) + ลิงก์ชวนเพื่อนมาเป็นเจ้าของร้านด้วยกัน
+// + ช่องวางลิงก์ชวนจากเพื่อน เพื่อเข้าร่วมร้านที่เพื่อนเปิดไว้แล้ว
+import { useEffect, useState } from "react";
+import { Avatar, ShopLogo } from "../components/Avatar.jsx";
+import { Button, Field, Icon } from "../components/ui.jsx";
+import { ClassCodeForm } from "../components/ClassGate.jsx";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
+import { uploadImage } from "../utils/upload.js";
 
 // โทนสีโลโก้ร้าน (คีย์เดิมเก็บไว้เพื่อให้ข้อมูลเก่าใช้ได้ — สีจริงอยู่ที่ .shop-logo.tone-* ใน base.css)
 const COLORS = [
@@ -16,8 +19,130 @@ const COLORS = [
   ["yellow", "มัสตาร์ด"],
 ];
 
+/** รหัสเชิญเป็นตัวเลข 8 หลัก */
+const newCode = () => String(Math.floor(10000000 + Math.random() * 90000000));
+const inviteLink = (code) => `${location.origin}/?shop=${code}`;
+/** รับได้ทั้งรหัส 8 หลัก และลิงก์เต็ม (…?shop=12345678) */
+const codeFrom = (text) => {
+  const t = String(text || "").trim();
+  const m = t.match(/[?&]shop=(\d{8})/);
+  return m ? m[1] : t.replace(/\D/g, "");
+};
+
+/** รหัสเชิญเป็นเจ้าของร้าน (ตัวเลข 8 หลัก) + รายชื่อเจ้าของร้านตอนนี้ */
+export function InviteBox({ shop, fresh }) {
+  const { data, user, dispatch, toast } = Q();
+  useEffect(() => {
+    if (shop && !shop.inviteCode) dispatch({ type: "SHOP_INVITE_CODE", shopId: shop.id, code: newCode(), by: user.id });
+  }, [shop?.id, shop?.inviteCode]);
+  const code = /^\d{8}$/.test(shop?.inviteCode || "") ? shop.inviteCode : "";
+  const copy = async (text, what) => {
+    let ok = false;
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      // เบราว์เซอร์บางตัวไม่ให้ใช้ clipboard API: คัดลอกผ่านช่องข้อความชั่วคราวแทน
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.setAttribute("readonly", "");
+      ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        ok = document.execCommand("copy");
+      } catch {}
+      ta.remove();
+    }
+    toast(ok ? `คัดลอก${what}แล้ว ส่งให้เพื่อนได้เลย` : `คัดลอกไม่ได้ กดค้างที่${what}แล้วเลือกคัดลอก`);
+  };
+  const creatorId = shop.ownerId || shop.members[0];
+  const owners = shop.members.map((id) => data.users.find((u) => u.id === id)).filter(Boolean);
+  return (
+    <section className="sf-invite">
+      <div className="sf-invite-head">
+        <Icon name="users" size={18} />
+        <div>
+          <strong>{fresh ? "เปิดร้านแล้ว ชวนเพื่อนมาเป็นเจ้าของร้านด้วยกัน" : "รหัสเชิญเป็นเจ้าของร้าน"}</strong>
+          <small>ส่งรหัสนี้ให้เพื่อน เพื่อนใส่รหัสในหน้า "เปิดร้านใหม่" ช่อง "มีรหัสเชิญจากเพื่อน?" ก็เข้ามาเป็นเจ้าของร้านด้วยกันได้</small>
+        </div>
+      </div>
+      <div className="sf-code-row">
+        <output className="sf-code" aria-label="รหัสเชิญ">{code ? `${code.slice(0, 4)} ${code.slice(4)}` : "…"}</output>
+        <Button type="button" variant="black small" icon="copy" onClick={() => copy(code, "รหัสเชิญ")} disabled={!code}>
+          คัดลอกรหัส
+        </Button>
+      </div>
+      {code && (
+        <button type="button" className="sf-copy-link" onClick={() => copy(inviteLink(code), "ลิงก์ชวน")}>
+          หรือคัดลอกเป็นลิงก์ เพื่อนกดลิงก์แล้วเข้าร่วมได้เลย
+        </button>
+      )}
+      <div className="sf-owners">
+        <span>เจ้าของร้านตอนนี้ {owners.length} คน</span>
+        <div>
+          {owners.map((u) => (
+            <span className="sf-owner" key={u.id}>
+              <Avatar name={u.name} size="tiny" />
+              {u.name}
+              {u.id === creatorId && <small>ผู้สร้างร้าน</small>}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** ช่องใส่รหัสเชิญ (หรือวางลิงก์ชวน) จากเพื่อน */
+function JoinBox({ initial }) {
+  const { data, user, dispatch, setModal, toast, setActiveShopId } = Q();
+  const [text, setText] = useState(initial ? codeFrom(initial) : "");
+  const [warn, setWarn] = useState(false);
+  const code = codeFrom(text);
+  const target = code.length === 8 ? data.shops.find((s) => s.inviteCode === code) : null;
+  const onType = (v) => {
+    // วางลิงก์ได้ / พิมพ์ได้แค่ตัวเลข
+    const fromLink = /shop=\d{8}/.test(v);
+    setWarn(!fromLink && /[^\d\s]/.test(v));
+    setText(codeFrom(v).slice(0, 8));
+  };
+  const already = target?.members.includes(user.id);
+  const join = () => {
+    if (!target) return toast("ไม่พบร้านจากรหัสนี้ ลองขอรหัสใหม่จากเพื่อน");
+    if (!already) dispatch({ type: "SHOP_JOIN", code, user: user.id });
+    setActiveShopId(target.id);
+    toast(already ? `เราเป็นเจ้าของร้าน ${target.name} อยู่แล้ว` : `เข้าร่วมร้าน ${target.name} แล้ว`);
+    setModal(null);
+  };
+  return (
+    <section className={"sf-join" + (initial ? " is-first" : "")}>
+      <strong>มีรหัสเชิญจากเพื่อน?</strong>
+      <small>ใส่รหัสเชิญ 8 หลักที่เพื่อนส่งมา เพื่อเข้าร่วมเป็นเจ้าของร้านของเพื่อน ไม่ต้องเปิดร้านใหม่</small>
+      <div className="sf-link-row">
+        <input aria-label="รหัสเชิญ 8 หลัก" inputMode="numeric" autoComplete="off" value={text} onChange={(e) => onType(e.target.value)} placeholder="รหัสเชิญ 8 หลัก" />
+        <Button type="button" variant={initial ? "black small" : "outline small"} onClick={join} disabled={code.length !== 8}>
+          เข้าร่วมร้าน
+        </Button>
+      </div>
+      {warn && <p className="sf-join-hint bad">รหัสเชิญเป็นตัวเลขเท่านั้น</p>}
+      {code.length === 8 && (
+        <p className={"sf-join-hint" + (target ? " ok" : " bad")}>
+          {target ? (
+            <>
+              <ShopLogo shop={target} size="mini" /> ร้าน {target.name} · เจ้าของ {target.members.length} คน
+            </>
+          ) : (
+            "ไม่พบร้านจากรหัสนี้"
+          )}
+        </p>
+      )}
+    </section>
+  );
+}
+
 /** ตั้งค่าร้านค้า / เปิดร้านใหม่ — เดิมชื่อ s1 */
-export function ShopFormModal({ id }) {
+export function ShopFormModal({ id, invite, fresh }) {
   const { data, user, dispatch, setModal, toast, setActiveShopId } = Q();
   const shop = data.shops.find((s) => s.id === id);
   const [form, setForm] = useState({
@@ -25,70 +150,130 @@ export function ShopFormModal({ id }) {
     tagline: shop?.tagline || "",
     emoji: shop?.emoji || "",
     color: shop?.color || "lime",
-    boothLocation: shop?.boothLocation || "",
-    openHours: shop?.openHours ?? DEFAULT_OPEN_HOURS,
+    logo: shop?.logo || "",
   });
+  const [busy, setBusy] = useState(false);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
+  // v55: นักเรียนที่ยังไม่มีห้องเรียน เปิดร้าน / เข้าร่วมร้านเพื่อนไม่ได้ ต้องใส่รหัสห้องก่อน
+  if (!shop && user.role === "student" && !user.classId)
+    return (
+      <div className="stack">
+        <p className="cg-why">เปิดร้านได้เมื่อเข้าห้องเรียนแล้ว ใส่รหัสห้องจากครูก่อน</p>
+        <ClassCodeForm />
+      </div>
+    );
+
+  const pickLogo = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const res = await uploadImage(file, { maxSide: 512, maxBytes: 120 * 1024 });
+      if (res?.url) setForm((f) => ({ ...f, logo: res.url }));
+    } catch (err) {
+      toast(err?.message || "อัปโหลดรูปไม่สำเร็จ");
+    }
+    setBusy(false);
+  };
+
+  // เพิ่งเปิดร้านเสร็จ: แสดงลิงก์ชวนก่อน
+  if (shop && fresh)
+    return (
+      <div className="stack">
+        <InviteBox shop={shop} fresh />
+        <p className="sv-next">ขั้นต่อไป: ยืนยันตัวตนกับครู ร้านจะเปิดขายได้เมื่อครูอนุมัติ</p>
+        <Button variant="black full" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
+          ยืนยันตัวตนเพื่อเปิดร้าน
+        </Button>
+        <Button variant="text full" onClick={() => setModal(null)}>
+          ไว้ทีหลัง
+        </Button>
+      </div>
+    );
+
+  const preview = { name: form.name || "ร้าน", color: form.color, logo: form.logo };
 
   return (
-    <form
-      className="stack"
-      onSubmit={(e) => {
-        e.preventDefault();
-        const newId = id || St("s");
-        dispatch({
-          type: "SHOP",
-          user: user.id,
-          item: {
-            id: newId,
-            name: form.name.trim(),
-            tagline: form.tagline.trim(),
-            emoji: form.emoji,
-            color: form.color,
-            boothLocation: form.boothLocation.trim(),
-            openHours: form.openHours.trim(),
-            ...(shop ? {} : { members: [user.id], ownerId: user.id, classId: user.classId || null }),
-          },
-        });
-        if (!shop) setActiveShopId(newId);
-        toast(shop ? "บันทึกการตั้งค่าร้านแล้ว" : "เปิดร้านใหม่แล้ว");
-        setModal(null);
-      }}
-    >
-      <Field label="ชื่อร้าน">
-        <input required value={form.name} onChange={set("name")} maxLength={40} />
-      </Field>
-      <Field label="สโลแกน">
-        <input value={form.tagline} onChange={set("tagline")} maxLength={80} placeholder="ไม่บังคับ" />
-      </Field>
-      <div className="field">
-        <span>สีโลโก้</span>
-        <div className="tone-picker" role="radiogroup" aria-label="เลือกสีโลโก้ร้าน">
-          {COLORS.map(([value, label]) => (
-            <button
-              type="button"
-              role="radio"
-              aria-checked={form.color === value}
-              aria-label={label}
-              title={label}
-              className={form.color === value ? "selected" : ""}
-              onClick={() => setForm({ ...form, color: value })}
-              key={value}
-            >
-              <ShopLogo shop={{ name: form.name || "ร้าน", color: value }} size="small" />
-            </button>
-          ))}
+    <div className="stack">
+      {!shop && invite && <JoinBox initial={invite} />}
+      <form
+        className="stack"
+        onSubmit={(e) => {
+          e.preventDefault();
+          const newId = id || St("s");
+          dispatch({
+            type: "SHOP",
+            user: user.id,
+            item: {
+              id: newId,
+              name: form.name.trim(),
+              tagline: form.tagline.trim(),
+              emoji: form.emoji,
+              color: form.color,
+              logo: form.logo,
+              ...(shop ? {} : { members: [user.id], ownerId: user.id, classId: user.classId || null, inviteCode: newCode() }),
+            },
+          });
+          if (!shop) {
+            setActiveShopId(newId);
+            toast("สร้างร้านแล้ว");
+            setModal({ type: "shopForm", id: newId, fresh: true });
+            return;
+          }
+          toast("บันทึกการตั้งค่าร้านแล้ว");
+          setModal(null);
+        }}
+      >
+        {!shop && invite && <p className="sf-or">หรือเปิดร้านของเราเอง</p>}
+        <div className="field">
+          <span>โลโก้ร้าน</span>
+          <div className="sf-logo">
+            <ShopLogo shop={preview} />
+            <div className="sf-logo-actions">
+              <label className={"btn outline small" + (busy ? " is-busy" : "")}>
+                <Icon name="image" size={16} />
+                {busy ? "กำลังอัปโหลด" : form.logo ? "เปลี่ยนรูปโลโก้" : "ใส่รูปโลโก้ของร้าน"}
+                <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => (pickLogo(e.target.files?.[0]), (e.target.value = ""))} />
+              </label>
+              {form.logo ? (
+                <button type="button" className="sf-logo-remove" onClick={() => setForm({ ...form, logo: "" })}>
+                  เอารูปออก ใช้ตัวอักษรย่อแทน
+                </button>
+              ) : (
+                <small>ยังไม่มีรูป ใช้ตัวอักษรย่อของชื่อร้าน เลือกสีด้านล่างได้</small>
+              )}
+            </div>
+          </div>
+          {!form.logo && (
+            <div className="tone-picker" role="radiogroup" aria-label="เลือกสีโลโก้ร้าน">
+              {COLORS.map(([value, label]) => (
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={form.color === value}
+                  aria-label={label}
+                  title={label}
+                  className={form.color === value ? "selected" : ""}
+                  onClick={() => setForm({ ...form, color: value })}
+                  key={value}
+                >
+                  <ShopLogo shop={{ name: form.name || "ร้าน", color: value }} size="small" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-      </div>
-      <Field label="บูธ">
-        <input value={form.boothLocation} onChange={set("boothLocation")} maxLength={80} placeholder="เช่น บูธ A1 ลานอเนกประสงค์" />
-      </Field>
-      <Field label="เวลาเปิด">
-        <input value={form.openHours} onChange={set("openHours")} maxLength={60} placeholder="เช่น พักเที่ยง 12:00–13:00 น." />
-      </Field>
-      <Button variant="black full" disabled={!form.name.trim()}>
-        {shop ? "บันทึก" : "เปิดร้าน"}
-      </Button>
-    </form>
+        <Field label="ชื่อร้าน">
+          <input required value={form.name} onChange={set("name")} maxLength={40} />
+        </Field>
+        <Field label="สโลแกน">
+          <input value={form.tagline} onChange={set("tagline")} maxLength={80} placeholder="ไม่บังคับ" />
+        </Field>
+        <Button variant="black full" disabled={!form.name.trim() || busy}>
+          {shop ? "บันทึก" : "เปิดร้าน"}
+        </Button>
+      </form>
+      {shop && <InviteBox shop={shop} />}
+      {!shop && !invite && <JoinBox />}
+    </div>
   );
 }
