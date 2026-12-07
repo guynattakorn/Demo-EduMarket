@@ -20,9 +20,9 @@ import {
 } from "../lib/learning-loop.js";
 
 const DEFAULT_QUICK_QUESTIONS = [
-  "ทำไมยอดขายรอบนี้ถึงออกมาแบบนี้?",
+  "ทำไมยอดขายตอนนี้ถึงออกมาแบบนี้?",
   "จุดไหนที่ทำให้เสียโอกาสทำกำไร?",
-  "สรุปบทเรียนสั้นๆ 3 ข้อสำหรับรอบหน้า",
+  "สรุปแนวทางปรับปรุง 3 ข้อ",
 ];
 
 const thaiShortDate = (iso) => {
@@ -58,7 +58,7 @@ function Val({ value, format = fmtNum, unit = "" }) {
   return <span className="tabular">{unit ? fmtUnit(value, unit) : format(value)}</span>;
 }
 
-export function LearningLoop({ shop }) {
+export function LearningLoop({ shop, initialProductId }) {
   const { data, dispatch, toast } = Q();
   const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
   const allRounds = useMemo(
@@ -67,9 +67,10 @@ export function LearningLoop({ shop }) {
   );
 
   const defaultProductId = useMemo(() => {
+    if (initialProductId && products.some((p) => p.id === initialProductId)) return initialProductId;
     const withRound = products.find((p) => allRounds.some((r) => r.productId === p.id));
     return withRound?.id || products[0]?.id || "";
-  }, [products, allRounds]);
+  }, [products, allRounds, initialProductId]);
 
   const [productId, setProductId] = useState(defaultProductId);
   useEffect(() => {
@@ -79,26 +80,35 @@ export function LearningLoop({ shop }) {
   }, [products, productId, defaultProductId]);
 
   const product = products.find((p) => p.id === productId);
-  const productRounds = useMemo(
+  const existingRecord = useMemo(
     () =>
       allRounds
         .filter((r) => r.productId === productId)
-        .sort((a, b) => Number(b.roundNo || 0) - Number(a.roundNo || 0)),
+        .sort((a, b) => Number(b.roundNo || 0) - Number(a.roundNo || 0))[0] || null,
     [allRounds, productId],
   );
 
-  const [roundId, setRoundId] = useState(productRounds[0]?.id || "");
-  useEffect(() => {
-    if (!productRounds.some((r) => r.id === roundId)) {
-      setRoundId(productRounds[0]?.id || "");
+  // อัปเดตข้อมูลแบบเรียลไทม์ต่อเนื่องโดยไม่ต้องเปิด/ปิดรอบ
+  const liveRecord = useMemo(() => {
+    if (!product) return null;
+    if (existingRecord) {
+      return {
+        ...existingRecord,
+        status: "active",
+        price: hasValue(product.price) ? Number(product.price) : existingRecord.price,
+      };
     }
-  }, [productRounds, roundId]);
-
-  const round = productRounds.find((r) => r.id === roundId) || productRounds[0] || null;
+    return {
+      ...buildDefaultRoundFromProduct(product, 1),
+      id: `live-${product.id}`,
+      status: "active",
+      startedAt: null,
+    };
+  }, [existingRecord, product]);
 
   if (!products.length) {
     return (
-      <EmptyState icon="chart" hint="เพิ่มสินค้าในร้านก่อนเพื่อเริ่มติดตามและวิเคราะห์ผลรอบขาย">
+      <EmptyState icon="chart" hint="เพิ่มสินค้าในร้านก่อนเพื่อเริ่มดูสรุปผลแบบเรียลไทม์">
         ยังไม่มีสินค้าสำหรับสรุปผล
       </EmptyState>
     );
@@ -109,14 +119,13 @@ export function LearningLoop({ shop }) {
       {/* Page Title & Shop Meta */}
       <div className="ll-hero-head">
         <div>
-          <h2 className="ll-hero-title">Learning Loop • วิเคราะห์ผลรอบการขาย</h2>
-          <p className="ll-hero-sub">สรุปยอดขายจริง การมองเห็นสินค้า ความตรงกลุ่มเป้าหมาย และคำแนะนำจาก AI Gemini</p>
+          <h2 className="ll-hero-title">Learning Loop • วิเคราะห์ยอดขายเรียลไทม์</h2>
+          <p className="ll-hero-sub">อัปเดตยอดขายจริง การมองเห็นสินค้า กลุ่มลูกค้า และคำแนะนำจาก AI Gemini ต่อเนื่อง</p>
         </div>
-        {round && (
-          <span className="ll-meta-pill tabular">
-            ร้าน <strong>{shop.name}</strong> • รอบที่ {round.roundNo} ({round.id})
-          </span>
-        )}
+        <span className="ll-meta-pill tabular">
+          <span className="ll-live-dot" aria-hidden="true" />
+          ร้าน <strong>{shop.name}</strong> • อัปเดตสด
+        </span>
       </div>
 
       {/* Floating Pill Product Switcher */}
@@ -143,55 +152,26 @@ export function LearningLoop({ shop }) {
         })}
       </div>
 
-      {/* Round Switcher or Start Round 1 */}
-      {!round ? (
-        <section className="card ll-empty-card">
-          <h3>ยังไม่มีรอบขายของ “{product?.name}”</h3>
-          <p className="muted">เริ่มเปิดรอบขายแรกจากข้อมูลสินค้าปัจจุบัน เพื่อแสดงกรวยการขาย หลอดจุดคุ้มทุน และวิเคราะห์ด้วย AI Gemini</p>
-          <Button
-            variant="black"
-            icon="plus"
-            onClick={() => {
-              const created = buildDefaultRoundFromProduct(product, 1);
-              dispatch({ type: "ROUND_CREATE", round: created });
-              setRoundId(created.id);
-              toast("เปิดรอบขายที่ 1 แล้ว");
-            }}
-          >
-            เริ่มรอบขายที่ 1
-          </Button>
-        </section>
-      ) : (
-        <>
-          {productRounds.length > 1 && (
-            <div className="ll-round-tabs" role="tablist" aria-label="เลือกรอบขาย">
-              {productRounds.map((r) => (
-                <button
-                  key={r.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={r.id === round.id}
-                  className={"ll-round-tab" + (r.id === round.id ? " active" : "")}
-                  onClick={() => setRoundId(r.id)}
-                >
-                  รอบที่ {r.roundNo}
-                  {r.status === "active" && <span className="ll-live-dot" aria-label="รอบปัจจุบัน" />}
-                </button>
-              ))}
-            </div>
-          )}
-
-          <LearningLoopSections key={round.id} round={round} product={product} state={data} dispatch={dispatch} toast={toast} />
-        </>
+      {liveRecord && (
+        <LearningLoopSections
+          key={product?.id || liveRecord.id}
+          round={liveRecord}
+          hasSavedRecord={Boolean(existingRecord)}
+          product={product}
+          state={data}
+          dispatch={dispatch}
+          toast={toast}
+        />
       )}
     </div>
   );
 }
 
-/** 4 คอมโพเนนท์หลักจาก branch learnning-loop */
-function LearningLoopSections({ round, product, state, dispatch, toast }) {
+/** 4 คอมโพเนนท์หลักจาก branch learnning-loop (อัปเดตเรียลไทม์ต่อเนื่อง) */
+function LearningLoopSections({ round, hasSavedRecord, product, state, dispatch, toast }) {
   const m = useMemo(() => deriveRoundMetrics(state, round, product), [state, round, product]);
   const [aiBusy, setAiBusy] = useState(false);
+  const [localAi, setLocalAi] = useState(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatHistory, setChatHistory] = useState([]);
@@ -268,7 +248,10 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
       });
       const json = await res.json();
       if (!res.ok || !json.ok || !json.analysis) throw new Error(json.error || "วิเคราะห์ไม่สำเร็จ");
-      dispatch({ type: "ROUND_SAVE_AI_COACH", roundId: round.id, aiCoach: json });
+      setLocalAi(json);
+      if (hasSavedRecord) {
+        dispatch({ type: "ROUND_SAVE_AI_COACH", roundId: round.id, aiCoach: json });
+      }
       toast(json.source === "gemini" ? "วิเคราะห์ด้วย Gemini AI แล้ว" : "สรุปผลด้วยโค้ชอัตโนมัติแล้ว");
     } catch {
       toast("เชื่อมต่อ AI ไม่ได้ชั่วคราว แต่ข้อมูลตัวเลขทั้งหมดยังใช้งานได้ปกติ");
@@ -304,7 +287,12 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
   };
 
   // Support both new 3-card shape {strengths, watchouts, advice} and any legacy cached shape
-  const cachedAi = round.aiCoach?.analysis && typeof round.aiCoach.analysis.strengths === "string" ? round.aiCoach : null;
+  const cachedAi =
+    localAi?.analysis && typeof localAi.analysis.strengths === "string"
+      ? localAi
+      : round.aiCoach?.analysis && typeof round.aiCoach.analysis.strengths === "string"
+        ? round.aiCoach
+        : null;
   const quickQuestions = cachedAi?.analysis?.quickQuestions?.length ? cachedAi.analysis.quickQuestions : DEFAULT_QUICK_QUESTIONS;
 
   // Circular Match Score Donut math
@@ -324,7 +312,7 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
       <section className={"card ll-banner-card is-" + m.bannerTone}>
         <div className="ll-banner-top">
           <div className="ll-banner-pill">
-            <span>สรุปผลรอบที่ {round.roundNo}</span>
+            <span>สรุปผลเรียลไทม์</span>
             <span aria-hidden="true">•</span>
             <span>{saleModeLabel(round.saleMode)}</span>
           </div>
@@ -366,7 +354,7 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
           </div>
 
           <div className="ll-fin-card">
-            <span className="ll-fin-label">รายรับรวมรอบนี้</span>
+            <span className="ll-fin-label">รายรับรวม</span>
             <strong className="ll-fin-val tabular">
               {fmtNum(m.revenue)} <small>บาท</small>
             </strong>
@@ -390,7 +378,7 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
           </div>
 
           <div className={"ll-fin-card " + (hasValue(m.netProfit) && m.netProfit >= 0 ? "is-profit" : hasValue(m.netProfit) ? "is-loss" : "")}>
-            <span className="ll-fin-label">กำไรสุทธิรอบนี้</span>
+            <span className="ll-fin-label">กำไรสุทธิ</span>
             <strong className="ll-fin-val tabular">
               {hasValue(m.netProfit) ? (
                 <>
@@ -541,7 +529,7 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
         <div className="ll-section-head">
           <div>
             <h3>เช็คกลุ่มลูกค้า: ตรงกับเป้าหมายที่ตั้งไว้ไหม?</h3>
-            <p className="muted">เปรียบเทียบกลุ่มลูกค้าที่วางแผนไว้กับผู้ซื้อจริงในรอบที่ {round.roundNo}</p>
+            <p className="muted">เปรียบเทียบกลุ่มลูกค้าที่วางแผนไว้กับผู้ซื้อจริง</p>
           </div>
         </div>
 
@@ -604,8 +592,8 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
             <span className="ll-missing">{MISSING_LABEL}</span>
             <p className="muted">
               {round.targetAudience
-                ? `กลุ่มเป้าหมายที่ตั้งไว้: "${round.targetAudience}" — ยังไม่มีการจำแนกกลุ่มผู้ซื้อจริงของรอบนี้`
-                : "ยังไม่ได้ระบุกลุ่มเป้าหมายและข้อมูลผู้ซื้อจริงของรอบนี้"}
+                ? `กลุ่มเป้าหมายที่ตั้งไว้: "${round.targetAudience}" — ยังไม่มีข้อมูลจำแนกผู้ซื้อจริง`
+                : "ยังไม่ได้ระบุกลุ่มเป้าหมายและข้อมูลผู้ซื้อจริง"}
             </p>
           </div>
         )}
@@ -622,13 +610,13 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
             </span>
             <div>
               <strong className="ll-ai-heading">
-                วิเคราะห์ผลรอบการขาย & ถาม-ตอบเชิงลึก
+                วิเคราะห์ยอดขาย & ถาม-ตอบเชิงลึก
                 <span className="ll-gemini-pill">
                   <GeminiMark size={12} />
                   Gemini
                 </span>
               </strong>
-              <small className="muted">วิเคราะห์จากตัวเลขจริงของ {product?.name} • แคชผลไว้กับรอบไม่เปลืองโควตา</small>
+              <small className="muted">วิเคราะห์จากตัวเลขจริงแบบเรียลไทม์ของ {product?.name}</small>
             </div>
           </div>
           <Button
@@ -670,14 +658,14 @@ function LearningLoopSections({ round, product, state, dispatch, toast }) {
           </>
         ) : (
           <div className="ll-ai-idle">
-            <p>กดปุ่ม <strong>“ให้ AI ช่วยวิเคราะห์”</strong> ด้านบนเพื่อสรุปจุดแข็ง จุดที่ควรระวัง และคำแนะนำรอบถัดไปจากตัวเลขจริงของรอบนี้</p>
+            <p>กดปุ่ม <strong>“ให้ AI ช่วยวิเคราะห์”</strong> ด้านบนเพื่อสรุปจุดแข็ง จุดที่ควรระวัง และคำแนะนำจากตัวเลขจริง</p>
           </div>
         )}
 
         {/* Interactive AI Gemini Q&A Chat Box */}
         <div className="ll-chat-block">
           <div className="ll-chat-head">
-            <strong>ถาม AI Gemini เกี่ยวกับผลรอบนี้</strong>
+            <strong>ถาม AI Gemini เกี่ยวกับยอดขายนี้</strong>
             <div className="ll-quick-qs">
               {quickQuestions.map((qq) => (
                 <button
