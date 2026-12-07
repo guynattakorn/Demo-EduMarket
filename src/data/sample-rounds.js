@@ -60,6 +60,27 @@ export function addSampleSellingRounds(state) {
         note: "เหลือ 2 แพ็กช่วงบ่ายเพราะขนมปังเริ่มนิ่ม",
         updatedAt: "2026-11-24T10:30:00Z",
       },
+      funnel: {
+        impressions: 290,
+        impressionsNote: "กลุ่มแชตห้อง ม.4/1 170 ครั้ง • ป้ายหน้าร้านบูธ A1 120 ครั้ง",
+        inquiries: 48,
+        insight: "เพื่อนในห้องทักจองช่วงเช้าไวมาก แต่ช่วงบ่ายคนเดินผ่านบูธน้อยลงทำให้เหลือ 2 แพ็กท้ายรอบ",
+      },
+      audienceCheck: {
+        matchScore: 88,
+        targetSide: {
+          label: "เพื่อน ม.4 ที่หิวก่อนพักเที่ยง ซื้อแบ่งกันกิน",
+          soldText: "ซื้อจริง 14 แพ็ก (88%)",
+          statusBadge: "ตรงตามแผนชัดเจน",
+          detail: "สั่งผ่านแชตห้องและแวะรับช่วงพักเช้า 10:30 น. ตรงกับกลุ่มที่วางแผนไว้",
+        },
+        newSide: {
+          label: "รุ่นพี่ ม.5 แวะซื้อหน้าบูธ A1 ช่วงเที่ยง",
+          soldText: "ซื้อจริง 2 แพ็ก (12%)",
+          statusBadge: "โอกาสขยายตลาดใหม่",
+          detail: "เห็นป้ายหน้าร้านแล้วลองซื้อชิมพร้อมเพื่อน",
+        },
+      },
       nextExperiment: {
         focus: "quantity",
         plannedPrice: 35,
@@ -122,6 +143,27 @@ export function addSampleSellingRounds(state) {
         missedDemandCount: null,  // ยังไม่มีข้อมูล
         note: "",
         updatedAt: null,
+      },
+      funnel: {
+        impressions: 420,
+        impressionsNote: "กลุ่มแชตหอพัก/ห้องเรียน 260 ครั้ง • ป้ายหน้าร้านบูธ A1 160 ครั้ง",
+        inquiries: 64,
+        insight: "กลุ่มแชตสร้างการมองเห็นได้ถึง 260 ครั้งและปิดการขายไว แต่ยังมีคนทักถามช่วงเย็นที่ยังไม่ได้ปิดออเดอร์",
+      },
+      audienceCheck: {
+        matchScore: 85,
+        targetSide: {
+          label: "เพื่อน ม.4–ม.5 ช่วงพัก 10 โมงที่ซื้อแบ่งกันกินเป็นแพ็ก",
+          soldText: "ซื้อจริง 85% ของยอดขาย",
+          statusBadge: "ตรงตามแผนชัดเจน",
+          detail: "สั่งซื้อผ่านแชตช่วงพักเช้าและแวะรับที่บูธ A1 ตรงตามแผนที่วางไว้",
+        },
+        newSide: {
+          label: "คุณครูและเจ้าหน้าที่แวะซื้อหน้าบูธช่วงพักเที่ยง",
+          soldText: "ซื้อจริง 15% ของยอดขาย",
+          statusBadge: "โอกาสขยายตลาดใหม่",
+          detail: "เห็นป้ายโปรลด ฿5 หน้าบูธ A1 ช่วงเที่ยงแล้วแวะซื้อคู่กับเครื่องดื่ม",
+        },
       },
       nextExperiment: {
         focus: null,
@@ -187,6 +229,27 @@ export function addSampleSellingRounds(state) {
         note: "เพื่อนขอสั่งเพิ่มหลังใกล้เต็มโควตา 3 เล่ม",
         updatedAt: "2026-12-04T09:00:00Z",
       },
+      funnel: {
+        impressions: 310,
+        impressionsNote: "โพสต์ตลาดนัด 190 ครั้ง • สตอรี่/เพื่อนบอกต่อ 120 ครั้ง",
+        inquiries: 34,
+        insight: "คนที่ทักแชทเข้ามาตัดสินใจจองสูงมาก แต่สัดส่วนคนเห็นโพสต์แล้วทักถามยังเพิ่มได้ถ้าใส่รูปตัวอย่างลายปกจริงเพิ่มในโพสต์แรก",
+      },
+      audienceCheck: {
+        matchScore: 91,
+        targetSide: {
+          label: "เพื่อนที่ชอบจดสรุปสั้นๆ พกใส่กระเป๋าและเลือกลายปกได้",
+          soldText: "ซื้อจริง 91% ของยอดจอง",
+          statusBadge: "ตรงกลุ่มเป้าหมายสูงมาก",
+          detail: "สั่งจองเพื่อใช้จดสรุปก่อนสอบและเลือกลายปกตามกลุ่มเป้าหมายหลัก",
+        },
+        newSide: {
+          label: "เพื่อนที่สั่งทำเป็นของขวัญวันเกิดให้เพื่อนสนิท",
+          soldText: "ซื้อจริง 9% ของยอดจอง",
+          statusBadge: "เพิ่มการ์ดอวยพรได้",
+          detail: "ทักถามขอเพิ่มป้ายเขียนชื่อบนปกเพื่อมอบเป็นของขวัญ",
+        },
+      },
       nextExperiment: {
         focus: null,
         plannedPrice: null,
@@ -250,6 +313,27 @@ export function addSampleSellingRounds(state) {
         note: "",
         updatedAt: null,
       },
+      funnel: {
+        impressions: 240,
+        impressionsNote: "หน้าตลาด EduMarket 150 ครั้ง • สตอรี่เพื่อน 90 ครั้ง",
+        inquiries: 26,
+        insight: "ลูกค้าที่ทักเลือกโทนสีมีโอกาสจองสูง แนะนำลงรูปจับคู่ 3 โทนสียอดนิยมในภาพแรก",
+      },
+      audienceCheck: {
+        matchScore: 89,
+        targetSide: {
+          label: "เพื่อนที่อยากได้กำไลโทนสีเข้ากับชุดกีฬาสี",
+          soldText: "ซื้อจริง 89% ของยอดจอง",
+          statusBadge: "ตรงตามแผนชัดเจน",
+          detail: "ทักเลือกโทนสีประจำสีและสั่งทำพร้อมเพื่อนในกลุ่ม",
+        },
+        newSide: {
+          label: "ลูกค้าสั่งทำเป็นของขวัญวันเกิด",
+          soldText: "ซื้อจริง 11% ของยอดจอง",
+          statusBadge: "โอกาสขยายตลาดใหม่",
+          detail: "ขอเพิ่มการ์ดเขียนข้อความสั้นๆ คู่กับกำไล",
+        },
+      },
       nextExperiment: {
         focus: null,
         plannedPrice: null,
@@ -265,5 +349,19 @@ export function addSampleSellingRounds(state) {
     if (!existingIds.has(r.id)) {
       state.sellingRounds.push(r);
     }
+  }
+}
+
+/** เติมข้อมูล funnel และ audienceCheck ให้รอบขายตัวอย่างเดิม (idempotent) */
+export function enrichExistingRounds(state) {
+  if (!Array.isArray(state.sellingRounds)) return;
+  const fresh = { sellingRounds: [] };
+  addSampleSellingRounds(fresh);
+  const byId = new Map(fresh.sellingRounds.map((r) => [r.id, r]));
+  for (const r of state.sellingRounds) {
+    const ref = byId.get(r.id);
+    if (!ref) continue;
+    if (!r.funnel && ref.funnel) r.funnel = ref.funnel;
+    if (!r.audienceCheck && ref.audienceCheck) r.audienceCheck = ref.audienceCheck;
   }
 }

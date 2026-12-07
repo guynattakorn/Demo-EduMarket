@@ -3,7 +3,7 @@
 import { DEFAULT_BOOTHS, DEFAULT_OPEN_HOURS, SAMPLE_PRODUCT_IMAGES, dmThreadKey, leadDaysOf, shopThreadKey } from "../config/constants.js";
 import { Mn } from "../data/seed.js";
 import { addExtraCatalog, addMarketExtras, addSamplePromotions } from "../data/market-shops.js";
-import { addSampleSellingRounds } from "../data/sample-rounds.js";
+import { addSampleSellingRounds, enrichExistingRounds } from "../data/sample-rounds.js";
 
 /** Migration ของ state เก่าใน localStorage ให้ตรงกับ seed ปัจจุบัน */
 export function Qh(t) {
@@ -82,6 +82,12 @@ export function upgradeState(state) {
   if (!s.sellingRoundsV1 && Array.isArray(s.sellingRounds)) {
     addSampleSellingRounds(s);
     s.sellingRoundsV1 = true;
+  }
+
+  // เติม funnel & audienceCheck ให้รอบขายตัวอย่างเดิม (v2 — idempotent)
+  if (!s.sellingRoundsV2 && Array.isArray(s.sellingRounds)) {
+    enrichExistingRounds(s);
+    s.sellingRoundsV2 = true;
   }
 
   s.shops.forEach((shop, index) => {

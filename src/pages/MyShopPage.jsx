@@ -7,7 +7,6 @@ import { ProductImage } from "../components/ProductImage.jsx";
 import { PromotionsTab } from "../components/PromotionsTab.jsx";
 import { ReviewList } from "../components/ReviewList.jsx";
 import { LearningLoop } from "../components/LearningLoop.jsx";
-import { ShopInsights } from "../components/ShopInsights.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
@@ -390,46 +389,11 @@ function ShopAlerts({ shop }) {
 }
 
 function InsightsTab({ shop }) {
-  const { data, setModal } = Q();
-  const [view, setView] = useState("rounds"); // "rounds" (Learning Loop) | "overview" (ProjectInsights)
+  const { data } = Q();
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
   return (
     <div className="stack insights-tab">
-      <div className="insights-subnav" role="tablist" aria-label="มุมมองสรุปผล">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "rounds"}
-          className={view === "rounds" ? "active" : ""}
-          onClick={() => setView("rounds")}
-        >
-          สรุปรอบขาย
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "overview"}
-          className={view === "overview" ? "active" : ""}
-          onClick={() => setView("overview")}
-        >
-          ภาพรวมร้าน
-        </button>
-      </div>
-
-      {view === "rounds" ? (
-        <LearningLoop shop={shop} />
-      ) : (
-        <>
-          <div className="tools-callout">
-            <strong>คำนวณต้นทุนและจุดคุ้มทุน</strong>
-            <Button variant="link small" onClick={() => setModal({ type: "calculator" })}>
-              เปิด
-            </Button>
-          </div>
-          <ShopAlerts shop={shop} />
-          <ShopInsights shop={shop} />
-        </>
-      )}
+      <LearningLoop shop={shop} />
 
       {feedback.length > 0 && (
         <section className="card teacher-feedback">
