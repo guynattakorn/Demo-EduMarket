@@ -384,48 +384,11 @@ function ShopAlerts({ shop }) {
 }
 
 function InsightsTab({ shop }) {
-  const { data, setModal } = Q();
-  // "analysis" วิเคราะห์และคำแนะนำ | "rounds" บันทึกรอบขายของทีม | "overview" ภาพรวมร้าน
-  const [view, setView] = useState("analysis");
-  const [roundsProductId, setRoundsProductId] = useState(null);
+  const { data } = Q();
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
-  const VIEWS = [
-    ["analysis", "วิเคราะห์"],
-    ["rounds", "บันทึกรอบขาย"],
-    ["overview", "ภาพรวมร้าน"],
-  ];
   return (
     <div className="stack insights-tab">
-      <div className="insights-subnav three" role="tablist" aria-label="มุมมองของ Learning Loop">
-        {VIEWS.map(([key, label]) => (
-          <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {view === "analysis" && (
-        <ShopAnalysis
-          shop={shop}
-          onOpenRounds={(productId) => {
-            setRoundsProductId(productId);
-            setView("rounds");
-          }}
-        />
-      )}
-      {view === "rounds" && <LearningLoop shop={shop} initialProductId={roundsProductId} key={roundsProductId || "all"} />}
-      {view === "overview" && (
-        <>
-          <div className="tools-callout">
-            <strong>คำนวณต้นทุนและจุดคุ้มทุน</strong>
-            <Button variant="link small" onClick={() => setModal({ type: "calculator" })}>
-              เปิด
-            </Button>
-          </div>
-          <ShopAlerts shop={shop} />
-          <ShopInsights shop={shop} />
-        </>
-      )}
+      <LearningLoop shop={shop} />
 
       {feedback.length > 0 && (
         <section className="card teacher-feedback">

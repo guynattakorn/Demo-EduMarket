@@ -1,7 +1,7 @@
 // db/ai-coach.js
 // Hybrid AI Coach สำหรับ Learning Loop:
-// 1) ใช้ Gemini API (Free Tier, default: gemini-3.5-flash-lite) เมื่อมี GEMINI_API_KEY ใน .env
-// 2) แคชผลลัพธ์ฝั่งเซิร์ฟเวอร์ตาม (roundId + payloadHash) เพื่อไม่เปลืองโควตาฟรี
+// 1) POST /api/ai/analyze-round -> วิเคราะห์ 3 การ์ด (จุดแข็ง / จุดที่ควรระวัง / คำแนะนำจาก Gemini) + คำถามด่วน 3 ข้อ (พร้อม Cache)
+// 2) POST /api/ai/ask-round     -> แชทถาม-ตอบเชิงลึกอ้างอิงตัวเลขจริงของรอบนั้น
 // 3) Fallback อัตโนมัติเป็นโค้ชสูตรคำนวณเมื่อยังไม่มีคีย์ / ออฟไลน์ / โควตาเต็ม (แอปไม่พัง 100%)
 const crypto = require('crypto');
 
@@ -14,115 +14,44 @@ const MAX_CACHE = 200;
 const RESPONSE_SCHEMA = {
   type: 'object',
   properties: {
-    summary: { type: 'string', description: 'สรุปภาพรวมรอบขายนี้ 1-2 ประโยคภาษาไทยเข้าใจง่ายระดับ ม.ปลาย' },
     strengths: {
-      type: 'array',
-      items: { type: 'string' },
-      description: 'สิ่งที่นักเรียนทำได้ดีในรอบนี้ 1-2 ข้อสั้นๆ อ้างอิงตัวเลขจริง',
-    },
-    risks: {
-      type: 'array',
-      items: { type: 'string' },
-      description: 'จุดที่ควรระวังหรือข้อมูลที่ยังขาด 1-2 ข้อสั้นๆ (ห้ามเดาเลขในช่องที่ยังไม่มีข้อมูล)',
-    },
-    nextQuestion: {
       type: 'string',
-      description: 'คำถามชวนคิด 1 ข้อเพื่อให้นักเรียนตัดสินใจทดลองเปลี่ยนในรอบถัดไปเอง',
+      description: 'จุดแข็งที่ทำได้ดีในรอบนี้ 2-3 ประโยคภาษาไทย อ้างอิงตัวเลขจริง',
+    },
+    watchouts: {
+      type: 'string',
+      description: 'จุดที่ควรระวังหรือโอกาสที่หลุดมือ 2-3 ประโยคภาษาไทย (ห้ามเดาเลขในช่องที่ยังไม่มีข้อมูล)',
+    },
+    advice: {
+      type: 'string',
+      description: 'คำแนะนำเชิงปฏิบัติ 1-2 ข้อสำหรับรอบถัดไป ระบุตัวเลขผลลัพธ์ที่คาดว่าจะดีขึ้นได้',
+    },
+    quickQuestions: {
+      type: 'array',
+      items: { type: 'string' },
+      description: 'คำถามด่วนสั้นๆ 3 ข้อที่นักเรียนควรถามต่อเกี่ยวกับรอบนี้',
     },
   },
-  required: ['summary', 'strengths', 'risks', 'nextQuestion'],
+  required: ['strengths', 'watchouts', 'advice', 'quickQuestions'],
 };
 
 const SYSTEM_INSTRUCTION = [
-  'คุณคือโค้ชธุรกิจห้องเรียน EduMarket ที่คุยกับนักเรียนมัธยมปลายด้วยภาษาไทยที่เป็นกันเอง กระชับ และชัดเจน',
+  'คุณคือ AI Gemini ที่ปรึกษาธุรกิจห้องเรียน EduMarket ที่คุยกับนักเรียนมัธยมปลายด้วยภาษาไทยที่เป็นกันเอง กระชับ และชัดเจน',
   'กฎเคร่งครัด:',
   '1. ห้ามคำนวณเลขใหม่เอง ให้ใช้เฉพาะตัวเลขที่คำนวณส่งมาให้เท่านั้น',
-  '2. ช่องที่ค่าเป็น null หรือ "ยังไม่มีข้อมูล" ห้ามเดาเป็น 0 เด็ดขาด ให้บอกชัดเจนว่ายังไม่มีข้อมูลและชวนบันทึกถ้าจำเป็น',
-  '3. แยกยอด "สั่งซื้อ" กับ "ส่งมอบแล้ว" และระบุหน่วยขาย (ชิ้น/แพ็ก) ให้ตรงกับข้อมูล',
-  '4. เน้นตั้งคำถามชวนคิดและเสนอทางเลือกทดลอง ไม่สั่งคำตอบสำเร็จรูป',
-  '5. ตอบเป็น JSON ตาม schema เท่านั้น สั้นกระชับอ่านจบใน 20 วินาทีบนจอมือถือ',
+  '2. ช่องที่ค่าเป็น null หรือ "ยังไม่มีข้อมูล" ห้ามเดาเป็น 0 เด็ดขาด ให้บอกชัดเจนว่ายังไม่มีข้อมูล',
+  '3. ระบุหน่วยขาย (ชิ้น/แพ็ก) ให้ตรงกับข้อมูลจริงของสินค้า',
+  '4. ตอบเป็น JSON ตาม schema เท่านั้น กระชับอ่านง่ายบนจอมือถือ',
+].join('\n');
+
+const CHAT_SYSTEM_INSTRUCTION = [
+  'คุณคือ AI Gemini ที่ปรึกษาธุรกิจสำหรับนักเรียนในแพลตฟอร์ม EduMarket',
+  'ตอบเป็นภาษาไทยที่เข้าใจง่าย กระชับ เป็นกันเอง 3-5 บรรทัด โดยอ้างอิงตัวเลขจริงของสินค้าและรอบขายที่ส่งมาเท่านั้น',
+  'ห้ามเดาตัวเลขในช่องที่ยังไม่มีข้อมูล และลงท้ายด้วยแนวทางหรือคำถามที่นักเรียนเอาไปลองทำต่อได้จริง',
 ].join('\n');
 
 function hashPayload(payload) {
   return crypto.createHash('sha1').update(JSON.stringify(payload)).digest('hex').slice(0, 16);
-}
-
-/** Deterministic fallback coach when GEMINI_API_KEY is missing, offline, or rate-limited */
-function buildFallbackCoach(payload, fallbackReason) {
-  const unit = payload.unitLabel || 'ชิ้น';
-  const mode = payload.saleMode === 'preorder' ? 'พรีออเดอร์' : 'พร้อมขาย';
-  const ordered = Number(payload.orders?.orderedUnits || 0);
-  const delivered = Number(payload.orders?.deliveredUnits || 0);
-  const prepared = payload.plan?.preparedQty;
-  const expected = payload.plan?.expectedDemand;
-  const cap = payload.plan?.bookingCap;
-  const capacity = payload.plan?.capacityQty;
-  const be = payload.cost?.breakEvenUnits;
-  const contrib = payload.cost?.contributionPerUnit;
-  const missingActuals = [];
-  if (payload.actuals?.leftoverQty === null || payload.actuals?.leftoverQty === undefined) missingActuals.push('ของเหลือจริง');
-  if (payload.actuals?.actualTotalCost === null || payload.actuals?.actualTotalCost === undefined) missingActuals.push('ต้นทุนที่จ่ายจริง');
-
-  const strengths = [];
-  const risks = [];
-
-  if (delivered > 0 && be !== null && be !== undefined && delivered >= be) {
-    strengths.push(`ส่งมอบแล้ว ${delivered} ${unit} ผ่านจุดคุ้มทุน (${be} ${unit}) แล้ว`);
-  } else if (ordered > 0) {
-    strengths.push(`มียอดสั่งซื้อเข้ามาแล้ว ${ordered} ${unit} (ส่งมอบแล้ว ${delivered} ${unit})`);
-  } else {
-    strengths.push(`ตั้งแผน${mode}และบันทึกเหตุผลก่อนขายไว้ชัดเจน พร้อมใช้วัดผลเมื่อมีออเดอร์`);
-  }
-
-  if (payload.cost?.costsChecked) {
-    strengths.push(`ตรวจรายการต้นทุนครบแล้ว เหลือส่วนต่าง ฿${contrib ?? '-'} ต่อ${unit}`);
-  } else {
-    risks.push('ยังไม่ได้ยืนยันการตรวจต้นทุนครบถ้วน อาจทำให้จุดคุ้มทุนคลาดเคลื่อน');
-  }
-
-  if (payload.saleMode === 'preorder') {
-    if (cap && ordered >= cap) {
-      risks.push(`ยอดสั่งถึงเพดานรับจอง ${cap} ${unit} แล้ว ก่อนขยายเพดานควรตรวจคอขวด "${payload.plan?.bottleneck || 'ขั้นตอนผลิต'}"`);
-    } else if (cap && capacity && cap / capacity >= 0.9) {
-      risks.push(`เพดานรับจองใช้กำลังผลิตถึง ${Math.round((cap / capacity) * 100)}% เผื่อเวลาส่งมอบน้อย`);
-    }
-  } else if (prepared !== null && prepared !== undefined && expected !== null && expected !== undefined) {
-    if (prepared > expected) {
-      risks.push(`เตรียมขาย ${prepared} ${unit} สูงกว่ายอดคาด ${expected} ${unit} (เผื่อ ${prepared - expected} ${unit}) ควรเช็กความเสี่ยงของเหลือ`);
-    }
-    if (ordered < expected) {
-      risks.push(`ยอดสั่งจริง ${ordered} ${unit} ยังต่ำกว่าที่คาดไว้ ${expected - ordered} ${unit}`);
-    }
-  }
-
-  if (missingActuals.length > 0) {
-    risks.push(`ยังไม่มีข้อมูล ${missingActuals.join(' และ ')} — กด “บันทึกผลจริง” เมื่อปิดรอบเพื่อวัดกำไรจริง`);
-  }
-
-  const summary =
-    payload.saleMode === 'preorder'
-      ? `รอบ ${payload.roundNo} (${mode}) มีคนสั่ง ${ordered} ${unit} และส่งมอบแล้ว ${delivered} ${unit} จากเพดานรับจอง ${cap ?? '-'} ${unit}`
-      : `รอบ ${payload.roundNo} (${mode}) เตรียมขาย ${prepared ?? '-'} ${unit} มีคนสั่ง ${ordered} ${unit} และส่งมอบแล้ว ${delivered} ${unit}`;
-
-  const nextQuestion =
-    payload.saleMode === 'preorder'
-      ? `ถ้ารอบหน้าอยากรับจองเพิ่มจาก ${cap ?? ordered} ${unit} คุณจะแก้คอขวดที่ "${payload.plan?.bottleneck || 'ขั้นตอนที่ใช้เวลานานที่สุด'}" อย่างไรให้ส่งทันทุกออเดอร์?`
-      : `ถ้ารอบหน้าขายในช่วงเวลาและทำเลใกล้เคียงกัน ลองปรับจำนวนเตรียมในตารางเทียบด้านล่างเป็น ${Math.max(1, ordered || expected || 1)} ${unit} แล้วดูว่าเงินจ่ายก่อนขายลดลงคุ้มกับโอกาสขายไหม?`;
-
-  return {
-    ok: true,
-    source: 'local_coach',
-    model: 'rule-based-fallback',
-    fallbackReason: fallbackReason || null,
-    cached: false,
-    generatedAt: new Date().toISOString(),
-    analysis: {
-      summary,
-      strengths: strengths.slice(0, 2),
-      risks: risks.slice(0, 2),
-      nextQuestion,
-    },
-  };
 }
 
 function extractTextFromGenerateContent(data) {
@@ -136,6 +65,109 @@ function extractTextFromGenerateContent(data) {
     .replace(/^```\s*/i, '')
     .replace(/\s*```$/i, '')
     .trim();
+}
+
+/** Deterministic fallback for 3-card analysis */
+function buildFallbackCoach(payload, fallbackReason) {
+  const unit = payload.unitLabel || 'ชิ้น';
+  const name = payload.productName || 'สินค้า';
+  const mode = payload.saleMode === 'preorder' ? 'พรีออเดอร์' : 'พร้อมขาย';
+  const sold = Number(payload.orders?.deliveredUnits || 0);
+  const ordered = Number(payload.orders?.orderedUnits || 0);
+  const target = payload.plan?.expectedDemand ?? payload.plan?.bookingCap ?? null;
+  const actualQty = payload.plan?.preparedQty ?? payload.plan?.bookingCap ?? null;
+  const be = payload.cost?.breakEvenUnits;
+  const price = payload.plan?.price;
+  const profit = payload.financial?.netProfit;
+  const matchScore = payload.audienceCheck?.matchScore;
+
+  const strengths =
+    payload.saleMode === 'preorder'
+      ? `รูปแบบ${mode}ของ "${name}" ช่วยคุมต้นทุนได้ดี (สั่ง ${ordered} ${unit}, ส่งมอบแล้ว ${sold} ${unit})${
+          be !== null && be !== undefined && sold >= be ? ` ผ่านจุดคุ้มทุน ${be} ${unit} แล้ว` : ''
+        }${matchScore ? ` และตรงกลุ่มเป้าหมายหลักถึง ${matchScore}%` : ''}`
+      : `ตั้งราคา ${price ?? '-'} บาท/${unit} ทำให้ปิดการขายได้ ${ordered} ${unit} (ส่งมอบแล้ว ${sold} ${unit})${
+          target && ordered >= target ? ` ถึงเป้าที่ตั้งไว้ ${target} ${unit}` : ''
+        }${matchScore ? ` โดยตรงกลุ่มเป้าหมายหลัก ${matchScore}%` : ''}`;
+
+  const leftoverEst = actualQty !== null && actualQty !== undefined ? Math.max(0, actualQty - ordered) : null;
+  const watchouts =
+    payload.saleMode === 'preorder'
+      ? `ยังมีโควตาเหลือ ${leftoverEst ?? '-'} ${unit} จากเพดาน ${actualQty ?? '-'} ${unit} และควรจับตาคอขวด "${
+          payload.plan?.bottleneck || 'ขั้นตอนการผลิต'
+        }" ก่อนขยายเพดานรับจองในรอบถัดไป`
+      : `${
+          leftoverEst > 0
+            ? `เตรียมขาย ${actualQty} ${unit} แต่สั่งจริง ${ordered} ${unit} อาจมีของเหลือ ${leftoverEst} ${unit} ท้ายรอบ`
+            : `ยอดสั่งจริงใกล้เต็มจำนวนที่เตรียมไว้ (${actualQty ?? '-'} ${unit}) ระวังเสียโอกาสขายถ้ามีลูกค้ามาเพิ่ม`
+        }${
+          payload.actuals?.actualTotalCost === null
+            ? ' และยังไม่ได้บันทึกต้นทุนจ่ายจริงทั้งหมด'
+            : ''
+        }`;
+
+  const advice =
+    payload.saleMode === 'preorder'
+      ? `เพิ่มภาพตัวอย่างชิ้นงานจริงในโพสต์แรกเพื่อดันอัตราคนทักแชท และวางแผนลดเวลาขั้นตอน "${
+          payload.plan?.bottleneck || 'การเตรียมสินค้า'
+        }" ก่อนเปิดรอบถัดไป`
+      : `โพสต์แจ้งจำนวนคงเหลือพร้อมรูปสินค้าจริงช่วงก่อนพักเบรก/หลังเลิกเรียน เพื่อปิดยอดส่วนที่เหลือให้ครบ${
+          profit !== null && profit !== undefined ? ` (ปัจจุบันกำไรรอบนี้อยู่ที่ ${profit >= 0 ? '+' : ''}${profit} บาท)` : ''
+        }`;
+
+  return {
+    ok: true,
+    source: 'local_coach',
+    model: 'rule-based-fallback',
+    fallbackReason: fallbackReason || null,
+    cached: false,
+    generatedAt: new Date().toISOString(),
+    analysis: {
+      strengths,
+      watchouts,
+      advice,
+      quickQuestions: [
+        'ทำไมยอดขายรอบนี้ถึงออกมาแบบนี้?',
+        'จุดไหนที่ทำให้เสียโอกาสทำกำไร?',
+        'สรุปบทเรียนสั้นๆ 3 ข้อสำหรับรอบหน้า',
+      ],
+    },
+  };
+}
+
+/** Deterministic fallback for interactive chat Q&A */
+function buildFallbackChatReply(payload, question) {
+  const q = String(question || '').trim();
+  const unit = payload.unitLabel || 'ชิ้น';
+  const name = payload.productName || 'สินค้า';
+  const ordered = Number(payload.orders?.orderedUnits || 0);
+  const delivered = Number(payload.orders?.deliveredUnits || 0);
+  const revenue = Number(payload.financial?.revenue || 0);
+  const totalCost = payload.financial?.totalCost;
+  const netProfit = payload.financial?.netProfit;
+  const be = payload.cost?.breakEvenUnits;
+
+  if (q.includes('บทเรียน') || q.includes('3 ข้อ')) {
+    return `สรุปบทเรียนสำคัญ 3 ข้อของ "${name}" รอบ ${payload.roundNo}: 1) ราคา ${payload.plan?.price ?? '-'} บาท/${unit} ปิดการขายได้ ${ordered} ${unit} (ส่งมอบแล้ว ${delivered} ${unit}) 2) จุดคุ้มทุนอยู่ที่ ${be ?? '-'} ${unit} ${
+      be !== null && delivered >= be ? 'ซึ่งรอบนี้ผ่านจุดคุ้มทุนแล้ว' : 'ควรดันยอดส่งมอบให้ผ่านจุดคุ้มทุนก่อน'
+    } 3) ใช้ข้อมูลช่องทางขายและกลุ่มลูกค้าในรอบนี้ปรับจำนวนเตรียมและเวลาโปรโมตในรอบถัดไปครับ`;
+  }
+
+  if (q.includes('เสียโอกาส') || q.includes('กำไร')) {
+    const qty = payload.plan?.preparedQty ?? payload.plan?.bookingCap ?? 0;
+    const gap = Math.max(0, qty - ordered);
+    return `จุดที่กระทบกำไรของ "${name}" คือส่วนต่างระหว่างจำนวนที่ตั้งไว้ (${qty} ${unit}) กับยอดสั่งจริง (${ordered} ${unit})${
+      gap > 0 ? ` ซึ่งยังมีช่องว่างอีก ${gap} ${unit}` : ''
+    } ปัจจุบันรายรับส่งมอบอยู่ที่ ${revenue.toLocaleString('th-TH')} บาท${
+      netProfit !== null && netProfit !== undefined ? ` กำไรสุทธิ ${netProfit >= 0 ? '+' : ''}${netProfit.toLocaleString('th-TH')} บาท` : ''
+    } หากปิดยอดส่วนที่เหลือหรือลดต้นทุนผันแปรต่อ${unit}ลงได้ กำไรจะเพิ่มขึ้นทันทีครับ`;
+  }
+
+  return `จากข้อมูลรอบ ${payload.roundNo} ของ "${name}" มียอดสั่งซื้อ ${ordered} ${unit} และส่งมอบแล้ว ${delivered} ${unit} (รายรับ ${revenue.toLocaleString('th-TH')} บาท${
+    totalCost !== null && totalCost !== undefined ? `, ต้นทุนรวม ${Number(totalCost).toLocaleString('th-TH')} บาท` : ''
+  }${
+    netProfit !== null && netProfit !== undefined ? `, กำไรสุทธิ ${netProfit >= 0 ? '+' : ''}${Number(netProfit).toLocaleString('th-TH')} บาท` : ''
+  }) แนะนำให้ดูจุดคุ้มทุนที่ ${be ?? '-'} ${unit} คู่กับอัตราปิดการขายเพื่อตั้งแผนรอบถัดไปครับ`;
 }
 
 async function analyzeRound(payload, { forceRefresh = false } = {}) {
@@ -154,7 +186,7 @@ async function analyzeRound(payload, { forceRefresh = false } = {}) {
 
   try {
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 25000);
+    const timer = setTimeout(() => controller.abort(), 20000);
     const resp = await fetch(url, {
       method: 'POST',
       signal: controller.signal,
@@ -163,9 +195,7 @@ async function analyzeRound(payload, { forceRefresh = false } = {}) {
         'x-goog-api-key': apiKey,
       },
       body: JSON.stringify({
-        systemInstruction: {
-          parts: [{ text: SYSTEM_INSTRUCTION }],
-        },
+        systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
         contents: [
           {
             role: 'user',
@@ -174,7 +204,7 @@ async function analyzeRound(payload, { forceRefresh = false } = {}) {
         ],
         generationConfig: {
           temperature: 0.4,
-          maxOutputTokens: 2048,
+          maxOutputTokens: 1500,
           responseMimeType: 'application/json',
           responseSchema: RESPONSE_SCHEMA,
         },
@@ -190,12 +220,10 @@ async function analyzeRound(payload, { forceRefresh = false } = {}) {
 
     const data = await resp.json();
     const rawText = extractTextFromGenerateContent(data);
-    if (!rawText) {
-      return buildFallbackCoach(payload, 'empty_response');
-    }
-    const parsed = JSON.parse(rawText);
+    if (!rawText) return buildFallbackCoach(payload, 'empty_response');
 
-    if (!parsed || typeof parsed.summary !== 'string') {
+    const parsed = JSON.parse(rawText);
+    if (!parsed || typeof parsed.strengths !== 'string') {
       return buildFallbackCoach(payload, 'invalid_json');
     }
 
@@ -207,10 +235,13 @@ async function analyzeRound(payload, { forceRefresh = false } = {}) {
       cached: false,
       generatedAt: new Date().toISOString(),
       analysis: {
-        summary: String(parsed.summary || '').trim(),
-        strengths: Array.isArray(parsed.strengths) ? parsed.strengths.slice(0, 2).map(String) : [],
-        risks: Array.isArray(parsed.risks) ? parsed.risks.slice(0, 2).map(String) : [],
-        nextQuestion: String(parsed.nextQuestion || '').trim(),
+        strengths: String(parsed.strengths || '').trim(),
+        watchouts: String(parsed.watchouts || '').trim(),
+        advice: String(parsed.advice || '').trim(),
+        quickQuestions:
+          Array.isArray(parsed.quickQuestions) && parsed.quickQuestions.length > 0
+            ? parsed.quickQuestions.slice(0, 3).map(String)
+            : ['ทำไมยอดขายรอบนี้ถึงออกมาแบบนี้?', 'จุดไหนที่ทำให้เสียโอกาสทำกำไร?', 'สรุปบทเรียนสั้นๆ 3 ข้อ'],
       },
     };
 
@@ -226,4 +257,97 @@ async function analyzeRound(payload, { forceRefresh = false } = {}) {
   }
 }
 
-module.exports = { analyzeRound, DEFAULT_MODEL };
+async function askRoundQuestion(payload, question, history = []) {
+  const q = String(question || '').trim();
+  if (!q) return { ok: false, error: 'Question is required' };
+
+  const apiKey = (process.env.GEMINI_API_KEY || '').trim();
+  if (!apiKey) {
+    return {
+      ok: true,
+      source: 'local_coach',
+      model: 'rule-based-fallback',
+      reply: buildFallbackChatReply(payload, q),
+      generatedAt: new Date().toISOString(),
+    };
+  }
+
+  const model = (process.env.GEMINI_MODEL || DEFAULT_MODEL).trim();
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  const recentHistory = Array.isArray(history)
+    ? history.slice(-6).map((m) => ({
+        role: m.role === 'user' ? 'user' : 'model',
+        parts: [{ text: String(m.text || '') }],
+      }))
+    : [];
+
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 20000);
+    const resp = await fetch(url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        systemInstruction: {
+          parts: [
+            {
+              text: `${CHAT_SYSTEM_INSTRUCTION}\n\nข้อมูลรอบขายที่คำนวณแล้ว:\n${JSON.stringify(payload)}`,
+            },
+          ],
+        },
+        contents: [...recentHistory, { role: 'user', parts: [{ text: q }] }],
+        generationConfig: {
+          temperature: 0.45,
+          maxOutputTokens: 700,
+        },
+      }),
+    });
+    clearTimeout(timer);
+
+    if (!resp.ok) {
+      return {
+        ok: true,
+        source: 'local_coach',
+        model: 'rule-based-fallback',
+        reply: buildFallbackChatReply(payload, q),
+        generatedAt: new Date().toISOString(),
+      };
+    }
+
+    const data = await resp.json();
+    const reply = extractTextFromGenerateContent(data);
+    if (!reply) {
+      return {
+        ok: true,
+        source: 'local_coach',
+        model: 'rule-based-fallback',
+        reply: buildFallbackChatReply(payload, q),
+        generatedAt: new Date().toISOString(),
+      };
+    }
+
+    return {
+      ok: true,
+      source: 'gemini',
+      model,
+      reply,
+      generatedAt: new Date().toISOString(),
+    };
+  } catch (err) {
+    console.warn('[AI Coach Chat] Fallback triggered:', err.message);
+    return {
+      ok: true,
+      source: 'local_coach',
+      model: 'rule-based-fallback',
+      reply: buildFallbackChatReply(payload, q),
+      generatedAt: new Date().toISOString(),
+    };
+  }
+}
+
+module.exports = { analyzeRound, askRoundQuestion, DEFAULT_MODEL };

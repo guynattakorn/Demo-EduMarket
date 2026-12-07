@@ -21,7 +21,7 @@ export function fmtNum(n) {
 
 export function fmtBaht(n) {
   if (!hasValue(n)) return MISSING_LABEL;
-  return `${fmtNum(n)} บาท`;
+  return `฿${fmtNum(n)}`;
 }
 
 export function fmtUnit(n, unitLabel = "ชิ้น") {
@@ -434,5 +434,169 @@ export function buildDefaultRoundFromProduct(product, roundNo = 1) {
       reason: "",
       savedAt: null,
     },
+    funnel: null,
+    audienceCheck: null,
+  };
+}
+
+/**
+ * รวมตัวเลขทั้งหมดสำหรับหน้า Learning Loop 4 คอมโพเนนท์ (จาก branch learnning-loop)
+ * 1) Financial & Break-Even Milestone Bar
+ * 2) Visibility & Sales Funnel
+ * 3) Customer Segment Check
+ * 4) AI Payload สำหรับ Gemini 3-Card Analysis + Q&A Chat
+ */
+export function deriveRoundMetrics(state, round, product) {
+  const unit = unitLabelOf(round);
+  const cost = computeCostSummary(round);
+  const orders = computeRoundOrders(state, round);
+  const diffs = snapshotDiffs(round);
+
+  const isPreorder = round.saleMode === "preorder";
+  const price = hasValue(round.price) ? Number(round.price) : Number(product?.price || 0);
+  const targetSales = isPreorder
+    ? hasValue(round.preorderPlan?.bookingCap)
+      ? Number(round.preorderPlan.bookingCap)
+      : null
+    : hasValue(round.readyPlan?.expectedDemand)
+      ? Number(round.readyPlan.expectedDemand)
+      : null;
+
+  const actualQty = isPreorder
+    ? hasValue(round.preorderPlan?.bookingCap)
+      ? Number(round.preorderPlan.bookingCap)
+      : null
+    : hasValue(round.readyPlan?.preparedQty)
+      ? Number(round.readyPlan.preparedQty)
+      : null;
+
+  const soldQty = orders.deliveredUnits;
+  const orderedQty = orders.orderedUnits;
+  const revenue = orders.deliveredRevenue;
+
+  // ต้นทุนรวม: ใช้ต้นทุนที่จ่ายจริง (actualTotalCost) ถ้ามี ไม่งั้นประมาณจากแผน (fixed + variable * qty)
+  let totalCost = null;
+  let costIsActual = false;
+  let costDetail = MISSING_LABEL;
+  if (hasValue(round.actuals?.actualTotalCost)) {
+    totalCost = Number(round.actuals.actualTotalCost);
+    costIsActual = true;
+    costDetail = `ต้นทุนจ่ายจริง • จุดคุ้มทุน ${hasValue(cost.breakEvenUnits) ? fmtUnit(cost.breakEvenUnits, unit) : MISSING_LABEL}`;
+  } else if (hasValue(cost.variablePerUnit) && hasValue(cost.fixedCost)) {
+    const costUnits = isPreorder ? Math.max(soldQty, orderedQty) : Number(actualQty || soldQty || 0);
+    totalCost = Math.round((cost.fixedCost + cost.variablePerUnit * costUnits) * 100) / 100;
+    costDetail = isPreorder
+      ? `ผันแปร ${fmtBaht(cost.variablePerUnit * costUnits)} + คงที่ ${fmtBaht(cost.fixedCost)} • คุ้มทุน ${fmtUnit(cost.breakEvenUnits, unit)}`
+      : `ประมาณจาก ${fmtUnit(costUnits, unit)} • จุดคุ้มทุน ${fmtUnit(cost.breakEvenUnits, unit)}`;
+  }
+
+  const netProfit = hasValue(totalCost) ? Math.round((revenue - totalCost) * 100) / 100 : null;
+  const profitMarginPct = hasValue(netProfit) && revenue > 0 ? Math.round((netProfit / revenue) * 100) : null;
+  const breakEvenQty = cost.breakEvenUnits;
+  const profitDiffFromBE = hasValue(breakEvenQty) ? soldQty - breakEvenQty : null;
+
+  // Milestone Bar positions (clamp safely so pins don't clip edges)
+  const barMax = Math.max(1, Number(actualQty || 0), Number(targetSales || 0), Number(breakEvenQty || 0), soldQty, orderedQty);
+  const breakEvenPct = hasValue(breakEvenQty) ? Math.min(86, Math.max(12, Math.round((breakEvenQty / barMax) * 100))) : 50;
+  const soldPct = Math.min(94, Math.max(8, Math.round((soldQty / barMax) * 100)));
+
+  // Banner status copy
+  const isProfitable = hasValue(netProfit) ? netProfit > 0 : hasValue(profitDiffFromBE) && profitDiffFromBE >= 0;
+  const beatTarget = hasValue(targetSales) && soldQty >= targetSales;
+  const bannerTone = isProfitable ? "profit" : hasValue(netProfit) && netProfit < 0 ? "loss" : "neutral";
+
+  const bannerTitle = isProfitable
+    ? beatTarget
+      ? `รอบนี้ทำกำไรและทะลุเป้า! ส่งมอบจริง ${fmtUnit(soldQty, unit)} (สั่งซื้อ ${fmtUnit(orderedQty, unit)}) สูงกว่าเป้า ${fmtUnit(targetSales, unit)}`
+      : `รอบนี้ผ่านจุดคุ้มทุนแล้ว! ส่งมอบจริง ${fmtUnit(soldQty, unit)} (สั่งซื้อ ${fmtUnit(orderedQty, unit)})`
+    : `รอบนี้ส่งมอบแล้ว ${fmtUnit(soldQty, unit)} (สั่งซื้อ ${fmtUnit(orderedQty, unit)})${
+        hasValue(breakEvenQty) && soldQty < breakEvenQty ? ` — เหลืออีก ${fmtUnit(breakEvenQty - soldQty, unit)} ถึงจุดคุ้มทุน` : ""
+      }`;
+
+  const bannerSub = hasValue(breakEvenQty)
+    ? profitDiffFromBE >= 0
+      ? `ผ่านจุดคุ้มทุน ${fmtUnit(breakEvenQty, unit)} มาแล้ว +${fmtUnit(profitDiffFromBE, unit)}${
+          hasValue(netProfit) ? ` ทำกำไรสุทธิ ${netProfit >= 0 ? "+" : ""}${fmtBaht(netProfit)}` : ""
+        }`
+      : `จุดคุ้มทุนอยู่ที่ ${fmtUnit(breakEvenQty, unit)}${hasValue(netProfit) ? ` (สถานะปัจจุบัน ${fmtBaht(netProfit)})` : ""}`
+    : "บันทึกต้นทุนครบถ้วนเพื่อคำนวณจุดคุ้มทุนและกำไรสุทธิของรอบนี้";
+
+  const milestoneSummary = hasValue(breakEvenQty)
+    ? `ขาย ${fmtUnit(breakEvenQty, unit)} แรกเพื่อคืนทุน${
+        hasValue(totalCost) ? ` (${fmtBaht(totalCost)})` : ""
+      } • ส่งมอบจริง ${fmtUnit(soldQty, unit)}${hasValue(netProfit) ? ` กำไรสุทธิ ${netProfit >= 0 ? "+" : ""}${fmtBaht(netProfit)}` : ""}`
+    : `ส่งมอบแล้ว ${fmtUnit(soldQty, unit)} จากสั่งซื้อ ${fmtUnit(orderedQty, unit)}`;
+
+  // 2) Visibility & Sales Funnel (use round.funnel if present, else derive gracefully from product.views/wishes)
+  const impressions = hasValue(round.funnel?.impressions)
+    ? Number(round.funnel.impressions)
+    : hasValue(product?.views)
+      ? Number(product.views)
+      : null;
+  const inquiries = hasValue(round.funnel?.inquiries)
+    ? Number(round.funnel.inquiries)
+    : hasValue(product?.wishBase)
+      ? Number(product.wishBase) + (product?.wishedBy?.length || 0)
+      : null;
+  const inquiriesPctNum =
+    hasValue(impressions) && impressions > 0 && hasValue(inquiries) ? Math.round((inquiries / impressions) * 1000) / 10 : null;
+  const convFromInqNum =
+    hasValue(inquiries) && inquiries > 0 ? Math.min(100, Math.round((orderedQty / inquiries) * 1000) / 10) : null;
+  const convFromImpNum =
+    hasValue(impressions) && impressions > 0 ? Math.round((orderedQty / impressions) * 1000) / 10 : null;
+  const targetPct = hasValue(targetSales) && targetSales > 0 ? Math.round((soldQty / targetSales) * 100) : null;
+
+  const funnel = {
+    impressions,
+    impressionsNote: round.funnel?.impressionsNote || "ยอดเข้าชมหน้าสินค้าในตลาดนัด EduMarket",
+    inquiries,
+    inquiriesPctNum,
+    inquiriesPct: hasValue(inquiriesPctNum) ? `${inquiriesPctNum}% ของผู้มองเห็น` : MISSING_LABEL,
+    soldQtyText: fmtUnit(soldQty, unit),
+    soldSubText: `สั่งซื้อ ${fmtUnit(orderedQty, unit)} • ส่งมอบแล้ว ${fmtUnit(soldQty, unit)}${
+      hasValue(actualQty) ? ` จากแผน ${fmtUnit(actualQty, unit)}` : ""
+    }`,
+    targetPct,
+    convFromInqNum,
+    convFromInq: hasValue(convFromInqNum) ? `${convFromInqNum}%` : MISSING_LABEL,
+    convFromImp: hasValue(convFromImpNum) ? `${convFromImpNum}% จากการมองเห็นทั้งหมด` : MISSING_LABEL,
+    insight:
+      round.funnel?.insight ||
+      (hasValue(inquiries) && orderedQty < inquiries
+        ? `มีผู้สนใจ/แวะดู ${fmtNum(inquiries)} คน และสั่งซื้อจริง ${fmtUnit(orderedQty, unit)} ลองระบุเวลานัดรับและรูปสินค้าจริงให้ชัดขึ้นเพื่อปิดการขายเพิ่ม`
+        : "เก็บข้อมูลการเข้าชมและยอดสั่งซื้อต่อเนื่องเพื่อวิเคราะห์อัตราปิดการขายในแต่ละขั้น"),
+  };
+
+  // 3) Customer Segment Check
+  const audienceCheck = round.audienceCheck || null;
+
+  return {
+    unit,
+    cost,
+    orders,
+    diffs,
+    isPreorder,
+    price,
+    targetSales,
+    actualQty,
+    soldQty,
+    orderedQty,
+    revenue,
+    totalCost,
+    costIsActual,
+    costDetail,
+    netProfit,
+    profitMarginPct,
+    breakEvenQty,
+    profitDiffFromBE,
+    barMax,
+    breakEvenPct,
+    soldPct,
+    bannerTone,
+    bannerTitle,
+    bannerSub,
+    milestoneSummary,
+    funnel,
+    audienceCheck,
   };
 }

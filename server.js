@@ -184,6 +184,15 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 200, result);
       }
 
+      if (cleanUrl === '/api/ai/ask-round' && req.method === 'POST') {
+        const body = await parseBody(req, 256 * 1024);
+        if (!body || !body.payload || !body.question) {
+          return sendJson(res, 400, { ok: false, error: 'Missing payload or question' });
+        }
+        const result = await aiCoach.askRoundQuestion(body.payload, body.question, body.history || []);
+        return sendJson(res, 200, result);
+      }
+
       return sendJson(res, 404, { error: 'API endpoint not found' });
     } catch (err) {
       const status = err.statusCode || 500;
