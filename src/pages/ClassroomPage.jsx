@@ -6,7 +6,7 @@ import { HubBlocks, HubHead } from "../components/HubBlocks.jsx";
 import { TeacherShopsPage } from "./TeacherShopsPage.jsx";
 import { approvalOf } from "../lib/shop-verify.js";
 import { ShopApprovals } from "../components/ShopApprovals.jsx";
-import { Avatar } from "../components/Avatar.jsx";
+import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { Ea, completedLessons } from "../config/constants.js";
 import { articleOf, dueLabel } from "../data/teacher-articles.js";
@@ -63,6 +63,8 @@ export function ClassroomPage() {
   const reviewed = classSubs.filter((s) => s.score !== undefined);
   const pendingReview = toReview.length;
   const waitingShops = shops.filter((s) => approvalOf(s) === "pending").length;
+  // v78: ร้านที่เพิ่งเปิด ยังไม่ได้ส่งข้อมูลยืนยันตัวตน (ยังขายไม่ได้) ให้ครูเห็นว่ามีร้านนี้อยู่
+  const unsentShops = shops.filter((s) => approvalOf(s) === "none");
   const shopAlerts = (data.shopReports || []).filter((r) => r.status === "open" && shops.some((s) => s.id === r.shopId)).length;
   const removeStudent = (s) =>
     setModal({
@@ -200,12 +202,32 @@ export function ClassroomPage() {
 
           {section === "shops" && <TeacherShopsPage onlyClassIds={[cls.id]} embedded hideApprovals />}
 
-          {section === "approve" &&
-            (waitingShops ? (
-              <ShopApprovals shops={shops} />
-            ) : (
-              <EmptyState icon="store">ไม่มีร้านรออนุมัติ</EmptyState>
-            ))}
+          {section === "approve" && (
+            <>
+              {waitingShops ? <ShopApprovals shops={shops} /> : <EmptyState icon="store">ไม่มีร้านรออนุมัติ</EmptyState>}
+              {unsentShops.length > 0 && (
+                <section className="sa" aria-label="ร้านที่ยังไม่ส่งข้อมูล">
+                  <h2 className="sa-title">
+                    ยังไม่ส่งข้อมูลยืนยันตัวตน <span>{unsentShops.length}</span>
+                  </h2>
+                  <div className="card admin-list">
+                    {unsentShops.map((s) => (
+                      <div className="admin-row2" key={s.id}>
+                        <div className="admin-row2-main person">
+                          <ShopLogo shop={s} size="small" />
+                          <div className="truncate">
+                            <strong>{s.name}</strong>
+                            <small>{s.members.map((m) => data.users.find((u) => u.id === m)?.name || "นักเรียน").join(" · ")}</small>
+                          </div>
+                        </div>
+                        <StatusChip color="gray">รอนักเรียนส่งข้อมูล</StatusChip>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+              )}
+            </>
+          )}
 
           {section === "review" && (
             <div className="stack">

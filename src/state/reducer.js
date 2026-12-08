@@ -1,17 +1,18 @@
 // state/reducer.js
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { ACTIVE_ORDER_STATUSES, Ea, PICKUP_TYPES, dmThreadKey, leadDaysOf, readyByDate, shopThreadKey, timeLabel, vl } from "../config/constants.js";
-import { shopTotals } from "../lib/pricing.js";
+import { cartTotals } from "../lib/pricing.js";
 import { promptpayKind } from "../lib/promptpay.js";
 import { canReviewShop, isShopOpen } from "../lib/shop-verify.js";
-import { St, ct } from "../utils/format.js";
+import { St, ct, nowMs, withActionContext } from "../utils/format.js";
 
 /** การเปลี่ยนสถานะออเดอร์ที่อนุญาต: from -> { to: ใครกดได้ }
  *  v51: สั่งแล้วคือซื้อเลย ไม่มียกเลิก/คืนของ · ขั้นของร้าน รับออเดอร์ -> ทำเสร็จ -> ส่งมอบ */
+// v79: ผู้ซื้อกด "ยืนยันรับของแล้ว" ได้หลังร้านกด "ทำเสร็จแล้ว" เท่านั้น (เดิมกดได้ตั้งแต่ร้านรับออเดอร์ ทั้งที่ยังไม่ได้ของ)
 const TRANSITIONS = {
   awaiting: { confirmed: ["shop"] },
-  confirmed: { ready: ["shop"], delivered: ["buyer"] },
-  preparing: { ready: ["shop"], delivered: ["buyer"] },
+  confirmed: { ready: ["shop"] },
+  preparing: { ready: ["shop"] },
   ready: { delivered: ["shop", "buyer"] },
 };
 
@@ -23,7 +24,7 @@ const pickupText = (o) =>
 /** Reducer หลักของแอป — ทุก action ที่เปลี่ยนข้อมูลผ่านฟังก์ชันนี้ */
 // v73: จด id ที่ลบ ให้เซิร์ฟเวอร์ลบแถวใน Supabase และลบบัญชีเข้าสู่ระบบด้วย (db/supabase.js applyDeletes)
 function tomb(a, table, id) {
-  a.deletedRecords = [...(a.deletedRecords || []).filter((r) => !(r.table === table && r.id === id)), { table, id, at: new Date().toISOString() }].slice(-200);
+  a.deletedRecords = [...(a.deletedRecords || []).filter((r) => !(r.table === table && r.id === id)), { table, id, at: ct() }].slice(-200);
 }
 function untomb(a, table, id) {
   if (a.deletedRecords?.length) a.deletedRecords = a.deletedRecords.filter((r) => !(r.table === table && r.id === id));
@@ -32,6 +33,11 @@ function untomb(a, table, id) {
 export function Up(state, action) {
   // Whole state pulled from the server (auto refresh / pull-to-refresh) — already migrated by the caller.
   if (action.type === "REPLACE_STATE") return action.state;
+  // v78: id และเวลาที่สร้างใน reducer มาจาก action.__id / __at ทั้งในแอปและที่เซิร์ฟเวอร์ (src/lib/sync.js, db/store.js)
+  return withActionContext(action, () => reduce(state, action));
+}
+
+function reduce(state, action) {
   const a = structuredClone(state);
 
   /** สร้างแจ้งเตือน: target = { targetType, targetId, shopId, buyerId, threadKey, peerId } */
@@ -42,6 +48,8 @@ export function Up(state, action) {
   const studentsOf = (classId) => a.users.filter((u) => u.role === "student" && u.classId === classId);
   const shopById = (id) => a.shops.find((s) => s.id === id);
   const userName = (id) => a.users.find((u) => u.id === id)?.name || "ผู้ใช้";
+  /** มีเพื่อนร่วมทีมร้าน (นอกจาก userId) อยู่ห้อง classId ไหม */
+  const teammateIn = (shop, userId, classId) => Boolean(classId) && shop.members.some((m) => m !== userId && a.users.find((u) => u.id === m)?.classId === classId);
   const log = (entry) => a.logs.unshift({ id: St("log"), date: ct(), ...entry });
 
   switch (action.type) {
@@ -318,7 +326,8 @@ export function Up(state, action) {
       if (shop) Object.assign(shop, action.item);
       else {
         const members = action.item.members?.length ? action.item.members : [action.user].filter(Boolean);
-        a.shops.push({ ownerId: action.user || members[0] || null, boothLocation: "", openHours: "", ...action.item, members });
+        // v78: ร้านใหม่ยังเปิดขายไม่ได้จนกว่าครูประจำห้องอนุมัติ (approval "none" = ยังไม่ส่งข้อมูลยืนยันตัวตน)
+        a.shops.push({ ownerId: action.user || members[0] || null, boothLocation: "", openHours: "", ...action.item, members, approval: "none" });
       }
       break;
     }
@@ -343,6 +352,8 @@ export function Up(state, action) {
       const cls = a.classes.find((c) => c.id === shop.classId);
       // v74: อนุมัติร้านเป็นงานของครูประจำห้อง แจ้งในแชท "แจ้งเตือนจากระบบ" ของครู
       if (cls?.teacherId) notify(cls.teacherId, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ${shop.verify.room}`, "system", { targetType: "shopApproval", shopId: shop.id, classId: cls.id });
+      // v79: ร้านที่ไม่มีครูประจำห้อง (เช่น เจ้าของถูกนำออกจากห้อง) แอดมินเป็นคนอนุมัติแทน
+      else a.users.filter((u) => u.role === "admin").forEach((u) => notify(u.id, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ยังไม่มีครูประจำห้อง`, "system", { targetType: "shopApproval", shopId: shop.id }));
       break;
     }
     case "SHOP_REVIEW": {
@@ -447,9 +458,12 @@ export function Up(state, action) {
       }
       for (const [productId, qty] of need) if (a.products.find((x) => x.id === productId).stock < qty) return state;
 
-      for (const g of groups) {
+      // v79: โปรซื้อครบนับรวมทุกออเดอร์ของร้านเดียวกันในตะกร้านี้ (lib/pricing.js cartTotals)
+      const allTotals = cartTotals(a, groups, nowMs());
+      const counted = new Set(); // นับการใช้โปรครั้งเดียวต่อการสั่งซื้อ
+      for (const [gi, g] of groups.entries()) {
         const payShop = shopById(g.shopId);
-        const totals = shopTotals(a, g.shopId, g.items, g.promoCode);
+        const totals = allTotals[gi];
         const order = {
           id: St("order"),
           buyer: action.user,
@@ -482,10 +496,12 @@ export function Up(state, action) {
         const leadDays = Math.max(0, ...totals.lines.map((l) => leadDaysOf(l.product)));
         if (leadDays > 0) {
           order.leadDays = leadDays;
-          order.readyBy = readyByDate(leadDays);
+          order.readyBy = readyByDate(leadDays, new Date(nowMs()));
         }
         for (const l of totals.lines) l.product.stock -= l.qty;
         for (const promo of [totals.voucher, totals.codePromo].filter(Boolean)) {
+          if (counted.has(promo.id)) continue;
+          counted.add(promo.id);
           const stored = a.promotions.find((p) => p.id === promo.id);
           if (stored) stored.usedCount = (Number(stored.usedCount) || 0) + 1;
         }
@@ -531,13 +547,14 @@ export function Up(state, action) {
       break;
     }
     case "DELIVER":
-      return Up(state, { type: "ORDER_STATUS", id: action.id, status: "delivered", user: action.user, force: true });
+      // v79: action เก่า · ต้องผ่านกติกาเดียวกับ ORDER_STATUS (เดิมข้ามการตรวจสิทธิ์ ใครส่งมาก็ปิดออเดอร์คนอื่นได้)
+      return reduce(state, { ...action, type: "ORDER_STATUS", status: "delivered" });
     case "ORDER_STATUS": {
       const order = a.orders.find((o) => o.id === action.id);
       if (!order) return state;
       const shop = shopById(order.shopId);
       const side = shop?.members.includes(action.user) ? "shop" : order.buyer === action.user ? "buyer" : null;
-      const allowed = action.force ? ACTIVE_ORDER_STATUSES.includes(order.status) : side && canChangeOrder(order, action.status, side);
+      const allowed = side && canChangeOrder(order, action.status, side);
       if (!allowed) return state;
       // ออเดอร์ที่จ่ายผ่านพร้อมเพย์ ร้านต้องยืนยันว่าเงินเข้าก่อน (PAY_CHECK) ถึงจะรับออเดอร์ได้
       if (order.status === "awaiting" && order.payment?.method === "promptpay" && order.payment.status !== "paid") return state;
@@ -725,7 +742,8 @@ export function Up(state, action) {
       const student = a.users.find((u) => u.id === action.user && u.role === "student");
       if (!cls || !student || student.classId !== cls.id) return state;
       student.classId = null;
-      a.shops.filter((s) => s.classId === cls.id && s.members.length === 1 && s.members[0] === student.id).forEach((s) => (s.classId = null));
+      // v79: ร้านกลุ่มออกจากห้องด้วย ถ้าไม่เหลือเพื่อนในทีมอยู่ห้องนี้แล้ว
+      a.shops.filter((s) => s.classId === cls.id && s.members.includes(student.id) && !teammateIn(s, student.id, cls.id)).forEach((s) => (s.classId = null));
       notify(student.id, "ครูนำคุณออกจากห้องเรียน", `${cls.name} · ถ้าเข้าห้องผิด ใส่รหัสห้องที่ถูกต้องจากครูได้เลย`, "system", { targetType: "lessons" });
       break;
     }
@@ -733,10 +751,21 @@ export function Up(state, action) {
       const code = action.code.trim().split("join=").pop().split("&")[0].toUpperCase();
       const cls = a.classes.find((c) => c.code === code);
       const user = a.users.find((u) => u.id === action.user);
-      if (!cls || !user) return state;
+      if (!cls || !user || user.role !== "student") return state;
+      if (user.classId === cls.id) return state;
+      const from = user.classId;
       user.classId = cls.id;
-      a.shops.filter((s) => s.members.includes(user.id) && s.members.length === 1).forEach((s) => (s.classId = cls.id));
+      // v79: ร้านของนักเรียน (รวมร้านกลุ่ม) ย้ายตามมา เมื่อยังไม่มีห้อง หรือไม่เหลือเพื่อนในทีมอยู่ห้องเดิมแล้ว
+      const moved = a.shops.filter((s) => s.members.includes(user.id) && s.classId !== cls.id && (!s.classId || (s.classId === from && !teammateIn(s, user.id, from))));
+      moved.forEach((s) => (s.classId = cls.id));
       notify(user.id, "เข้าร่วมห้องเรียนแล้ว", cls.name, "system", { targetType: "lessons" });
+      // v79: ครูประจำห้องรู้ว่ามีนักเรียนเข้าห้อง (นำออกได้ถ้าเข้าผิดห้อง) และเห็นร้านที่รออนุมัติซึ่งย้ายมาด้วย
+      if (cls.teacherId) {
+        notify(cls.teacherId, `${user.name} เข้าห้อง ${cls.name}`, "ถ้าเข้าห้องผิด นำออกได้ที่บล็อกนักเรียน", "system", { targetType: "classroom", classId: cls.id, section: "students" });
+        moved
+          .filter((s) => s.approval === "pending")
+          .forEach((s) => notify(cls.teacherId, `ร้าน ${s.name} ขออนุมัติเปิดร้าน`, `${s.verify?.realName || user.name} · ${s.verify?.room || cls.name}`, "system", { targetType: "shopApproval", shopId: s.id, classId: cls.id }));
+      }
       break;
     }
     case "TEACHER_REVIEW": {
@@ -883,7 +912,7 @@ export function Up(state, action) {
 
         const nextRound = {
           ...structuredClone(r),
-          id: `r-${r.productId}-${nextNo}-${Date.now().toString(36).slice(-3)}`,
+          id: `r-${r.productId}-${nextNo}-${nowMs().toString(36).slice(-3)}`,
           roundNo: nextNo,
           status: "active",
           startedAt: now,
@@ -993,7 +1022,7 @@ export function Up(state, action) {
       const base = cur ? structuredClone(cur) : {};
       a.sellingRounds.push({
         ...base,
-        id: `r-${p.id}-${nextNo}-${Date.now().toString(36).slice(-3)}`,
+        id: `r-${p.id}-${nextNo}-${nowMs().toString(36).slice(-3)}`,
         productId: p.id,
         shopId: p.shopId,
         roundNo: nextNo,

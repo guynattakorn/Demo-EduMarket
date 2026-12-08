@@ -31,7 +31,8 @@ var vl = ["โรงอาหารกลาง", "ศาลาหน้าเ�
 var ls = ["10:30", "12:00", "16:00"];
 
 // src/utils/format.js
-var ct = () => (/* @__PURE__ */ new Date()).toISOString();
+var actionCtx = null;
+var ct = () => actionCtx ? actionCtx.at : (/* @__PURE__ */ new Date()).toISOString();
 
 // src/data/market-shops.js
 var img = (file) => "/assets/products/" + file + ".jpg";

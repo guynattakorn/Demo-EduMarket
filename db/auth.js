@@ -1,6 +1,9 @@
 const fs = require('fs');
 const path = require('path');
-const { sb, getState, syncFullState } = require('./supabase');
+const { sb } = require('./supabase');
+// v78: ข้อมูลของแอปอ่าน/แก้ผ่าน db/store.js ที่เดียว (ไม่เขียนทับทั้งฐานข้อมูลเองอีก)
+const store = require('./store');
+const getState = async () => (await store.snapshot()).state;
 
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const AUTH_FILE = path.join(DATA_DIR, 'auth-credentials.json');
@@ -108,30 +111,18 @@ async function login(username, password) {
   };
 
   // v73: บัญชีที่แอดมินลบแล้ว / ชื่อ-ห้องที่แอดมินแก้ ใช้ข้อมูลล่าสุดของแอป
-  try {
-    const state = await getState();
-    if (Array.isArray(state?.users) && state.users.length) {
-      const row = state.users.find((u) => u.id === matched.id);
-      if (!row) return { success: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
-      userRecord = { ...userRecord, name: row.name, role: row.role, classId: row.classId ?? null, ...(row.phone ? { phone: row.phone } : {}) };
-    }
-  } catch (e) {}
-
-  if (sb) {
-    try {
-      const { data: dbUser } = await sb.from('users').select('*').eq('id', matched.id).single();
-      if (dbUser) {
-        userRecord = {
-          id: dbUser.id,
-          name: dbUser.name,
-          role: dbUser.role,
-          avatar: dbUser.avatar,
-          classId: dbUser.class_id,
-          ...(dbUser.phone || matched.phone ? { phone: dbUser.phone || matched.phone } : {}),
-        };
-      }
-    } catch (e) {}
-  }
+  // v78: ข้อมูลของแอป (db/store.js) คือตัวจริงเสมอ ทั้งโหมดไฟล์และ Supabase
+  const state = await getState();
+  const row = (state?.users || []).find((u) => u.id === matched.id);
+  if (!row) return { success: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+  userRecord = {
+    ...userRecord,
+    name: row.name,
+    role: row.role,
+    avatar: row.avatar ?? userRecord.avatar,
+    classId: row.classId ?? null,
+    ...(row.phone ? { phone: row.phone } : {}),
+  };
 
   return {
     success: true,
@@ -154,12 +145,10 @@ const pendingTeacherRow = (c) => ({
 
 /** ใส่ครูที่รออนุมัติลงในข้อมูลของแอป (ถ้ายังไม่มี) */
 async function addPendingTeacher(c) {
-  const state = await getState();
-  if (!state || !Array.isArray(state.users)) return;
-  if (state.users.some((u) => u.id === c.id)) return;
-  state.users.push(pendingTeacherRow(c));
-  state.progress = state.progress || {};
-  await syncFullState(state);
+  await store.mutate((state) => {
+    if (!Array.isArray(state.users) || state.users.some((u) => u.id === c.id)) return false;
+    state.users.push(pendingTeacherRow(c));
+  });
 }
 
 /** ครูสมัครเอง: คืนข้อความถ้ายังเข้าไม่ได้ · คืน null ถ้าแอดมินอนุมัติแล้ว */
@@ -237,22 +226,12 @@ async function register({ name, username, password, phone = '', role = 'student'
     return { success: true, pending: true, user: { name: newUser.name, role: 'teacher' } };
   }
 
-  // 3. Insert into Supabase users table
-  if (sb) {
-    try {
-      const row = { id: newUser.id, name: newUser.name, role: newUser.role, avatar: newUser.avatar, class_id: null, phone: newUser.phone };
-      let { error } = await sb.from('users').insert(row);
-      // ยังไม่ได้รัน supabase/upgrade-v60-posts.sql (ไม่มีคอลัมน์ phone): บันทึกแบบไม่มีเบอร์ไปก่อน
-      if (error && /phone/.test(error.message || '')) {
-        delete row.phone;
-        ({ error } = await sb.from('users').insert(row));
-      }
-      if (error) throw error;
-      console.log('✅ Registered new user in Supabase:', newUser.name, `(${cleanUser})`);
-    } catch (err) {
-      console.error('Error inserting user into Supabase:', err.message);
-    }
-  }
+  // 3. ใส่นักเรียนใหม่ลงในข้อมูลของแอป (Supabase บันทึกต่อให้ใน db/store.js)
+  //    เดิมรอให้เครื่องของนักเรียนส่งข้อมูลทั้งระบบขึ้นมาเอง
+  await store.mutate((state) => {
+    if (!Array.isArray(state.users) || state.users.some((u) => u.id === newUser.id)) return false;
+    state.users.push(newUser);
+  });
 
   return {
     success: true,

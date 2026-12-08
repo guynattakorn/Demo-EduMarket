@@ -1,13 +1,14 @@
 // App.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { ClassGate } from "./components/ClassGate.jsx";
-import { needsClass } from "./lib/accounts.js";
+import { ClassGate, dropJoinParam } from "./components/ClassGate.jsx";
+import { classCodeOf, needsClass } from "./lib/accounts.js";
 import { isShopOpen } from "./lib/shop-verify.js";
-import { useCallback, useEffect, useReducer, useState } from "react";
+import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Avatar } from "./components/Avatar.jsx";
 import { Icon } from "./components/ui.jsx";
 import { PullSpinner } from "./components/PullSpinner.jsx";
-import { isStandalone, useBackButton, useOnline, usePullToRefresh, useServerRefresh } from "./lib/mobile.js";
+import { isStandalone, useBackButton, useOnline, usePullToRefresh } from "./lib/mobile.js";
+import { rejectText, stampAction, useServerSync } from "./lib/sync.js";
 import { Gu, dmThreadKey, shopThreadKey } from "./config/constants.js";
 import { Mn } from "./data/seed.js";
 import { CartDrawer } from "./modals/CartDrawer.jsx";
@@ -107,7 +108,7 @@ const readJson = (key) => {
 
 /** โครงหลักของแอป: state, auth (login/logout/auto-login), แท็บนำทาง — เดิมชื่อ Zh */
 export function App() {
-  const [data, dispatch] = useReducer(Up, null, loadInitialState);
+  const [data, rawDispatch] = useReducer(Up, null, loadInitialState);
   const [account, setAccount] = useState(null); // the signed-in account
   const [adminView, setAdminView] = useState("admin"); // admin: "admin" | "student" | "teacher"
   const [tab, setTab] = useState("market");
@@ -139,7 +140,7 @@ export function App() {
     if (!modal && document.body.style.overflow === "hidden") document.body.style.overflow = "";
   }, [modal, tab]);
 
-  // Persist the whole state (sync-bridge.js mirrors this key to the server).
+  // v78: เก็บข้อมูลไว้ในเครื่องเป็นแคชเท่านั้น (เปิดแอปเร็ว/ออฟไลน์) — ไม่ส่งข้อมูลทั้งก้อนขึ้นเซิร์ฟเวอร์อีกแล้ว
   useEffect(() => {
     try {
       localStorage.setItem(Gu, JSON.stringify(data));
@@ -161,6 +162,8 @@ export function App() {
         if (productId && data.products.some((p) => p.id === productId)) setModalRaw({ type: "product", id: productId });
         const invite = found.role === "student" ? takeShopInvite() : null;
         if (invite) setModalRaw({ type: "shopForm", invite });
+        // v79: นักเรียนที่เข้าระบบค้างไว้แล้วเปิดลิงก์ชวนเข้าห้อง = ถามเข้าห้องเลย (เดิมไม่มีอะไรขึ้น)
+        else if (found.role === "student") askJoinFromLink(found);
       }
     } catch (err) {}
   }, []);
@@ -172,8 +175,32 @@ export function App() {
     } catch {}
   }, [tab]);
 
-  // Pull other devices' changes (orders, chats…) from the server.
-  const { refresh, refreshing } = useServerRefresh(data, dispatch, migrateServerState);
+  // v78: ทุกการกดส่งเป็น action ไปให้เซิร์ฟเวอร์ (src/lib/sync.js) แล้วดึงข้อมูลล่าสุดลงมา
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const accountRef = useRef(account);
+  accountRef.current = account;
+  const removedRef = useRef(null);
+  const { send, refresh, refreshing } = useServerSync({
+    dispatch: rawDispatch,
+    migrate: migrateServerState,
+    getData: () => dataRef.current,
+    onRejected: (action, body) => {
+      const text = rejectText(action, body);
+      if (text) toast(text);
+    },
+    onAccountRemoved: () => removedRef.current?.(),
+  });
+  /** dispatch ของแอป: เปลี่ยนในเครื่องทันที + ส่งให้เซิร์ฟเวอร์ · __local = เปลี่ยนเฉพาะในเครื่อง (ไม่ส่ง) */
+  const dispatch = useCallback(
+    (action) => {
+      if (!action || action.type === "REPLACE_STATE" || action.__local || !accountRef.current?.id) return rawDispatch(action);
+      const stamped = stampAction(action, accountRef.current.id);
+      send(stamped);
+      rawDispatch(stamped);
+    },
+    [send],
+  );
   const pull = usePullToRefresh(refresh, Boolean(account));
   const online = useOnline();
 
@@ -290,8 +317,11 @@ export function App() {
           : data.users.find((u) => u.id === "student1")) ||
       data.users.find((u) => u.role === requestedRole) ||
       Mn().users[0];
-    if (!data.users.some((u) => u.id === next.id)) dispatch({ type: "USER", item: next });
+    // v78: เครื่องใหม่ที่ยังไม่มีรายชื่อนี้ ใส่ไว้ในเครื่องก่อน (ไม่ส่งขึ้นเซิร์ฟเวอร์) แล้วดึงข้อมูลจริงลงมาทันที
+    if (!data.users.some((u) => u.id === next.id)) rawDispatch({ type: "USER", item: next, __local: true });
+    accountRef.current = next;
     setAccount(next);
+    refresh();
     setAdminView(next.role === "admin" ? "admin" : next.role);
     setTab(next.role === "teacher" ? "classroom" : "market");
     setCart([]);
@@ -302,13 +332,25 @@ export function App() {
     try {
       localStorage.setItem(AUTH_KEY, JSON.stringify(next));
     } catch (err) {}
-    if (requestedRole === "student" && new URLSearchParams(location.search).has("join")) setModal({ type: "join" });
+    if (next.role === "student" && !invite) askJoinFromLink(next);
   };
+
+  /** ?join=<รหัสห้อง> ขึ้นหน้าต่างเข้าห้อง ถ้ายังไม่ได้อยู่ห้องนั้น */
+  function askJoinFromLink(student) {
+    const code = new URLSearchParams(location.search).get("join");
+    if (!code) return;
+    const cls = data.classes.find((c) => c.code === classCodeOf(code));
+    // เอารหัสออกจากลิงก์ก่อนเปิดหน้าต่าง (ปิดหน้าต่าง = ย้อนประวัติ ลิงก์เดิมจะไม่กลับมาถามซ้ำ)
+    dropJoinParam();
+    if (cls && cls.id === student.classId) return;
+    setModalRaw({ type: "join", code });
+  }
 
   const logout = () => {
     try {
       localStorage.removeItem(AUTH_KEY);
     } catch (err) {}
+    accountRef.current = null;
     setAccount(null);
     setModalRaw(null);
     setLesson(null);
@@ -317,6 +359,12 @@ export function App() {
     setCartOpen(false);
     setChat(null);
     setTab("market");
+  };
+
+  // v78: บัญชีถูกแอดมินลบระหว่างใช้งาน -> ออกจากระบบ
+  removedRef.current = () => {
+    logout();
+    toast("บัญชีนี้ถูกลบออกจากระบบแล้ว ติดต่อครูหรือแอดมิน");
   };
 
   // Phone back button / swipe-back closes the top layer first, then returns to the home tab.
@@ -605,7 +653,7 @@ export function App() {
           )}
         </div>
       ) : (
-        <LoginPage onLogin={login} />
+        <LoginPage onLogin={login} data={data} />
       )}
       {toastState && (
         <div className="toast" role="status">

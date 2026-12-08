@@ -150,7 +150,7 @@ export function ModalRouter({ modal }) {
       break;
     case "join":
       title = "เข้าร่วมห้องเรียน";
-      body = <JoinClassModal />;
+      body = <JoinClassModal code={modal.code} />;
       break;
     case "invite":
       title = "ลิงก์เชิญ";

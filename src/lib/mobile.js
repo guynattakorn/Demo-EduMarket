@@ -46,65 +46,7 @@ export function useBackButton(active, onBack) {
   }, [active, pops]);
 }
 
-/**
- * Keep this device up to date with the server: on start, when the app comes back to the
- * foreground, when the network returns, and every few seconds while visible.
- * Never pulls while a local change is still on its way to the server (sync-bridge.js).
- */
-export function useServerRefresh(data, dispatch, migrate) {
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const [refreshing, setRefreshing] = useState(false);
-
-  const refresh = useCallback(
-    async (manual = false) => {
-      const sync = window.EduMarketSync;
-      if (!sync?.fetchServerState) return false; // a failed fetch simply skips this round
-      const started = Date.now();
-      if (manual) {
-        // v74: ลากลง = ส่งของในเครื่องขึ้นก่อน แล้วดึงข้อมูลทั้งหมดจากฐานข้อมูลลงมา
-        setRefreshing(true);
-        try {
-          await sync.flush?.();
-        } catch {}
-      } else if (sync.hasPendingChanges()) return false;
-      try {
-        const raw = await sync.fetchServerState();
-        if (!manual && sync.hasPendingChanges()) return false; // the user changed something meanwhile
-        const next = migrate(raw);
-        if (!next) return false;
-        if (JSON.stringify(next) === JSON.stringify(dataRef.current)) return false;
-        sync.skipNextPush(); // storing the server copy must not be echoed back to the server
-        dispatch({ type: "REPLACE_STATE", state: next });
-        return true;
-      } catch {
-        return false;
-      } finally {
-        if (manual) {
-          const wait = 700 - (Date.now() - started); // ให้เห็นวงหมุนครู่หนึ่งแม้ข้อมูลมาเร็ว
-          if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-          setRefreshing(false);
-        }
-      }
-    },
-    [dispatch, migrate],
-  );
-
-  useEffect(() => {
-    refresh();
-    const whenVisible = () => document.visibilityState === "visible" && refresh();
-    document.addEventListener("visibilitychange", whenVisible);
-    window.addEventListener("online", whenVisible);
-    const timer = setInterval(whenVisible, 12000);
-    return () => {
-      document.removeEventListener("visibilitychange", whenVisible);
-      window.removeEventListener("online", whenVisible);
-      clearInterval(timer);
-    };
-  }, [refresh]);
-
-  return { refresh, refreshing };
-}
+// v78: การซิงก์กับเซิร์ฟเวอร์ย้ายไป src/lib/sync.js (useServerSync)
 
 /** Pull down at the top of the page to refresh (v74: ทุกบทบาท ทั้งในเบราว์เซอร์และแอปที่ติดตั้ง) */
 export function usePullToRefresh(onRefresh, enabled) {

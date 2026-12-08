@@ -7,16 +7,29 @@ import { Q } from "../state/context.js";
 import { Art } from "./Art.jsx";
 import { Button } from "./ui.jsx";
 
+/** เอา ?join= ออกจากลิงก์ (รีโหลดแล้วจะได้ไม่ถามซ้ำ) */
+export function dropJoinParam() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("join")) return;
+    params.delete("join");
+    const rest = params.toString();
+    history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash);
+  } catch {}
+}
+
 /** ช่องใส่รหัสห้อง / ลิงก์เชิญ (ใช้ทั้งหน้ากั้นและหน้าต่างเข้าห้องเรียน) */
-export function ClassCodeForm({ onDone, autoFocus = false, replaceNote = false }) {
+export function ClassCodeForm({ onDone, autoFocus = false, replaceNote = false, initialCode = "" }) {
   const { data, user, dispatch, toast } = Q();
-  const [code, setCode] = useState(() => new URLSearchParams(location.search).get("join") || "");
+  const [code, setCode] = useState(() => initialCode || new URLSearchParams(location.search).get("join") || "");
   const [error, setError] = useState("");
   const submit = (e) => {
     e.preventDefault();
     const cls = data.classes.find((c) => c.code === classCodeOf(code));
     if (!cls) return setError("ไม่พบรหัสห้องนี้ ลองถามครูอีกครั้ง");
+    if (cls.id === user.classId) return setError(`คุณอยู่ห้อง ${cls.name} แล้ว`);
     dispatch({ type: "JOIN", user: user.id, code });
+    dropJoinParam();
     toast(`เข้าห้อง ${cls.name} แล้ว`);
     onDone?.();
   };

@@ -129,7 +129,46 @@ export function shopTotals(data, shopId, items, promoCode = "", now = Date.now()
     discountAmount,
     total: round2(Math.max(0, subtotal - discountAmount)),
     nextVoucher: nextVoucher || null,
+    shopQty: qty,
+    shopSubtotal: subtotal,
   };
+}
+
+/**
+ * v79: ยอดของหลายกลุ่มในตะกร้าเดียว (ร้านเดียวกันแต่จุดนัดรับต่างกัน = คนละออเดอร์)
+ * โปรซื้อครบ N ชิ้นนับรวมทุกชิ้นของร้านนั้นในตะกร้า แล้วแบ่งส่วนลดตามสัดส่วนยอดของแต่ละออเดอร์
+ * (เดิมคิดแยกกลุ่ม ซื้อครบแล้วแต่นัดรับคนละที่ = ส่วนลดหาย)
+ * groups: [{ shopId, items:[{productId, qty}], promoCode }] คืน totals เรียงตาม groups
+ */
+export function cartTotals(data, groups, now = Date.now()) {
+  const out = groups.map((g) => shopTotals(data, g.shopId, g.items, g.promoCode || "", now));
+  const byShop = new Map();
+  groups.forEach((g, i) => byShop.set(g.shopId, [...(byShop.get(g.shopId) || []), i]));
+  for (const [shopId, idx] of byShop) {
+    if (idx.length < 2) continue;
+    const all = shopTotals(data, shopId, idx.flatMap((i) => groups[i].items), "", now);
+    let left = all.voucherDiscount;
+    idx.forEach((i, k) => {
+      const t = out[i];
+      const share = k === idx.length - 1 ? left : Math.round((all.voucherDiscount * t.subtotal) / (all.subtotal || 1));
+      const off = Math.max(0, Math.min(share, left, t.subtotal));
+      left -= off;
+      out[i] = {
+        ...t,
+        voucher: off > 0 ? all.voucher : null,
+        voucherDiscount: off,
+        codePromo: null,
+        codeDiscount: 0,
+        discountAmount: off,
+        total: round2(Math.max(0, t.subtotal - off)),
+        nextVoucher: all.voucher ? null : all.nextVoucher,
+        shopQty: all.qty,
+        shopSubtotal: all.subtotal,
+        sharedVoucher: Boolean(all.voucher),
+      };
+    });
+  }
+  return out;
 }
 
 /** ยอดรวมของออเดอร์ (รองรับออเดอร์เก่าที่ไม่มี total) */

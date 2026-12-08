@@ -1,6 +1,7 @@
 // pages/AdminPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { ShopReports } from "../components/ShopReports.jsx";
+import { ShopApprovals } from "../components/ShopApprovals.jsx";
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
 import { HubBlocks, HubHead } from "../components/HubBlocks.jsx";
@@ -18,15 +19,23 @@ const SECTIONS = { classes: "ห้องเรียน", teachers: "คุณ�
 
 /** หน้า "จัดการระบบ" ของแอดมิน — เดิมชื่อ n1 */
 export function AdminPage() {
-  const { data, user, dispatch, setModal, toast } = Q();
+  const { data, user, dispatch, setModal, toast, classFocus, setClassFocus } = Q();
   // v55: ครูที่สมัครเองรอแอดมินอนุมัติ ขึ้นบนสุดของแท็บคุณครู
   const waitingTeachers = data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) !== "approved");
   const pendingCount = waitingTeachers.filter((u) => teacherApprovalOf(u) === "pending").length;
   const openReports = (data.shopReports || []).filter((r) => r.status === "open").length;
+  // v79: ร้านที่รออนุมัติแต่ไม่มีครูประจำห้องตรวจให้ (ไม่มีห้อง / ห้องไม่มีครู) แอดมินอนุมัติแทน
+  const orphanShops = data.shops.filter((s) => approvalOf(s) === "pending" && !data.classes.some((c) => c.id === s.classId && c.teacherId && data.users.some((u) => u.id === c.teacherId)));
   const [tab, setTab] = useState(null); // null = หน้า 4 บล็อก
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
   }, [tab]);
+  // กดแจ้งเตือน "ร้านขออนุมัติ" → เปิดหน้าร้านค้า
+  useEffect(() => {
+    if (!classFocus) return;
+    if (SECTIONS[classFocus.section]) setTab(classFocus.section);
+    setClassFocus(null);
+  }, [classFocus]);
   const reviewTeacher = (u, approve) => {
     dispatch({ type: "TEACHER_REVIEW", id: u.id, by: user.id, approve });
     toast(approve ? `อนุมัติ ${u.name} แล้ว เข้าใช้แอปได้แล้ว` : `ไม่อนุมัติ ${u.name}`);
@@ -46,7 +55,7 @@ export function AdminPage() {
             { key: "classes", label: "ห้องเรียน", value: data.classes.length, art: "flag", tint: "t-vio" },
             { key: "teachers", label: "คุณครู", value: data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) === "approved").length, art: "people", tint: "t-sky", badge: pendingCount },
             { key: "students", label: "นักเรียน", value: data.users.filter((u) => u.role === "student").length, art: "team", tint: "t-amb" },
-            { key: "shops", label: "ร้านค้า", value: data.shops.length, art: "name", tint: "t-lime", badge: openReports },
+            { key: "shops", label: "ร้านค้า", value: data.shops.length, art: "name", tint: "t-lime", badge: openReports + orphanShops.length },
           ]}
         />
       )}
@@ -68,6 +77,7 @@ export function AdminPage() {
       )}
 
       <section className="admin-list">
+        {tab === "shops" && <ShopApprovals shops={orphanShops} />}
         {tab === "shops" && <ShopReports shops={data.shops} />}
         {tab === "shops" &&
           (data.shops.length ? (
@@ -167,7 +177,10 @@ export function AdminPage() {
                     <div className="truncate">
                       <strong>{u.name}</strong>
                       <small>
-                        {u.id} · {data.classes.find((c) => c.id === u.classId)?.name || "—"}
+                        {/* v79: ไม่โชว์ id ภายในระบบ (เช่น student4) โชว์ห้องแทน */}
+                        {u.role === "student"
+                          ? data.classes.find((c) => c.id === u.classId)?.name || "ยังไม่มีห้อง"
+                          : data.classes.filter((c) => c.teacherId === u.id).map((c) => c.name).join(", ") || "ยังไม่มีห้องประจำ"}
                       </small>
                     </div>
                   </div>

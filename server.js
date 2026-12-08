@@ -5,6 +5,7 @@ const path = require('path');
 const db = require('./db/supabase');
 const { supabase, sb } = db;
 const auth = require('./db/auth');
+const store = require('./db/store');
 const uploads = require('./db/uploads');
 const aiCoach = require('./db/ai-coach');
 
@@ -145,30 +146,31 @@ const server = http.createServer(async (req, res) => {
       }
 
       // 2. Fetch full system state
+      //    v78: จากข้อมูลตัวจริงในเซิร์ฟเวอร์ (db/store.js) + รายการ action ที่ทำไปแล้ว ให้เครื่องตัดคิวของตัวเอง
       if (cleanUrl === '/api/state' && req.method === 'GET') {
-        const state = await db.getState();
-        return sendJson(res, 200, state);
+        const snap = await store.snapshot();
+        return sendJson(res, 200, { ...snap.state, __sync: { version: snap.version, applied: snap.applied } });
       }
 
-      // 3. Dispatch & Sync an Action
+      // 3. v78: ทุกการกดในแอป = action หนึ่งอัน เซิร์ฟเวอร์รันเองทีละอันตามลำดับ แล้วส่งข้อมูลล่าสุดกลับไป
       if (cleanUrl === '/api/action' && req.method === 'POST') {
-        const { action, currentState } = await parseBody(req);
-        if (!action) {
-          return sendJson(res, 400, { error: 'Action object is required' });
-        }
-        const result = await db.syncAction(action, currentState);
-        return sendJson(res, 200, result);
+        const { action } = await parseBody(req);
+        const result = await store.apply(action);
+        if (result.removedUsers && result.removedUsers.length) auth.removeAccounts(result.removedUsers);
+        return sendJson(res, result.status || 200, {
+          ok: result.ok,
+          rejected: Boolean(result.rejected),
+          duplicate: Boolean(result.duplicate),
+          error: result.error || null,
+          state: { ...result.state, __sync: { version: result.version, applied: [] } },
+        });
       }
 
-      // 4. Batch Sync State to Supabase Cloud & Local Storage
+      // 4. v78: ปิดแล้ว — เดิมเครื่องส่งข้อมูลทั้งระบบมาทับเซิร์ฟเวอร์ (ทำให้ข้อมูลของคนอื่นหาย)
+      //    แอปเวอร์ชันเก่าที่ยังเปิดค้างอยู่จะได้คำตอบนี้แทน และไม่มีอะไรถูกเขียนทับ
       if (cleanUrl === '/api/sync' && req.method === 'POST') {
-        const { state } = await parseBody(req);
-        if (!state) {
-          return sendJson(res, 400, { error: 'State object is required' });
-        }
-        const result = await db.syncFullState(state);
-        auth.removeAccounts((state.deletedRecords || []).filter((r) => r && r.table === 'users').map((r) => r.id));
-        return sendJson(res, 200, { success: true, ...result, savedAt: new Date().toISOString() });
+        req.resume();
+        return sendJson(res, 410, { success: false, error: 'ระบบซิงก์เปลี่ยนแล้ว กรุณาโหลดหน้าใหม่', reload: true });
       }
 
       // 5. File upload: { filename, mimeType, dataUrl } (or { filename, mimeType, base64 })
@@ -278,6 +280,6 @@ server.listen(PORT, () => {
   console.log('====================================================');
   console.log(`EduMarket is running at: http://localhost:${PORT}`);
   console.log(`Database Mode: ${db.isCloudConfigured ? '🟢 Supabase Cloud' : '🟡 Local Storage (data/local-db.json)'}`);
-  console.log('API Endpoints available: /api/state, /api/action, /api/sync, /api/health, /api/auth/*, /api/upload');
+  console.log('API Endpoints available: /api/state, /api/action, /api/health, /api/auth/*, /api/upload');
   console.log('====================================================');
 });

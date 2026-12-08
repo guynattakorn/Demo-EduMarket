@@ -14,7 +14,7 @@ import { PromptPayQr, SlipPicker } from "../components/PromptPayQr.jsx";
 import { Icon, Sheet } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { pickupOf } from "../lib/pickup.js";
-import { productPricing, shopTotals } from "../lib/pricing.js";
+import { cartTotals, productPricing } from "../lib/pricing.js";
 import { isShopOpen } from "../lib/shop-verify.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
@@ -53,8 +53,10 @@ export function CartDrawer() {
     byKey.get(key).items.push({ ...line, product, ...productPricing(data, product) });
   }
 
-  const groups = [...byKey.values()].map((g) => {
-    const totals = shopTotals(data, g.shopId, g.items.map(({ productId, qty }) => ({ productId, qty })), "");
+  const raw = [...byKey.values()];
+  const allTotals = cartTotals(data, raw.map((g) => ({ shopId: g.shopId, items: g.items.map(({ productId, qty }) => ({ productId, qty })) })));
+  const groups = raw.map((g, gi) => {
+    const totals = allTotals[gi];
     // ร้านไม่ได้ระบุช่วงเวลาเลย = ตกลงเวลากันในแชท
     const time = g.meet.times.length ? times[g.key] ?? (g.meet.times.length === 1 ? g.meet.times[0].value : "") : "นัดเวลาในแชท";
     const problems = [];
@@ -268,7 +270,7 @@ export function CartDrawer() {
                     {voucherNeedText(g.totals.voucher)} <span className="tabular">−{Nt(g.totals.voucherDiscount)} บาท</span>
                   </p>
                 )}
-                {!g.totals.voucher && nextV && <p className="ck-tip">{voucherText(nextV)} ({voucherGapText(nextV, g.totals.qty, g.totals.subtotal)})</p>}
+                {!g.totals.voucher && nextV && <p className="ck-tip">{voucherText(nextV)} ({voucherGapText(nextV, g.totals.shopQty, g.totals.shopSubtotal)})</p>}
                 <p className="ck-sub">
                   รวมร้านนี้ <b className="tabular">{Nt(g.totals.total)} บาท</b>
                 </p>

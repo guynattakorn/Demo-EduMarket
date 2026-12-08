@@ -5,7 +5,7 @@ import { ClassCodeForm } from "../components/ClassGate.jsx";
 import { Q } from "../state/context.js";
 
 /** เข้าร่วมห้องเรียนด้วยรหัส */
-export function JoinClassModal() {
+export function JoinClassModal({ code }) {
   const { setModal } = Q();
-  return <ClassCodeForm autoFocus replaceNote onDone={() => setModal(null)} />;
+  return <ClassCodeForm autoFocus replaceNote initialCode={code} onDone={() => setModal(null)} />;
 }

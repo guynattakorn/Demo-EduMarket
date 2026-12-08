@@ -535,6 +535,26 @@ p {
   gap: 8px;
   pointer-events: auto;
 }
+/* v79: แอนิเมชันเดิม (toast-in ใน legacy.css) ขยับ bottom จาก 14px = โผล่ทับแถบเมนูล่างก่อนเด้งขึ้น
+   (และค้างทับเมนูถ้าแท็บอยู่เบื้องหลัง) · ใหม่: จางเข้า + เลื่อนขึ้นนิดเดียว ตำแหน่งจริงอยู่เหนือเมนูตลอด */
+.toast {
+  animation: toast-rise 0.2s ease;
+}
+@keyframes toast-rise {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
 .toast svg {
   color: var(--primary);
   flex-shrink: 0;

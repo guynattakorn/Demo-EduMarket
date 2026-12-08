@@ -1,7 +1,7 @@
 // config/constants.js
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 
-/** คีย์ localStorage ของ state ทั้งแอป (sync-bridge.js ใช้คีย์เดียวกัน) */
+/** คีย์ localStorage ของ state ทั้งแอป (v78: เป็นแคชในเครื่องเท่านั้น ซิงก์ผ่าน src/lib/sync.js) */
 export const Gu = "edu-marketplace-classroom-v2";
 
 /** คู่มือเสริม (iframe) ที่เปิดจากหน้า "ปั้นร้าน" */

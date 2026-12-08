@@ -76,7 +76,19 @@ function saveLocalState(state) {
   if (!fs.existsSync(DATA_DIR)) {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
-  fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(state, null, 2), 'utf8');
+  // เขียนไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ ไฟล์จะไม่เสียครึ่ง ๆ ถ้าเซิร์ฟเวอร์ดับกลางทาง
+  const tmp = LOCAL_DB_PATH + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
+  fs.renameSync(tmp, LOCAL_DB_PATH);
+}
+
+/** เวลาแก้ไขล่าสุดของ data/local-db.json (db/store.js ใช้ดูว่ามีคนแก้ไฟล์จากข้างนอกไหม) */
+function localMtime() {
+  try {
+    return fs.statSync(LOCAL_DB_PATH).mtimeMs;
+  } catch (e) {
+    return 0;
+  }
 }
 
 
@@ -258,6 +270,7 @@ const TABLES = [
       file: c.file && !String(c.file.data || '').startsWith('data:') ? c.file : null,
     }),
     fromRow: (c) => ({ id: c.id, classId: c.class_id, title: c.title, category: c.category, body: c.body, attachments: c.attachments || [], teacherId: c.teacher_id, file: c.file || undefined }),
+    noExtra: ['file'],
     legacy: ['id', 'class_id', 'title', 'category', 'body'],
   },
   {
@@ -317,6 +330,28 @@ const TABLES = [
   },
 ];
 
+/**
+ * v79: ฟิลด์ที่ยังไม่มีคอลัมน์ของตัวเอง (เช่น orders.payment, shops.inviteCode/followers, submissions.turnedIn/files)
+ * เก็บในคอลัมน์ extra (jsonb) อัตโนมัติ = ฟิลด์ที่ toRow -> fromRow แล้วไม่ได้ค่าเดิมกลับมา
+ * (supabase/upgrade-v79-extra.sql เพิ่มคอลัมน์นี้ให้ทุกตาราง)
+ */
+function rowWithExtra(def, item) {
+  const row = def.toRow(item);
+  const back = def.fromRow(row);
+  const extra = {};
+  for (const [k, v] of Object.entries(item)) {
+    if (v === undefined || (def.noExtra && def.noExtra.includes(k))) continue;
+    if (JSON.stringify(back[k]) !== JSON.stringify(v)) extra[k] = v;
+  }
+  row.extra = extra;
+  return row;
+}
+const readRow = (def, row) => ({ ...def.fromRow(row), ...(row.extra && typeof row.extra === 'object' ? row.extra : {}) });
+
+/** ข้อมูลระดับแอปที่ไม่ใช่แถวของตาราง (รอบขาย Learning Loop, ป้ายว่าเติมข้อมูลตัวอย่างแล้ว) -> ตาราง app_state */
+const NOT_META = new Set(['schema', 'progress', 'deletedRecords', ...TABLES.map((t) => t.key)]);
+const metaKeys = (state) => Object.keys(state || {}).filter((k) => !NOT_META.has(k));
+
 const isMissingTable = (error) =>
   error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(error.message || ''));
 const isMissingColumn = (error) =>
@@ -344,10 +379,12 @@ async function getState() {
         return q;
       }),
       supabase.from('student_progress').select('*'),
+      supabase.from('app_state').select('*'),
     ]);
     const byKey = {};
     TABLES.forEach((t, i) => (byKey[t.key] = results[i]));
     const progressRes = results[TABLES.length];
+    const metaRes = results[TABLES.length + 1];
 
     const critical = ['users', 'products', 'orders'].map((k) => byKey[k].error).find(Boolean);
     if (critical) {
@@ -362,10 +399,14 @@ async function getState() {
         if (isMissingTable(error)) warnOnce('read:' + t.table, `[Supabase] Table "${t.table}" not found — run supabase/upgrade-phase1-8.sql`);
         else console.warn(`[Supabase] Could not read ${t.table}:`, error.message);
       }
-      state[t.key] = (data || []).map(t.fromRow);
+      state[t.key] = (data || []).map((row) => readRow(t, row));
     }
     (progressRes.data || []).forEach((row) => {
       state.progress[row.student_id] = row.modules || [];
+    });
+    if (metaRes.error) warnOnce('read:app_state', '[Supabase] Table "app_state" not found — run supabase/upgrade-v79-extra.sql (รอบขายและป้ายข้อมูลตัวอย่างจะไม่ถูกเก็บ)');
+    (metaRes.data || []).forEach((row) => {
+      if (row.key && !NOT_META.has(row.key)) state[row.key] = row.value;
     });
     return state;
   } catch (err) {
@@ -376,9 +417,13 @@ async function getState() {
 
 async function upsertTable(def, items) {
   if (!Array.isArray(items) || items.length === 0) return;
-  const rows = items.map(def.toRow);
+  const rows = items.map((it) => rowWithExtra(def, it));
   const conflict = def.conflict || 'id';
   let { error } = await supabase.from(def.table).upsert(rows, { onConflict: conflict });
+  if (error && isMissingColumn(error) && /extra/.test(error.message || '')) {
+    warnOnce('extra:' + def.table, `[Supabase] "${def.table}" has no "extra" column — some fields are not saved. Run supabase/upgrade-v79-extra.sql`);
+    ({ error } = await supabase.from(def.table).upsert(rows.map(({ extra, ...r }) => r), { onConflict: conflict }));
+  }
   if (error && isMissingColumn(error) && def.legacy) {
     warnOnce('cols:' + def.table, `[Supabase] "${def.table}" is missing new columns — syncing basic fields only. Run supabase/upgrade-phase1-8.sql`);
     const legacyRows = rows.map((r) => Object.fromEntries(def.legacy.map((c) => [c, r[c]])));
@@ -388,16 +433,6 @@ async function upsertTable(def, items) {
     if (isMissingTable(error)) warnOnce('write:' + def.table, `[Supabase] Table "${def.table}" not found — run supabase/upgrade-phase1-8.sql`);
     else console.error(`[Supabase Sync Error] ${def.table}:`, error.message);
   }
-}
-
-/**
- * Handle a single action (POST /api/action). The browser normally uses /api/sync (full state);
- * this path saves the full state locally and mirrors it to the cloud the same way.
- */
-async function syncAction(action, currentState) {
-  if (!currentState) return { success: false, error: 'currentState is required' };
-  const result = await syncFullState(currentState);
-  return { success: !result.error, ...result };
 }
 
 /**
@@ -447,6 +482,11 @@ async function syncFullState(state) {
         if (error) console.error('[Supabase Sync Error] Progress:', error.message);
       }
     }
+    const metaRows = metaKeys(state).map((key) => ({ key, value: state[key] === undefined ? null : state[key], updated_at: new Date().toISOString() }));
+    if (metaRows.length) {
+      const { error } = await supabase.from('app_state').upsert(metaRows, { onConflict: 'key' });
+      if (error) warnOnce('write:app_state', `[Supabase] Could not save app_state (${error.message}) — run supabase/upgrade-v79-extra.sql`);
+    }
     return { mode: 'cloud', synced: true };
   } catch (err) {
     console.error('[Supabase Full Sync Exception]:', err.message);
@@ -454,12 +494,76 @@ async function syncFullState(state) {
   }
 }
 
+/**
+ * v78: บันทึกเฉพาะแถวที่เปลี่ยน (db/store.js เรียกหลังรันแต่ละ action)
+ * โหมดไฟล์ = เขียน data/local-db.json · โหมด Supabase = upsert แถวที่เปลี่ยน/เพิ่ม และลบแถวที่หายไป ของทุกตาราง
+ */
+async function persistState(prev, next) {
+  saveLocalState(next);
+  if (!supabase) return { mode: 'local' };
+
+  const rowsById = (def, items) => {
+    const map = new Map();
+    for (const it of items || []) {
+      if (!it) continue;
+      map.set(String(def.toRow(it).id), JSON.stringify(it));
+    }
+    return map;
+  };
+  const levels = [...new Set(TABLES.map((t) => t.level))].sort((a, b) => a - b);
+  const plan = TABLES.map((def) => {
+    const before = rowsById(def, prev && prev[def.key]);
+    const changed = (next[def.key] || []).filter((it) => it && before.get(String(def.toRow(it).id)) !== JSON.stringify(it));
+    const after = new Set((next[def.key] || []).filter(Boolean).map((it) => String(def.toRow(it).id)));
+    const removed = [...before.keys()].filter((id) => !after.has(id));
+    return { def, changed, removed };
+  });
+
+  try {
+    for (const level of levels) {
+      await Promise.all(plan.filter((p) => p.def.level === level).map((p) => upsertTable(p.def, p.changed)));
+    }
+    // ลบลูกก่อนแม่ (ระดับมากไปน้อย)
+    for (const level of [...levels].reverse()) {
+      await Promise.all(
+        plan
+          .filter((p) => p.def.level === level && p.removed.length)
+          .map(async (p) => {
+            const { error } = await supabase.from(p.def.table).delete().in('id', p.removed);
+            if (error && !isMissingTable(error)) console.error(`[Supabase Delete Error] ${p.def.table}:`, error.message);
+          }),
+      );
+    }
+
+    const metaRows = metaKeys(next)
+      .filter((k) => JSON.stringify(next[k]) !== JSON.stringify(prev && prev[k]))
+      .map((key) => ({ key, value: next[key] === undefined ? null : next[key], updated_at: new Date().toISOString() }));
+    if (metaRows.length) {
+      const { error } = await supabase.from('app_state').upsert(metaRows, { onConflict: 'key' });
+      if (error) warnOnce('write:app_state', `[Supabase] Could not save app_state (${error.message}) — run supabase/upgrade-v79-extra.sql`);
+    }
+
+    const progressRows = Object.entries(next.progress || {})
+      .filter(([id, modules]) => JSON.stringify(modules || []) !== JSON.stringify((prev && prev.progress && prev.progress[id]) || []))
+      .map(([student_id, modules]) => ({ student_id, modules: modules || [], updated_at: new Date().toISOString() }));
+    if (progressRows.length) {
+      const { error } = await supabase.from('student_progress').upsert(progressRows, { onConflict: 'student_id' });
+      if (error) console.error('[Supabase Sync Error] Progress:', error.message);
+    }
+    return { mode: 'cloud', synced: true };
+  } catch (err) {
+    console.error('[Supabase Persist Exception]:', err.message);
+    return { mode: 'cloud', error: err.message };
+  }
+}
+
 module.exports = {
+  persistState,
+  localMtime,
   supabase,
   sb: supabase,
   isCloudConfigured,
   getState,
-  syncAction,
   syncFullState,
   saveLocalState,
   getLocalState,

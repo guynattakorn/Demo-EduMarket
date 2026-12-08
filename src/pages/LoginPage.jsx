@@ -23,6 +23,17 @@ const QUICK_USERS = [
   { label: "ผู้ดูแลระบบ", u: "admin", p: "admin123", role: "admin", id: "admin1", name: "ผู้ดูแลระบบ", classId: null },
 ];
 
+/** v79: ป้ายบัญชีทดลองบอกห้องตามข้อมูลจริง (เดิมเขียนตายตัว ย้ายห้องแล้วป้ายยังเป็นห้องเดิม) */
+function quickLabel(qu, data) {
+  if (!data?.classes || qu.role === "admin") return qu.label;
+  const cls =
+    qu.role === "teacher"
+      ? data.classes.find((c) => c.teacherId === qu.id)
+      : data.classes.find((c) => c.id === data.users?.find((u) => u.id === qu.id)?.classId);
+  const room = cls ? cls.name.split(" · ").pop() : qu.role === "teacher" ? "ยังไม่มีห้องประจำ" : "ยังไม่มีห้อง";
+  return `${qu.name} · ${room}`;
+}
+
 /** ไม่มีเซิร์ฟเวอร์ (เช่น เปิดจากเว็บโฮสติ้งแบบไฟล์อย่างเดียว): บัญชีทดลองยังเข้าได้ */
 function demoLogin(username, password) {
   const u = String(username || "").trim().toLowerCase();
@@ -44,7 +55,7 @@ async function postJson(url, body) {
 }
 
 /** หน้า Login / สมัครสมาชิก (เชื่อม /api/auth/login, /api/auth/register) — เดิมชื่อ Vh */
-export function LoginPage({ onLogin }) {
+export function LoginPage({ onLogin, data }) {
   const [role, setRole] = useState("student");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -240,8 +251,8 @@ export function LoginPage({ onLogin }) {
             <div className="auth-quick-list">
               {QUICK_USERS.filter((q) => q.role === role).map((qu) => (
                 <button type="button" className="auth-quick-btn" onClick={() => quickLogin(qu)} disabled={loading} key={qu.u}>
-                  <Avatar name={qu.label.split(" · ")[0]} size="tiny" />
-                  {qu.label}
+                  <Avatar name={qu.name} size="tiny" />
+                  {quickLabel(qu, data)}
                 </button>
               ))}
             </div>

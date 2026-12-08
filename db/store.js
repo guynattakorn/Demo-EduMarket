@@ -1,0 +1,183 @@
+// db/store.js
+// v78: ข้อมูลตัวจริงอยู่ที่เซิร์ฟเวอร์ที่เดียว
+//
+// เดิม: ทุกเครื่องส่ง "ข้อมูลทั้งระบบ" ในเครื่องตัวเองมาทับเซิร์ฟเวอร์ (/api/sync) เครื่องที่ถือของเก่าจึงลบงานของคนอื่นได้
+// ใหม่: เครื่องส่งมาแค่ action ที่ผู้ใช้กด ({ type, ..., __id, __at, __actor }) เซิร์ฟเวอร์รัน reducer ตัวเดียวกับแอป
+//       (db/shared-state.js สร้างจาก src/state/reducer.js) ทีละ action ตามลำดับที่มาถึง แล้วบันทึกเฉพาะแถวที่เปลี่ยน
+//       เช่น ผู้ซื้อสองคนกดซื้อชิ้นสุดท้ายพร้อมกัน คนที่สองจะถูกปฏิเสธเพราะเซิร์ฟเวอร์เห็นสต็อกจริง
+const db = require('./supabase');
+const shared = require('./shared-state');
+
+let state = null;
+let version = 0;
+let localMtime = 0;
+let queue = Promise.resolve();
+
+// action ที่ทำไปแล้ว (__id -> ผ่านหรือไม่) กันส่งซ้ำตอนเน็ตหลุดแล้วเครื่องส่งใหม่ และให้เครื่องรู้ว่า action ไหนเสร็จแล้ว
+const applied = new Map();
+const APPLIED_MAX = 3000;
+const APPLIED_SHARE = 400; // ส่งรายการล่าสุดเท่านี้ไปกับ /api/state
+
+// action ที่เครื่องลูกข่ายส่งมาไม่ได้
+const BLOCKED = new Set(['REPLACE_STATE']);
+
+// v79: ตรวจสิทธิ์ที่เซิร์ฟเวอร์ (เดิมใครส่ง action อะไรมาก็ได้ เช่น นักเรียนส่ง DELETE_USER ตรงไปที่ /api/action)
+const ADMIN_ONLY = new Set(['DELETE_USER', 'DELETE_CLASS', 'GRANT', 'MOCK', 'TEACHER_REVIEW']);
+// action ที่ field user คือ "คนที่ถูกกระทำ" ไม่ใช่คนกด
+const USER_IS_TARGET = new Set(['CLASS_REMOVE_STUDENT', 'GRANT']);
+
+/** คืนเหตุผลที่ไม่อนุญาต หรือ null = ผ่าน (กติกาละเอียดของแต่ละ action อยู่ใน reducer อีกชั้น) */
+function guard(state, action, actor) {
+  const admin = actor.role === 'admin';
+  // ห้ามอ้างว่าเป็นคนอื่น
+  if (action.by && action.by !== actor.id) return 'not-allowed';
+  if (action.user && action.user !== actor.id && !USER_IS_TARGET.has(action.type)) return 'not-allowed';
+  if (ADMIN_ONLY.has(action.type) && !admin) return 'not-allowed';
+  const item = action.item || {};
+  switch (action.type) {
+    case 'USER': {
+      // แอดมินแก้ได้ทุกบัญชี · คนอื่นแก้ได้แค่บัญชีตัวเอง และเปลี่ยนบทบาท/ห้อง/สถานะอนุมัติเองไม่ได้
+      if (admin) return null;
+      const me = (state.users || []).find((u) => u.id === actor.id) || {};
+      if (item.id !== actor.id) return 'not-allowed';
+      for (const k of ['role', 'classId', 'approval']) if (k in item && item[k] !== me[k]) return 'not-allowed';
+      return null;
+    }
+    case 'CLASS': {
+      if (admin) return null;
+      if (actor.role !== 'teacher') return 'not-allowed';
+      const existing = (state.classes || []).find((c) => c.id === item.id);
+      if (existing && existing.teacherId !== actor.id) return 'not-allowed';
+      if (item.teacherId && item.teacherId !== actor.id) return 'not-allowed';
+      return null;
+    }
+    case 'CLASS_REMOVE_STUDENT': {
+      const cls = (state.classes || []).find((c) => c.id === action.classId);
+      return admin || (cls && cls.teacherId === actor.id) ? null : 'not-allowed';
+    }
+    case 'SHOP': {
+      const shop = (state.shops || []).find((x) => x.id === item.id);
+      return !shop || admin || (shop.members || []).includes(actor.id) ? null : 'not-allowed';
+    }
+    case 'MESSAGE':
+      return item.from && item.from !== actor.id ? 'not-allowed' : null;
+    case 'REVIEW':
+      return item.userId !== actor.id ? 'not-allowed' : null;
+    default:
+      return null;
+  }
+}
+
+/** ทำงานทีละงานตามลำดับ (กันสอง action แก้ข้อมูลพร้อมกัน) */
+function run(task) {
+  const p = queue.then(task);
+  queue = p.catch(() => {});
+  return p;
+}
+
+function migrate(raw) {
+  if (!raw || raw.schema !== 2) return raw;
+  return shared.upgradeState(shared.Qh(raw));
+}
+
+async function ensureLoaded() {
+  // โหมดไฟล์: มีคนแก้ data/local-db.json จากข้างนอก (npm run db:import / db:reset) -> โหลดใหม่
+  if (state && !db.isCloudConfigured && db.localMtime() !== localMtime) state = null;
+  if (state) return;
+  state = migrate(await db.getState());
+  version = Date.now();
+  if (!db.isCloudConfigured) localMtime = db.localMtime();
+}
+
+function remember(id, ok) {
+  if (!id) return;
+  applied.delete(id);
+  applied.set(id, ok);
+  if (applied.size > APPLIED_MAX) applied.delete(applied.keys().next().value);
+}
+
+async function commit(next) {
+  const prev = state;
+  state = next;
+  version += 1;
+  try {
+    await db.persistState(prev, next);
+  } catch (err) {
+    console.error('[Store] บันทึกข้อมูลไม่สำเร็จ:', err.message);
+  }
+  if (!db.isCloudConfigured) localMtime = db.localMtime();
+  return prev;
+}
+
+const removedUserIds = (prev, next) => {
+  const keep = new Set((next.users || []).map((u) => u.id));
+  return (prev.users || []).map((u) => u.id).filter((id) => !keep.has(id));
+};
+
+/** ข้อมูลปัจจุบัน + action ล่าสุดที่ทำไปแล้ว (เครื่องใช้ตัดคิวของตัวเอง) */
+function snapshot() {
+  return run(async () => {
+    await ensureLoaded();
+    return { state, version, applied: recentApplied() };
+  });
+}
+
+function recentApplied() {
+  const ids = [...applied.keys()];
+  return ids.slice(-APPLIED_SHARE);
+}
+
+/**
+ * รัน action หนึ่งอัน
+ * คืน { ok, status, error, rejected, duplicate, version, state, removedUsers }
+ */
+function apply(action) {
+  return run(async () => {
+    await ensureLoaded();
+    const base = { version, state };
+    if (!action || typeof action.type !== 'string' || BLOCKED.has(action.type)) {
+      return { ...base, ok: false, status: 400, error: 'invalid-action' };
+    }
+    if (action.__id && applied.has(action.__id)) {
+      return { ...base, ok: applied.get(action.__id), duplicate: true };
+    }
+    // ผู้กดต้องยังมีบัญชีอยู่ (บัญชีที่แอดมินลบแล้วทำอะไรต่อไม่ได้)
+    const actor = (state.users || []).find((u) => u.id === action.__actor);
+    if (!actor) return { ...base, ok: false, status: 403, error: 'account-removed' };
+    const denied = guard(state, action, actor);
+    if (denied) {
+      remember(action.__id, false);
+      return { ...base, ok: false, status: 403, error: denied };
+    }
+
+    let next;
+    try {
+      next = shared.Up(state, action);
+    } catch (err) {
+      console.error('[Store] action error', action.type, err.message);
+      remember(action.__id, false);
+      return { ...base, ok: false, status: 400, error: 'action-failed' };
+    }
+    if (next === state) {
+      // reducer ไม่ยอม (เช่น สต็อกไม่พอ ร้านปิด สิทธิ์ไม่ถึง) -> ไม่มีอะไรเปลี่ยน
+      remember(action.__id, false);
+      return { ...base, ok: false, rejected: true };
+    }
+    remember(action.__id, true);
+    const prev = await commit(next);
+    return { ok: true, version, state, removedUsers: removedUserIds(prev, next) };
+  });
+}
+
+/** แก้ข้อมูลจากฝั่งเซิร์ฟเวอร์เอง (เช่น ครูสมัครใหม่รออนุมัติ) · fn คืน false = ไม่เปลี่ยน */
+function mutate(fn) {
+  return run(async () => {
+    await ensureLoaded();
+    const next = structuredClone(state);
+    if (fn(next) === false) return { ok: false, state };
+    await commit(next);
+    return { ok: true, state };
+  });
+}
+
+module.exports = { snapshot, apply, mutate };

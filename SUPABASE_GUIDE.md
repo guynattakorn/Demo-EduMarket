@@ -9,7 +9,7 @@
 1. **`supabase/schema.sql`**: สคริปต์ SQL ครบถ้วน (13 ตาราง + RLS + Seed Data ตัวอย่างสินค้า ร้านค้า และบัญชีผู้ใช้)
 2. **`db/supabase.js`**: Database Service Layer รองรับทั้งการเชื่อมต่อ Supabase Cloud และระบบ Fallback ในเครื่อง (`data/local-db.json`)
 3. **`server.js`**: อัปเกรดเป็น REST API Server (`/api/state`, `/api/action`, `/api/health`, `/api/sync`)
-4. **`sync-bridge.js`**: สคริปต์เชื่อมต่อหน้าเว็บกับ Database แบบ Real-time พร้อมแถบสถานะแสดงผลที่มุมขวาล่าง
+4. **`src/lib/sync.js` + `db/store.js`** (v78): ทุกการกดส่งเป็น action ไปที่ `/api/action` เซิร์ฟเวอร์รัน reducer ตัวเดียวกับแอปทีละ action แล้วบันทึกเฉพาะแถวที่เปลี่ยน (ไม่ส่งข้อมูลทั้งก้อนมาทับกันอีก)
 5. **`.env`**: ไฟล์สำหรับระบุ `SUPABASE_URL` และ `SUPABASE_ANON_KEY`
 
 ---
@@ -32,6 +32,8 @@
 4. กดปุ่ม **"Run"** (หรือกด `Ctrl + Enter`)
 5. คุณจะเห็นข้อความว่า `Success. No rows returned`  
    *(สามารถคลิกไปดูที่เมนู **"Table Editor"** แถบซ้าย จะเห็นตาราง `users`, `shops`, `products`, `orders` ฯลฯ พร้อมข้อมูลตั้งต้นครบถ้วน)*
+6. ทำแบบเดียวกันกับ **`supabase/upgrade-all-missing.sql`** แล้วตามด้วย **`supabase/upgrade-v79-extra.sql`** (รันซ้ำได้)  
+   *(v79: เพิ่มคอลัมน์ `extra` ให้ทุกตาราง และตาราง `app_state` ไม่งั้นสลิปการจ่ายเงิน รหัสเชิญร้าน ผู้ติดตามร้าน งานที่นักเรียนส่ง และรอบขาย จะหายเมื่อเซิร์ฟเวอร์รีสตาร์ต)*
 
 ---
 

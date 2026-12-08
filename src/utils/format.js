@@ -7,12 +7,32 @@ export const Nt = (t) =>
     maximumFractionDigits: 0,
   }).format(t);
 
-/** สร้าง id แบบสุ่ม เช่น St("o") -> "o_lx2k..._ab12c" */
-export const St = (t) =>
-  `${t}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+// v78: ระบบซิงก์ใหม่ — แอปและเซิร์ฟเวอร์รัน reducer ตัวเดียวกันกับ action เดียวกัน
+// action แต่ละอันพก __id + __at มาด้วย ระหว่างรัน reducer (withActionContext) id และเวลาที่สร้างจึงออกมาเหมือนกันทุกเครื่อง
+let actionCtx = null;
 
-/** เวลาปัจจุบันแบบ ISO string */
-export const ct = () => new Date().toISOString();
+/** รัน fn โดยให้ St/ct/nowMs ใช้ id และเวลาของ action (ถ้า action มี __id) */
+export function withActionContext(action, fn) {
+  const prev = actionCtx;
+  actionCtx = action && action.__id ? { id: action.__id, at: action.__at || new Date().toISOString(), n: 0 } : null;
+  try {
+    return fn();
+  } finally {
+    actionCtx = prev;
+  }
+}
+
+/** สร้าง id แบบสุ่ม เช่น St("o") -> "o_lx2k..._ab12c" (ใน reducer = id ที่คำนวณจาก action) */
+export const St = (t) =>
+  actionCtx
+    ? `${t}_${actionCtx.id}_${(actionCtx.n++).toString(36)}`
+    : `${t}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+
+/** เวลาปัจจุบันแบบ ISO string (ใน reducer = เวลาที่ผู้ใช้กด) */
+export const ct = () => (actionCtx ? actionCtx.at : new Date().toISOString());
+
+/** เวลาปัจจุบันเป็นมิลลิวินาที (ใน reducer = เวลาที่ผู้ใช้กด) */
+export const nowMs = () => (actionCtx ? Date.parse(actionCtx.at) : Date.now());
 
 /** แสดงวันที่สั้นแบบไทย เช่น "16 พ.ย." */
 export const Pt = (t) =>
