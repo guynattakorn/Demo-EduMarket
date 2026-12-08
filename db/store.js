@@ -63,6 +63,9 @@ function guard(state, action, actor) {
       return item.from && item.from !== actor.id ? 'not-allowed' : null;
     case 'REVIEW':
       return item.userId !== actor.id ? 'not-allowed' : null;
+    case 'FEEDBACK':
+      // คะแนนร้าน: ครู/แอดมินเท่านั้น และให้ในชื่อตัวเอง
+      return (actor.role === 'teacher' || admin) && item.teacherId === actor.id ? null : 'not-allowed';
     default:
       return null;
   }

@@ -437,16 +437,22 @@ function reduce(state, action) {
       });
       break;
     }
-    case "FEEDBACK":
-      a.feedback.unshift(action.item);
+    case "FEEDBACK": {
+      const at = a.feedback.findIndex((f) => f.id === action.item.id);
+      const edited = at >= 0;
+      if (edited) {
+        if (a.feedback[at].teacherId !== action.item.teacherId) return state;
+        a.feedback[at] = { ...a.feedback[at], ...action.item };
+      } else a.feedback.unshift(action.item);
       shopById(action.item.shopId)?.members.forEach(
-        (m) => notify(m, "ข้อเสนอแนะสำหรับร้านของเรา", `${action.item.score}/100 · ${action.item.text}`, "teacher", {
+        (m) => notify(m, edited ? "ครูแก้คะแนนร้านของเรา" : "ข้อเสนอแนะสำหรับร้านของเรา", `${action.item.score}/100 · ${action.item.text}`, "teacher", {
           targetType: "shop",
           shopId: action.item.shopId,
           targetId: "insights"
         })
       );
       break;
+    }
     // ---------------------------------------------------------------- products
     case "PRODUCT": {
       const p = a.products.find((x) => x.id === action.item.id);

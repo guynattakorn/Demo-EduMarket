@@ -27,7 +27,9 @@ export function ClassroomPage() {
   // v73: แอดมินที่ดูมุมมองครูเห็นทุกห้อง · ครูเห็นห้องที่ตัวเองเป็นครูประจำ
   const classes = data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id);
   const [classId, setClassId] = useState(classes[0]?.id || "");
-  const [section, setSection] = useState(null); // null = หน้า 4 บล็อก
+  const [section, setSectionRaw] = useState(null); // null = หน้า 4 บล็อก
+  const [shopId, setShopId] = useState(null); // v80: ร้านที่เปิดดูอยู่ในบล็อกร้านค้า
+  const setSection = (next) => (setShopId(null), setSectionRaw(next));
   const [tab, setTab] = useState("assignments");
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
@@ -178,8 +180,8 @@ export function ClassroomPage() {
 
           {section && (
             <HubHead
-              title={SECTIONS[section]}
-              onBack={() => setSection(null)}
+              title={section === "shops" && shopId ? "ร้านค้า" : SECTIONS[section]}
+              onBack={() => (section === "shops" && shopId ? setShopId(null) : setSection(null))}
               action={
                 section === "assign"
                     ? tab === "content"
@@ -200,7 +202,7 @@ export function ClassroomPage() {
             </div>
           )}
 
-          {section === "shops" && <TeacherShopsPage onlyClassIds={[cls.id]} embedded hideApprovals />}
+          {section === "shops" && <TeacherShopsPage onlyClassIds={[cls.id]} embedded hideApprovals selectedId={shopId} onSelect={setShopId} />}
 
           {section === "approve" && (
             <>
@@ -360,12 +362,7 @@ export function ClassroomPage() {
               {posts.length === 0 && (
                 <EmptyState
                   icon="book"
-                  hint="เขียนเรื่องที่อยากให้นักเรียนอ่านเพิ่ม หรือแนบไฟล์ PDF และลิงก์ Canva"
-                  action={
-                    <Button variant="black small" icon="plus" onClick={() => setModal({ type: "contentForm", classId: cls.id })}>
-                      โพสต์บทเรียน
-                    </Button>
-                  }
+                  hint="กดโพสต์บทเรียนด้านบน เขียนเรื่องที่อยากให้นักเรียนอ่านเพิ่ม หรือแนบไฟล์ PDF และลิงก์ Canva"
                 >
                   ยังไม่มีบทเรียนในห้องนี้
                 </EmptyState>

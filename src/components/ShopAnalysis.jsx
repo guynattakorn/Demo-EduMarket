@@ -157,7 +157,7 @@ function SectionHead({ n, title, children }) {
 }
 
 /** หน้า Learning Loop ของร้าน: วิเคราะห์สินค้าทีละชิ้น */
-export function ShopAnalysis({ shop, onOpenRounds, selectedProductId, hideProductPicker = false }) {
+export function ShopAnalysis({ shop, onOpenRounds, selectedProductId, hideProductPicker = false, readOnly = false }) {
   const { data, user, dispatch, toast, setModal, setTab, openSetup, openNewProduct } = Q();
   const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
   const draftProductId = useMemo(() => readDraft(user.id)?.sum?.productId || readDraft(user.id)?.d?.productId || null, [user.id, data.products]);
@@ -185,9 +185,11 @@ export function ShopAnalysis({ shop, onOpenRounds, selectedProductId, hideProduc
         icon="flag"
         hint="กดเพิ่มสินค้า ทำ 6 ขั้นให้ครบแล้วกดลงขาย แอปจะเริ่มเก็บผลการขายจริงมาวิเคราะห์ให้ที่หน้านี้"
         action={
-          <Button variant="black small" icon="plus" onClick={() => (freshDraftForNewProduct(user.id), openNewProduct())}>
-            เพิ่มสินค้า
-          </Button>
+          readOnly ? null : (
+            <Button variant="black small" icon="plus" onClick={() => (freshDraftForNewProduct(user.id), openNewProduct())}>
+              เพิ่มสินค้า
+            </Button>
+          )
         }
       >
         ยังไม่มีสินค้าให้วิเคราะห์

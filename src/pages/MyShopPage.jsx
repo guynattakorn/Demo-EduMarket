@@ -5,8 +5,7 @@ import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { OrderList } from "../components/OrderList.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { ProductsTab } from "../components/ProductsTab.jsx";
-import { LearningLoop } from "../components/LearningLoop.jsx";
-import { ShopAnalysis } from "../components/ShopAnalysis.jsx";
+import { ShopLoopView } from "../components/ShopLoopView.jsx";
 import { ShopInsights } from "../components/ShopInsights.jsx";
 import { ShopProfile } from "../components/ShopProfile.jsx";
 import { SetupRoad } from "../components/SetupRoad.jsx";
@@ -264,72 +263,10 @@ function ShopAlerts({ shop }) {
 
 function InsightsTab({ shop }) {
   const { data } = Q();
-  const products = data.products.filter((p) => p.shopId === shop.id);
-  // "rounds" สรุปผล Learning Loop เรียลไทม์ (ค่าเริ่มต้น) | "analysis" เทียบตลาด
-  const [view, setView] = useState("rounds");
-  const [selectedProductId, setSelectedProductId] = useState(() => products[0]?.id || "");
-  const activeProductId = products.some((p) => p.id === selectedProductId) ? selectedProductId : products[0]?.id || "";
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
-  const VIEWS = [
-    ["rounds", "สรุปผล & AI"],
-    ["analysis", "เทียบตลาด"],
-  ];
   return (
     <div className="stack insights-tab">
-      {/* การ์ดควบคุมรวมก้อนเดียว: เลือกสินค้าในร้าน + สลับมุมมอง สรุปผล & AI / เทียบตลาด */}
-      <div className="ll2-control-card">
-        {products.length > 1 && (
-          <div className="ll2-control-prods">
-            <div className="ll2-prod-card-head">
-              <span>สินค้าในร้าน ({products.length})</span>
-              <small>แตะเพื่อดูรายสินค้า</small>
-            </div>
-            <div className="ll2-prod-bar" role="tablist" aria-label="เลือกสินค้าในร้าน">
-              {products.map((p) => {
-                const isActive = p.id === activeProductId;
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    className={"ll2-prod-pill" + (isActive ? " active" : "")}
-                    onClick={() => setSelectedProductId(p.id)}
-                  >
-                    {p.image ? (
-                      <img src={p.image} alt="" className="ll2-prod-thumb" />
-                    ) : (
-                      <span className="ll2-prod-dot" aria-hidden="true">🛍️</span>
-                    )}
-                    <span className="truncate">{p.name}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        <div className="insights-subnav" role="tablist" aria-label="มุมมองของ Learning Loop">
-          {VIEWS.map(([key, label]) => (
-            <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {view === "rounds" && <LearningLoop shop={shop} selectedProductId={activeProductId} hideProductPicker />}
-      {view === "analysis" && (
-        <ShopAnalysis
-          shop={shop}
-          selectedProductId={activeProductId}
-          hideProductPicker
-          onOpenRounds={(productId) => {
-            if (productId) setSelectedProductId(productId);
-            setView("rounds");
-          }}
-        />
-      )}
+      <ShopLoopView shop={shop} />
 
       {feedback.length > 0 && (
         <section className="card teacher-feedback">

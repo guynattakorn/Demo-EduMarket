@@ -2406,3 +2406,80 @@ a.wk-att { text-decoration: none; }
 /* v74: แถบตัวกรองของรายงานร้าน (มุมมอง / แหล่งข้อมูล / สินค้า / ช่วงวัน) อยู่บนพื้นทุ่งหญ้าตรง ๆ อ่านยาก ใส่พื้นขาว */
 .pi-heading, .pi-filters { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
 .card .pi-heading, .card .pi-filters { background: transparent; border: 0; padding: 0; }
+
+/* ---------- v80: หน้าดูร้านของครู ---------- */
+.tsd-stats {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 12px 14px;
+}
+@media (max-width: 640px) {
+  .tsd-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 12px; }
+}
+.tsd-grade {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px dashed var(--border);
+  background: var(--surface);
+}
+.tsd-grade.is-done {
+  border: 1px solid #99f6e4;
+  background: #f0fdfa;
+}
+.tsd-grade-score {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  flex: none;
+}
+.tsd-grade-score strong { font-size: 30px; line-height: 1; }
+.tsd-grade-score small { color: var(--muted); font-size: 13px; }
+.tsd-grade-body { flex: 1; min-width: 0; }
+.tsd-grade-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.tsd-grade.is-done .tsd-grade-tag { color: #0f766e; }
+.tsd-grade-body p { margin: 2px 0 0; font-size: 14px; overflow-wrap: anywhere; }
+.tsd-grade .btn { flex: none; }
+@media (max-width: 520px) {
+  .tsd-grade { flex-wrap: wrap; }
+  .tsd-grade .btn { width: 100%; justify-content: center; }
+}
+.tsd-h { margin: 6px 0 -4px; }
+.tsd-log ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.tsd-log li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.tsd-log li:first-child { border-top: 0; }
+.tsd-log li p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+.tsd-log li small { color: var(--muted); white-space: nowrap; }
+.tsd-verify {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 0 14px;
+}
+.tsd-verify summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+  font-size: 14px;
+}
+.tsd-verify[open] { padding-bottom: 14px; }
+.btn.grade-done {
+  border-color: #99f6e4;
+  background: #f0fdfa;
+  color: #0f766e;
+}

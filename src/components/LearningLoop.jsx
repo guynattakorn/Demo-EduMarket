@@ -212,7 +212,7 @@ function GeminiMark({ size = 18 }) {
   );
 }
 
-export function LearningLoop({ shop, initialProductId, selectedProductId, hideProductPicker = false }) {
+export function LearningLoop({ shop, initialProductId, selectedProductId, hideProductPicker = false, readOnly = false }) {
   const { data, dispatch, toast, setModal, user } = Q();
   const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
   const allRounds = useMemo(
@@ -320,13 +320,14 @@ export function LearningLoop({ shop, initialProductId, selectedProductId, hidePr
           setModal={setModal}
           dispatch={dispatch}
           toast={toast}
+          readOnly={readOnly}
         />
       )}
     </div>
   );
 }
 
-function LearningLoopSections({ shop, round, hasSavedRecord, product, state, setModal, dispatch, toast }) {
+function LearningLoopSections({ shop, round, hasSavedRecord, product, state, setModal, dispatch, toast, readOnly = false }) {
   const m = useMemo(() => deriveRoundMetrics(state, round, product), [state, round, product]);
   const realFunnel = useMemo(
     () => (product ? computeRealFunnel(state, shop.id, product, m.orderedQty) : m.funnel),
@@ -561,14 +562,14 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
           </div>
         </div>
 
-        <div className="ll2-banner-actions">
+        {!readOnly && <div className="ll2-banner-actions">
           <Button variant="black small" icon="edit" onClick={openEditProduct}>
             ปรับราคา / สต็อก
           </Button>
           <Button variant="outline small" icon="tag" onClick={() => setModal({ type: "promoForm", shopId: shop.id })}>
             สร้างโปรโมชัน
           </Button>
-        </div>
+        </div>}
 
         {/* Conditional 1-line before/after result (only shown if student has tweaked price/stock) */}
         {latestExp && (() => {
@@ -586,7 +587,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
                   <span>สั่ง {fmtNum(latestExp.baseline?.orderedQty || 0)} → {fmtNum(m.orderedQty)} {m.unit}</span>
                 )}
               </span>
-              <button
+              {!readOnly && <button
                 type="button"
                 className="ll2-mini-ai"
                 disabled={chatBusy}
@@ -595,7 +596,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
                 }
               >
                 <GeminiMark size={12} /> ถาม AI
-              </button>
+              </button>}
             </div>
           );
         })()}
@@ -730,7 +731,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
       {/* =====================================================================
           4. AI GEMINI COACH (Clean Soft-Indigo Surface + 1-Tap Prompts)
           ===================================================================== */}
-      <section className="ll2-card ll2-ai" aria-label="โค้ช AI Gemini">
+      {(!readOnly || cachedAi) && <section className="ll2-card ll2-ai" aria-label="โค้ช AI Gemini">
         <div className="ll2-ai-head">
           <div className="ll2-ai-brand">
             <span className="ll2-ai-orb" aria-hidden="true">
@@ -741,14 +742,14 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
               <small>วิเคราะห์จากตัวเลขจริงของ {product?.name}</small>
             </div>
           </div>
-          <Button
+          {!readOnly && <Button
             type="button"
             variant={cachedAi ? "outline small" : "black small"}
             disabled={aiBusy}
             onClick={() => runAnalysis(Boolean(cachedAi))}
           >
             {aiBusy ? "กำลังคิด…" : cachedAi ? "วิเคราะห์ใหม่" : "ให้ AI สรุป"}
-          </Button>
+          </Button>}
         </div>
 
         {cachedAi && (
@@ -777,6 +778,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
           </div>
         )}
 
+        {!readOnly && <>
         <div className="ll2-quick-qs">
           {quickQuestions.map((qq) => (
             <button
@@ -831,7 +833,8 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
             ส่ง
           </Button>
         </form>
-      </section>
+        </>}
+      </section>}
     </div>
   );
 }

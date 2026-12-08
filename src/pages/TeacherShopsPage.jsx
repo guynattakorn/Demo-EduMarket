@@ -6,7 +6,8 @@ import { ShopLogo } from "../components/Avatar.jsx";
 import { ShopCard } from "../components/ShopCard.jsx";
 import { ShopApprovals, ShopReviewCard } from "../components/ShopApprovals.jsx";
 import { APPROVAL_LABEL, approvalOf } from "../lib/shop-verify.js";
-import { ShopInsights } from "../components/ShopInsights.jsx";
+import { ShopLoopView } from "../components/ShopLoopView.jsx";
+import { gradeOf } from "../lib/grades.js";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
@@ -15,9 +16,13 @@ import { Nt, Pt } from "../utils/format.js";
 
 /** หน้า "ร้านนักเรียน" ของครู — เดิมชื่อ t1 */
 // v73: ใช้ในบล็อก "ร้านค้า" ของหน้าห้องเรียนด้วย (onlyClassIds = ห้องที่เลือก, embedded = ไม่มีหัวหน้า)
-export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideApprovals = false } = {}) {
+// v80: selectedId/onSelect = ให้หน้าห้องเรียนคุมว่าเปิดร้านไหนอยู่ (ปุ่มย้อนกลับของบล็อกจะพากลับมาที่รายการร้าน ไม่มีปุ่มย้อนซ้อนสองชั้น)
+export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideApprovals = false, selectedId: controlledId, onSelect } = {}) {
   const { data, user, account, setModal } = Q();
-  const [selectedId, setSelectedId] = useState(null);
+  const [localId, setLocalId] = useState(null);
+  const controlled = typeof onSelect === "function";
+  const selectedId = controlled ? controlledId : localId;
+  const setSelectedId = controlled ? onSelect : setLocalId;
   const classIds = onlyClassIds || data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id).map((c) => c.id);
   const shops = data.shops.filter((s) => classIds.includes(s.classId));
   const selected = shops.find((s) => s.id === selectedId);
@@ -25,86 +30,7 @@ export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideAp
     window.scrollTo?.({ top: 0 });
   }, [selectedId]);
 
-  if (selected) {
-    const shopExperiments = (data.experiments || []).filter((e) => e.shopId === selected.id);
-    const productOrders = (productId) => {
-      let ordered = 0;
-      let revenue = 0;
-      for (const o of data.orders || []) {
-        if (o.shopId !== selected.id || o.status === "cancelled") continue;
-        for (const it of o.items || []) {
-          if (it.productId !== productId) continue;
-          ordered += Number(it.qty || 0);
-          revenue += Number(it.qty || 0) * Number(it.price || 0);
-        }
-      }
-      return { ordered, revenue: Math.round(revenue * 100) / 100 };
-    };
-
-    return (
-      <div className="teacher-shops page-enter">
-        <div className="page-head">
-          <Button variant="text" icon="back" onClick={() => setSelectedId(null)}>
-            ทั้งหมด
-          </Button>
-          <div className="actions">
-            <Button variant="black" icon="chat" onClick={() => setModal({ type: "feedback", shopId: selected.id })}>
-              ให้คะแนน
-            </Button>
-          </div>
-        </div>
-        <ShopCard shop={selected} />
-        {/* ข้อมูลยืนยันตัวตน + บัญชีรับเงิน (ไว้ตามตัวเมื่อมีปัญหา) */}
-        <ShopReviewCard shop={selected} />
-
-        {/* มุมมองครู: ประวัติการทดลองปรับแผน (Learning Loop) */}
-        <section className="card ll-card">
-          <div className="ll-section-head">
-            <div>
-              <h3>ประวัติการทดลองปรับแผน (Learning Loop)</h3>
-              <p className="muted">ดูว่าทีมนี้ลองปรับปรุงกี่ครั้ง พร้อมผลเทียบก่อน-หลัง</p>
-            </div>
-            <StatusChip color={shopExperiments.length > 0 ? "green" : "gray"}>
-              ลองปรับ {shopExperiments.length} ครั้ง
-            </StatusChip>
-          </div>
-          {shopExperiments.length > 0 ? (
-            <div className="ll-exp-list">
-              {shopExperiments.map((exp) => {
-                const nowStats = productOrders(exp.productId);
-                const deltaOrdered = nowStats.ordered - Number(exp.baseline?.orderedQty || 0);
-                const deltaRev = Math.round((nowStats.revenue - Number(exp.baseline?.revenue || 0)) * 100) / 100;
-                const improved = deltaOrdered > 0 || deltaRev > 0;
-                const changeText = (exp.changes || []).map((c) => `${c.label} ${c.before} → ${c.after}`).join(" • ");
-                return (
-                  <div className="ll-exp-item" key={exp.id}>
-                    <div className="ll-exp-top">
-                      <strong className="tabular">{exp.productName} • {changeText}</strong>
-                      <span className={"ll-exp-badge tabular " + (improved ? "is-good" : "is-wait")}>
-                        {improved ? `+${Nt(deltaOrdered)} ชิ้น (+฿${Nt(deltaRev)})` : "กำลังเก็บผล"}
-                      </span>
-                    </div>
-                    <div className="ll-exp-compare tabular">
-                      <span>ก่อนปรับ: สั่ง {Nt(exp.baseline?.orderedQty || 0)} ชิ้น (฿{Nt(exp.baseline?.revenue || 0)})</span>
-                      <span>→</span>
-                      <span>ตอนนี้: สั่ง {Nt(nowStats.ordered)} ชิ้น (฿{Nt(nowStats.revenue)})</span>
-                    </div>
-                    <small className="muted">{Pt(exp.createdAt)}</small>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <div className="ll-exp-empty">
-              <p className="muted">ร้านนี้ยังไม่มีประวัติการลองปรับราคา/สต็อก</p>
-            </div>
-          )}
-        </section>
-
-        <ShopInsights shop={selected} />
-      </div>
-    );
-  }
+  if (selected) return <ShopDetail shop={selected} onBack={controlled ? null : () => setSelectedId(null)} />;
 
   return (
     <div className={"teacher-shops" + (embedded ? "" : " page-enter")}>
@@ -161,9 +87,7 @@ export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideAp
                   <Button variant="black small" onClick={() => setSelectedId(s.id)}>
                     ดูข้อมูล
                   </Button>
-                  <Button variant="outline small" onClick={() => setModal({ type: "feedback", shopId: s.id })}>
-                    ให้คะแนน
-                  </Button>
+                  <GradeButton shop={s} small />
                 </div>
               </article>
             );
@@ -174,6 +98,125 @@ export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideAp
           ยังไม่มีร้านค้าในห้องเรียน
         </EmptyState>
       )}
+    </div>
+  );
+}
+
+/** ปุ่มให้คะแนน: ให้แล้ว = โชว์คะแนนที่ให้ไป กดเพื่อแก้ */
+function GradeButton({ shop, small = false }) {
+  const { data, user, setModal } = Q();
+  const g = gradeOf(data, shop.id, user.id);
+  const size = small ? " small" : "";
+  return g ? (
+    <Button variant={"outline grade-done" + size} icon="check" onClick={() => setModal({ type: "feedback", shopId: shop.id, edit: true })}>
+      ให้คะแนนแล้ว {g.score}/100
+    </Button>
+  ) : (
+    <Button variant={"outline" + size} onClick={() => setModal({ type: "feedback", shopId: shop.id })}>
+      ให้คะแนน
+    </Button>
+  );
+}
+
+/** v80: หน้าดูร้านของครู = หัวร้าน + ตัวเลขหลัก + คะแนนที่ครูให้ + Learning Loop แบบเดียวกับที่นักเรียนเห็น (ดูอย่างเดียว) */
+function ShopDetail({ shop, onBack }) {
+  const { data, user, setModal } = Q();
+  const stats = na(data, shop.id);
+  const g = gradeOf(data, shop.id, user.id);
+  const logs = (data.logs || []).filter((l) => l.shopId === shop.id);
+  return (
+    <div className="teacher-shops tsd page-enter">
+      {onBack && (
+        <div className="page-head">
+          <Button variant="text" icon="back" onClick={onBack}>
+            ทั้งหมด
+          </Button>
+        </div>
+      )}
+
+      <ShopCard shop={shop} />
+
+      <div className="tshop-stats tsd-stats">
+        <div>
+          <small>ยอดขาย</small>
+          <strong className="tabular">{Nt(stats.revenue)} บาท</strong>
+        </div>
+        <div>
+          <small>กำไร</small>
+          <strong className={"tabular" + (stats.profit < 0 ? " error" : "")}>{Nt(stats.profit)} บาท</strong>
+        </div>
+        <div>
+          <small>ส่งมอบแล้ว</small>
+          <strong className="tabular">{Nt(stats.orders)} ออเดอร์</strong>
+        </div>
+        <div>
+          <small>รีวิว</small>
+          <strong className="tabular">{stats.reviewCount ? `★ ${stats.rating.toFixed(1)}` : "ยังไม่มี"}</strong>
+        </div>
+      </div>
+
+      {/* คะแนนที่ครูให้ร้านนี้ */}
+      <section className={"tsd-grade" + (g ? " is-done" : "")}>
+        {g ? (
+          <>
+            <div className="tsd-grade-score tabular">
+              <strong>{g.score}</strong>
+              <small>/100</small>
+            </div>
+            <div className="tsd-grade-body">
+              <span className="tsd-grade-tag">
+                <Icon name="check" size={14} /> ให้คะแนนแล้ว · {Pt(g.date)}
+              </span>
+              <p>{g.text}</p>
+            </div>
+            <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "feedback", shopId: shop.id, edit: true })}>
+              แก้คะแนน
+            </Button>
+          </>
+        ) : (
+          <>
+            <div className="tsd-grade-body">
+              <span className="tsd-grade-tag">ยังไม่ได้ให้คะแนน</span>
+              <p>ดูผล Learning Loop ด้านล่างแล้วให้คะแนนพร้อมความเห็นถึงทีมร้าน</p>
+            </div>
+            <Button variant="black small" onClick={() => setModal({ type: "feedback", shopId: shop.id })}>
+              ให้คะแนน
+            </Button>
+          </>
+        )}
+      </section>
+
+      <h2 className="section-h tsd-h">Learning Loop</h2>
+      <div className="stack insights-tab">
+        <ShopLoopView shop={shop} readOnly />
+      </div>
+
+      {logs.length > 0 && (
+        <section className="card tsd-log">
+          <h2 className="section-h">ทีมปรับอะไรไปบ้าง</h2>
+          <ul>
+            {logs.map((l) => (
+              <li key={l.id}>
+                <div>
+                  <strong>{data.products.find((p) => p.id === l.productId)?.name || "สินค้า"}</strong> · {l.type}{" "}
+                  <b className="tabular">
+                    {l.before} → {l.after}
+                  </b>
+                  {l.reason && <p>{l.reason}</p>}
+                </div>
+                <small>
+                  {data.users.find((u) => u.id === l.actor)?.name || ""} · {Pt(l.date)}
+                </small>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <details className="tsd-verify">
+        <summary>ข้อมูลยืนยันตัวตนและบัญชีรับเงิน</summary>
+        <ShopReviewCard shop={shop} />
+      </details>
     </div>
   );
 }

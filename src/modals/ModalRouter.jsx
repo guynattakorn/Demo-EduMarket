@@ -145,7 +145,7 @@ export function ModalRouter({ modal }) {
       body = <GradeModal {...modal} />;
       break;
     case "feedback":
-      title = "ให้คะแนนร้าน";
+      title = modal.edit ? "แก้คะแนนร้าน" : "ให้คะแนนร้าน";
       body = <FeedbackModal {...modal} />;
       break;
     case "join":
