@@ -1,7 +1,7 @@
 // pages/TeacherShopsPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { ShopReports } from "../components/ShopReports.jsx";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
 import { ShopCard } from "../components/ShopCard.jsx";
 import { ShopApprovals, ShopReviewCard } from "../components/ShopApprovals.jsx";
@@ -14,12 +14,16 @@ import { na } from "../state/selectors.js";
 import { Nt, Pt } from "../utils/format.js";
 
 /** หน้า "ร้านนักเรียน" ของครู — เดิมชื่อ t1 */
-export function TeacherShopsPage() {
-  const { data, user, setModal } = Q();
+// v73: ใช้ในบล็อก "ร้านค้า" ของหน้าห้องเรียนด้วย (onlyClassIds = ห้องที่เลือก, embedded = ไม่มีหัวหน้า)
+export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideApprovals = false } = {}) {
+  const { data, user, account, setModal } = Q();
   const [selectedId, setSelectedId] = useState(null);
-  const classIds = data.classes.filter((c) => c.teacherId === user.id).map((c) => c.id);
+  const classIds = onlyClassIds || data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id).map((c) => c.id);
   const shops = data.shops.filter((s) => classIds.includes(s.classId));
   const selected = shops.find((s) => s.id === selectedId);
+  useEffect(() => {
+    window.scrollTo?.({ top: 0 });
+  }, [selectedId]);
 
   if (selected) {
     const shopExperiments = (data.experiments || []).filter((e) => e.shopId === selected.id);
@@ -103,12 +107,14 @@ export function TeacherShopsPage() {
   }
 
   return (
-    <div className="teacher-shops page-enter">
-      <div className="page-head">
-        <h1>ร้านนักเรียน</h1>
-      </div>
+    <div className={"teacher-shops" + (embedded ? "" : " page-enter")}>
+      {!embedded && (
+        <div className="page-head">
+          <h1>ร้านนักเรียน</h1>
+        </div>
+      )}
       <ShopReports shops={shops} />
-      <ShopApprovals shops={shops} />
+      {!hideApprovals && <ShopApprovals shops={shops} />}
       {shops.length ? (
         <div className="tshop-grid">
           {shops.map((s) => {
@@ -149,7 +155,7 @@ export function TeacherShopsPage() {
                   </div>
                 </div>
                 <small className="muted tshop-meta">
-                  <Icon name="pin" size={14} /> {s.boothLocation || "ยังไม่ระบุบูธ"} · รอส่งมอบ {pending} · ลองปรับ {expCount} ครั้ง
+                  <Icon name="pin" size={14} /> {s.boothLocation || "ยังไม่ระบุจุดนัดรับ"} · รอส่งมอบ {pending} · ลองปรับ {expCount} ครั้ง
                 </small>
                 <div className="tshop-actions">
                   <Button variant="black small" onClick={() => setSelectedId(s.id)}>

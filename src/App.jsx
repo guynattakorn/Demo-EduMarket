@@ -6,6 +6,7 @@ import { isShopOpen } from "./lib/shop-verify.js";
 import { useCallback, useEffect, useReducer, useState } from "react";
 import { Avatar } from "./components/Avatar.jsx";
 import { Icon } from "./components/ui.jsx";
+import { PullSpinner } from "./components/PullSpinner.jsx";
 import { isStandalone, useBackButton, useOnline, usePullToRefresh, useServerRefresh } from "./lib/mobile.js";
 import { Gu, dmThreadKey, shopThreadKey } from "./config/constants.js";
 import { Mn } from "./data/seed.js";
@@ -131,6 +132,12 @@ export function App() {
   const [chat, setChat] = useState(null); // { threadKey, shopId, buyerId, peerId, contextProductId, contextOrderId }
   const [shopTab, setShopTab] = useState("orders");
   const [activeShopId, setActiveShopIdRaw] = useState(null);
+  const [classFocus, setClassFocus] = useState(null); // v74: { classId, section } เปิดหน้าห้องเรียนที่บล็อกนั้น
+  // v74: หน้าเต็มจอ (หน้าร้าน/สินค้า/งาน) ล็อกการเลื่อนของหน้าหลักไว้ ถ้าปิดสลับลำดับ ล็อกอาจค้างจนเลื่อนหน้าไม่ได้
+  // ไม่มีหน้าเต็มจอเปิดอยู่เมื่อไร ปลดล็อกเสมอ
+  useEffect(() => {
+    if (!modal && document.body.style.overflow === "hidden") document.body.style.overflow = "";
+  }, [modal, tab]);
 
   // Persist the whole state (sync-bridge.js mirrors this key to the server).
   useEffect(() => {
@@ -167,7 +174,7 @@ export function App() {
 
   // Pull other devices' changes (orders, chats…) from the server.
   const { refresh, refreshing } = useServerRefresh(data, dispatch, migrateServerState);
-  const pull = usePullToRefresh(refresh, Boolean(account) && isStandalone());
+  const pull = usePullToRefresh(refresh, Boolean(account));
   const online = useOnline();
 
   useEffect(() => {
@@ -437,6 +444,8 @@ export function App() {
     setShopTab,
     activeShopId,
     setActiveShopId,
+    classFocus,
+    setClassFocus,
   };
 
   const page =
@@ -479,7 +488,7 @@ export function App() {
   return (
     <Yp.Provider value={ctx}>
       {account ? (
-        <div className={"shell" + (navItems.length ? " has-nav" : " no-nav")}>
+        <div className={"shell" + (navItems.length ? " has-nav" : " no-nav") + (account.role === "admin" ? " is-admin" : "")}>
           <aside className="side-nav" aria-label="เมนูหลัก">
             {brand}
             <nav className="side-nav-items">
@@ -511,7 +520,35 @@ export function App() {
           </aside>
 
           <div className="shell-main">
-            {tab !== "market" && (
+            {account.role === "admin" && (
+              <div className="admin-viewbar">
+                <div className="segmented-control" role="tablist" aria-label="สลับมุมมอง">
+                  {[
+                    ["admin", "จัดการระบบ"],
+                    ["student", "มุมมองนักเรียน"],
+                    ["teacher", "มุมมองครู"],
+                  ].map(([key, label]) => (
+                    <button
+                      role="tab"
+                      aria-selected={adminView === key}
+                      className={adminView === key ? "selected" : ""}
+                      onClick={() => {
+                        setAdminView(key);
+                        navigate(key === "teacher" ? "classroom" : "market");
+                        setModalRaw(null);
+                        setCart([]);
+                        setChat(null);
+                      }}
+                      key={key}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {(tab !== "market" || role === "admin") && (
               <header className="mobile-topbar">
                 {brand}
                 <div className="mobile-topbar-user">
@@ -539,45 +576,12 @@ export function App() {
               </header>
             )}
 
-            {account.role === "admin" && (
-              <div className="admin-viewbar">
-                <div className="segmented-control" role="tablist" aria-label="สลับมุมมอง">
-                  {[
-                    ["admin", "จัดการระบบ"],
-                    ["student", "มุมมองนักเรียน"],
-                    ["teacher", "มุมมองครู"],
-                  ].map(([key, label]) => (
-                    <button
-                      role="tab"
-                      aria-selected={adminView === key}
-                      className={adminView === key ? "selected" : ""}
-                      onClick={() => {
-                        setAdminView(key);
-                        navigate(key === "teacher" ? "classroom" : "market");
-                        setModalRaw(null);
-                        setCart([]);
-                        setChat(null);
-                      }}
-                      key={key}
-                    >
-                      {label}
-                    </button>
-                  ))}
-                </div>
-                {adminView !== "admin" && <small className="muted">บัญชีทดสอบ: {user?.name}</small>}
-              </div>
-            )}
-
             {!online && (
               <div className="offline-banner" role="status">
                 ออฟไลน์ · จะบันทึกขึ้นเซิร์ฟเวอร์เมื่อกลับมาออนไลน์
               </div>
             )}
-            {(pull > 0 || refreshing) && (
-              <div className="ptr" style={{ height: refreshing ? 48 : pull }} aria-hidden="true">
-                <span className={"ptr-spinner" + (refreshing ? " spinning" : pull >= 60 ? " ready" : "")} />
-              </div>
-            )}
+            {(pull > 0 || refreshing) && <PullSpinner pull={pull} refreshing={refreshing} />}
             <main className="content">{page}</main>
           </div>
 

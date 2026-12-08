@@ -2369,3 +2369,40 @@ a.wk-att { text-decoration: none; }
 .pe-count { display: block; margin-top: 4px; text-align: right; font-size: 12px; color: #8a9180; }
 /* v68: ป้ายลดราคาขยับเข้าจากขอบขวาเล็กน้อยให้สมดุลกับราคา */
 .pc3-price .pc3-slot { margin-right: 6px; }
+
+/* v73: แถบสลับมุมมองของแอดมิน อยู่บนสุดที่เดิมทุกมุมมอง ปุ่ม 3 ปุ่มกว้างเท่ากัน บรรทัดเดียว */
+.admin-viewbar { display: block; position: relative; z-index: 45; max-width: none; margin: 0; padding: calc(8px + var(--safe-top, 0px)) 12px 8px; background: #fff; border-bottom: 1px solid var(--border); }
+/* v75: หัวตลาด (sticky) มีเงาขาว -120px ไว้ปิดขอบบน iOS · เงานั้นทับแถบสลับมุมมองตอนเลือกมุมมองนักเรียน → ยกแถบขึ้นเหนือหัวตลาด */
+.admin-viewbar .segmented-control { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); width: 100%; max-width: 560px; margin: 0 auto; overflow: visible; }
+.admin-viewbar .segmented-control button { justify-content: center; min-height: 40px; padding: 0 6px; font-size: 14px; }
+.shell.is-admin .mobile-topbar { padding-top: 0; height: 54px; }
+
+/* v73: หน้าแรกแอดมิน/ครู = 4 บล็อก (HubBlocks.jsx) */
+.hub-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 4px; }
+@media (min-width: 900px) { .hub-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.hub-block { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; align-items: center; column-gap: 12px; row-gap: 2px; min-height: 116px; padding: 16px 34px 16px 16px; border: 1px solid var(--border); border-radius: 16px; background: #fff; text-align: left; cursor: pointer; transition: border-color .15s, transform .1s; }
+.hub-block:hover { border-color: #b9e35a; }
+.hub-block:active { transform: scale(.98); }
+.hub-block:focus-visible { outline: 2px solid #84cc16; outline-offset: 2px; }
+.hub-block .em-art { grid-row: 1 / span 2; }
+.hub-label { font-size: 15px; font-weight: 600; color: var(--ink-2); align-self: end; }
+.hub-value { font-size: 26px; font-weight: 800; color: var(--ink); line-height: 1.15; align-self: start; }
+.hub-block > svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); }
+.hub-badge { position: absolute; top: 10px; right: 10px; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; background: #ef4444; color: #fff; font-size: 12px; line-height: 22px; text-align: center; }
+.hub-head { display: flex; align-items: center; gap: 10px; margin: 4px 0 12px; }
+.hub-head h2 { flex: 1; min-width: 0; margin: 0; font-size: 20px; }
+.hub-back { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--border); border-radius: 12px; background: #fff; cursor: pointer; flex: none; }
+.hub-subtabs { margin-bottom: 12px; }
+.hub-block.is-wide { grid-column: 1 / -1; min-height: 96px; }
+.hub-block.is-wide.has-badge { border-color: #fca5a5; background: #fff7f7; }
+
+/* v74: ลากลงเพื่อรีเฟรชแบบ IG (PullSpinner.jsx) */
+.ptr2 { display: flex; align-items: center; justify-content: center; overflow: hidden; transition: height .18s ease; }
+.ptr2-spin line { stroke: #3f4650; stroke-width: 2.6; stroke-linecap: round; transition: opacity .1s; }
+.ptr2-spin.is-spinning { animation: ptr2-turn .9s steps(8) infinite; }
+@keyframes ptr2-turn { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .ptr2-spin.is-spinning { animation-duration: 2.4s; } }
+
+/* v74: แถบตัวกรองของรายงานร้าน (มุมมอง / แหล่งข้อมูล / สินค้า / ช่วงวัน) อยู่บนพื้นทุ่งหญ้าตรง ๆ อ่านยาก ใส่พื้นขาว */
+.pi-heading, .pi-filters { background: #fff; border: 1px solid var(--border); border-radius: 14px; padding: 10px 12px; }
+.card .pi-heading, .card .pi-filters { background: transparent; border: 0; padding: 0; }

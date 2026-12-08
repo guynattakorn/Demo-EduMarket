@@ -1,0 +1,194 @@
+{
+  "shop": {
+    "id": "s10",
+    "name": "เครื่องเขียนพาสเทล",
+    "tagline": "ของใช้ในห้องเรียน สีสบายตา",
+    "classId": "c2",
+    "members": [
+      "student10",
+      "student8"
+    ],
+    "ownerId": "student10",
+    "boothLocation": "หน้าห้องพักครู",
+    "openHours": "พักเที่ยง 12:00–13:00 น.",
+    "emoji": "",
+    "color": "lime",
+    "approval": "approved",
+    "verify": {
+      "realName": "นิว (ชื่อตัวอย่าง)",
+      "room": "ธุรกิจสร้างสรรค์ · ม.4/2",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student10",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher2",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p119",
+      "name": "ปากกาไฮไลต์สีพาสเทล",
+      "category": "อื่นๆ",
+      "price": 15,
+      "cost": 6,
+      "stock": 40,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "สีอ่อน ไม่ทะลุกระดาษ",
+      "image": "/assets/products/highlighter.jpg",
+      "active": true,
+      "shopId": "s10",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-09T02:32:00.000Z",
+      "views": 58,
+      "wishBase": 7,
+      "wishedBy": []
+    },
+    {
+      "id": "p120",
+      "name": "ดินสอสี 12 สี",
+      "category": "อื่นๆ",
+      "price": 45,
+      "cost": 24,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "สีสด เหลาง่าย พร้อมกล่อง",
+      "image": "/assets/products/colored-pencils.jpg",
+      "active": true,
+      "shopId": "s10",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-09T02:32:00.000Z",
+      "views": 33,
+      "wishBase": 3,
+      "wishedBy": []
+    },
+    {
+      "id": "p121",
+      "name": "ที่คั่นหนังสือวาดมือ",
+      "category": "อื่นๆ",
+      "price": 19,
+      "cost": 5,
+      "stock": 25,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "วาดลายเส้นทีละชิ้น เคลือบกันน้ำ",
+      "image": "/assets/products/bookmark.jpg",
+      "active": true,
+      "shopId": "s10",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-09T02:32:00.000Z",
+      "views": 42,
+      "wishBase": 8,
+      "wishedBy": []
+    },
+    {
+      "id": "p13",
+      "name": "ชีทสรุปชีวะ ม.4: เซลล์และพันธุศาสตร์",
+      "category": "อื่นๆ",
+      "price": 35,
+      "cost": 12,
+      "stock": 25,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "สรุปครบเข้าใจง่าย วาดแผนภาพสีสันอ่านเพลินก่อนสอบ",
+      "image": "/assets/products/colored-pencils.jpg",
+      "active": true,
+      "shopId": "s10",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 62,
+      "wishBase": 13,
+      "wishedBy": []
+    },
+    {
+      "id": "p14",
+      "name": "ชีทสรุปเคมี: ตารางธาตุและพันธะเคมี",
+      "category": "อื่นๆ",
+      "price": 35,
+      "cost": 12,
+      "stock": 25,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "รวมจุดออกสอบบ่อย พร้อมเทคนิคจำตารางธาตุและพันธะเคมี",
+      "image": "/assets/products/highlighter.jpg",
+      "active": true,
+      "shopId": "s10",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 59,
+      "wishBase": 11,
+      "wishedBy": []
+    },
+    {
+      "id": "p15",
+      "name": "แพลนเนอร์รายเดือน B5 พิมพ์สี่สี",
+      "category": "อื่นๆ",
+      "price": 45,
+      "cost": 20,
+      "stock": 18,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "กระดาษถนอมสายตา 100 แกรม วางแผนอ่านหนังสือและส่งงานครบเดือน",
+      "image": "/assets/products/notebook.jpg",
+      "active": true,
+      "shopId": "s10",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 55,
+      "wishBase": 10,
+      "wishedBy": []
+    },
+    {
+      "id": "p16",
+      "name": "เซ็ตกระดาษโน้ต Memo Pad ลายเบเกอรี่",
+      "category": "อื่นๆ",
+      "price": 29,
+      "cost": 10,
+      "stock": 24,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "กระดาษโน้ตลายขนมปังน่ารัก 50 แผ่น เขียนลื่นไม่ซึม",
+      "image": "/assets/products/bookmark.jpg",
+      "active": true,
+      "shopId": "s10",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 48,
+      "wishBase": 8,
+      "wishedBy": []
+    }
+  ],
+  "promotions": []
+}

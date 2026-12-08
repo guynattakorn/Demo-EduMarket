@@ -60,11 +60,17 @@ export function useServerRefresh(data, dispatch, migrate) {
     async (manual = false) => {
       const sync = window.EduMarketSync;
       if (!sync?.fetchServerState) return false; // a failed fetch simply skips this round
-      if (sync.hasPendingChanges()) return false;
-      if (manual) setRefreshing(true);
+      const started = Date.now();
+      if (manual) {
+        // v74: ลากลง = ส่งของในเครื่องขึ้นก่อน แล้วดึงข้อมูลทั้งหมดจากฐานข้อมูลลงมา
+        setRefreshing(true);
+        try {
+          await sync.flush?.();
+        } catch {}
+      } else if (sync.hasPendingChanges()) return false;
       try {
         const raw = await sync.fetchServerState();
-        if (sync.hasPendingChanges()) return false; // the user changed something meanwhile
+        if (!manual && sync.hasPendingChanges()) return false; // the user changed something meanwhile
         const next = migrate(raw);
         if (!next) return false;
         if (JSON.stringify(next) === JSON.stringify(dataRef.current)) return false;
@@ -74,7 +80,11 @@ export function useServerRefresh(data, dispatch, migrate) {
       } catch {
         return false;
       } finally {
-        if (manual) setRefreshing(false);
+        if (manual) {
+          const wait = 700 - (Date.now() - started); // ให้เห็นวงหมุนครู่หนึ่งแม้ข้อมูลมาเร็ว
+          if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+          setRefreshing(false);
+        }
       }
     },
     [dispatch, migrate],
@@ -96,7 +106,7 @@ export function useServerRefresh(data, dispatch, migrate) {
   return { refresh, refreshing };
 }
 
-/** Pull down at the top of the page to refresh (installed app only — browsers have their own). */
+/** Pull down at the top of the page to refresh (v74: ทุกบทบาท ทั้งในเบราว์เซอร์และแอปที่ติดตั้ง) */
 export function usePullToRefresh(onRefresh, enabled) {
   const [pull, setPull] = useState(0);
   const start = useRef(null);

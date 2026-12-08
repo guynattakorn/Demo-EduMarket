@@ -18,25 +18,49 @@ export function UserFormModal({
     [r, v] = useState(o?.classId || a || ""),
     [gender, setGender] = useState(o?.gender || ""),
     [grade, setGrade] = useState(o?.grade || ""),
-    [b, z] = useState(n.shops.find((f) => f.members.includes(t))?.id || "");
+    [b, z] = useState(n.shops.find((f) => f.members.includes(t))?.id || ""),
+    [pw, setPw] = useState(""),
+    [busy, setBusy] = useState(false);
+  // v73: ครูแก้ชื่อหรือเพศของนักเรียนไม่ได้ (แอดมินทำได้คนเดียว)
+  const locked = l && !!t;
   return (
     <form
-      onSubmit={(f) => {
+      onSubmit={async (f) => {
         if ((f.preventDefault(), !t && n.users.some((x) => x.id === h.trim()))) {
           u("ชื่อผู้ใช้นี้มีอยู่แล้ว");
           return;
         }
         let m = t || h.trim();
+        // v73: สร้าง/อัปเดตบัญชีเข้าสู่ระบบที่เซิร์ฟเวอร์ก่อน (เดิมเพิ่มแค่ในรายชื่อ เข้าสู่ระบบไม่ได้)
+        setBusy(true);
+        try {
+          const res = await fetch("/api/auth/account", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: m, username: m, password: pw, name: locked ? o.name : d.trim(), role: o?.role || e, classId: r || null }),
+          });
+          const out = await res.json().catch(() => ({}));
+          if (!res.ok || !out.success) {
+            setBusy(false);
+            u(out.error || "บันทึกบัญชีไม่สำเร็จ");
+            return;
+          }
+        } catch {
+          setBusy(false);
+          u("ต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง");
+          return;
+        }
+        setBusy(false);
         if (
           (i({
             type: "USER",
             item: {
               id: m,
-              name: d.trim(),
+              name: locked ? o.name : d.trim(),
               role: o?.role || e,
               avatar: o?.avatar || "",
               classId: r || null,
-              gender: gender || null,
+              gender: locked ? o.gender || null : gender || null,
               grade: (o?.role || e) === "student" ? grade || null : null,
             },
           }),
@@ -68,7 +92,7 @@ export function UserFormModal({
       }}
     >
       <Field label="ชื่อที่แสดง">
-        <input required={true} value={d} onChange={(f) => g(f.target.value)} maxLength={50} />
+        <input required={true} value={d} onChange={(f) => g(f.target.value)} maxLength={50} disabled={locked} />
       </Field>
       <Field label="ชื่อผู้ใช้">
         <input
@@ -81,10 +105,15 @@ export function UserFormModal({
           placeholder="เช่น student5"
         />
       </Field>
-      <p className="hint">บัญชีทดลอง ใช้รหัสผ่านใดก็ได้</p>
+      {!locked && (
+        <Field label={t ? "รหัสผ่านใหม่ (เว้นว่าง = ใช้รหัสเดิม)" : "รหัสผ่าน"}>
+          <input type="text" required={!t} minLength={6} maxLength={40} value={pw} onChange={(f) => setPw(f.target.value)} autoComplete="new-password" />
+        </Field>
+      )}
+      {locked && <p className="hint">ชื่อและเพศแก้ได้เฉพาะแอดมิน</p>}
       <div className="two-col">
         <Field label="เพศ">
-          <select value={gender} onChange={(f) => setGender(f.target.value)}>
+          <select value={gender} onChange={(f) => setGender(f.target.value)} disabled={locked}>
             <option value="">ไม่ระบุ</option>
             <option value="M">ชาย</option>
             <option value="F">หญิง</option>
@@ -130,7 +159,7 @@ export function UserFormModal({
           </select>
         </Field>
       )}
-      <Button disabled={!d.trim() || !h.trim()}>บันทึกสมาชิก</Button>
+      <Button disabled={busy || !d.trim() || !h.trim()}>{busy ? "กำลังบันทึก…" : "บันทึกสมาชิก"}</Button>
     </form>
   );
 }

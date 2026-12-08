@@ -19,7 +19,7 @@
     } catch (e) {
       return;
     }
-    fetch('/api/sync', {
+    return fetch('/api/sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ state }),
@@ -116,6 +116,18 @@
     return res.json();
   }
 
+  /** v74: ลากลงเพื่อรีเฟรช: ส่งข้อมูลในเครื่องขึ้นเซิร์ฟเวอร์ทันทีก่อน แล้วค่อยดึงของล่าสุดลงมา */
+  function flush() {
+    if (bootstrapping) return Promise.resolve();
+    const value = localStorage.getItem(STORAGE_KEY);
+    clearTimeout(syncTimeout);
+    syncTimeout = null;
+    if (!value) return Promise.resolve();
+    return Promise.resolve(pushState(value)).then(() => {
+      if (!failedValue) lastLocalWriteAt = 0;
+    });
+  }
+
   /** True while a local change is waiting to reach the server — never pull over it. */
   function hasPendingChanges() {
     return bootstrapping || Boolean(syncTimeout) || Boolean(failedValue) || Date.now() - lastLocalWriteAt < 2500;
@@ -140,6 +152,7 @@
     pullFromServer: pullFromServer,
     fetchServerState: fetchServerState,
     hasPendingChanges: hasPendingChanges,
+    flush: flush,
     skipNextPush: function () {
       skipNextPush = true;
     },

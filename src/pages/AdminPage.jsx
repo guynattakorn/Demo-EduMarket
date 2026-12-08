@@ -3,56 +3,18 @@
 import { ShopReports } from "../components/ShopReports.jsx";
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
-import { ShopApprovals } from "../components/ShopApprovals.jsx";
-import { Kpi } from "../components/Art.jsx";
+import { HubBlocks, HubHead } from "../components/HubBlocks.jsx";
+import { ShopLogo } from "../components/Avatar.jsx";
+import { APPROVAL_LABEL, approvalOf } from "../lib/shop-verify.js";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { teacherApprovalOf } from "../lib/accounts.js";
-import { Ea, completedLessons } from "../config/constants.js";
 import { Q } from "../state/context.js";
 import { Pt, timeAgo } from "../utils/format.js";
 
-const TABS = [
-  ["classes", "ห้องเรียน"],
-  ["teachers", "คุณครู"],
-  ["students", "นักเรียน"],
-  ["shops", "อนุมัติร้าน"],
-  ["demo", "เครื่องมือสาธิต"],
-];
+// v73: หน้าแรก = 4 บล็อก (ไม่มีเครื่องมือสาธิต · อนุมัติร้านย้ายไปหน้าครู)
+const SECTIONS = { classes: "ห้องเรียน", teachers: "คุณครู", students: "นักเรียน", shops: "ร้านค้า" };
 
-/** สถานะฐานข้อมูลจาก sync-bridge.js (แทนป้ายลอยเดิม) */
-function DbStatusPill() {
-  const { toast } = Q();
-  const [status, setStatus] = useState(() => window.__EDUMARKET_DB_STATUS__ || { status: "checking" });
-  const [busy, setBusy] = useState(false);
-  useEffect(() => {
-    const onStatus = (e) => setStatus({ ...e.detail });
-    window.addEventListener("edumarket:db-status", onStatus);
-    return () => window.removeEventListener("edumarket:db-status", onStatus);
-  }, []);
-  const cloud = status.database === "supabase_cloud";
-  const offline = status.status === "offline";
-  const label = status.status === "checking" ? "กำลังตรวจสอบ…" : offline ? "DB: ออฟไลน์" : cloud ? "DB: Supabase Cloud" : "DB: Local Storage";
-  const sync = async () => {
-    if (!window.EduMarketSync) return toast("ระบบ Sync ยังไม่พร้อม");
-    setBusy(true);
-    try {
-      await window.EduMarketSync.pullFromServer(); // reloads the page with the server state
-    } catch (err) {
-      toast("Sync ล้มเหลว: " + err.message);
-      setBusy(false);
-    }
-  };
-  return (
-    <div className={"db-pill" + (cloud ? " cloud" : offline ? " offline" : "")} role="status">
-      <span className="db-dot" aria-hidden="true" />
-      <span>{label}</span>
-      {status.lastSyncAt && <small>· บันทึก {timeAgo(status.lastSyncAt)}</small>}
-      <button className="db-sync" onClick={sync} disabled={busy} aria-label="ดึงข้อมูลล่าสุดจากเซิร์ฟเวอร์">
-        <Icon name="refresh" size={14} /> {busy ? "กำลัง Sync…" : "Sync"}
-      </button>
-    </div>
-  );
-}
+// v74: ปุ่ม Refresh / ป้าย DB เอาออก ใช้ลากลงเพื่อรีเฟรช (ทุกบทบาท) แทน
 
 /** หน้า "จัดการระบบ" ของแอดมิน — เดิมชื่อ n1 */
 export function AdminPage() {
@@ -61,7 +23,10 @@ export function AdminPage() {
   const waitingTeachers = data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) !== "approved");
   const pendingCount = waitingTeachers.filter((u) => teacherApprovalOf(u) === "pending").length;
   const openReports = (data.shopReports || []).filter((r) => r.status === "open").length;
-  const [tab, setTab] = useState(pendingCount ? "teachers" : "classes");
+  const [tab, setTab] = useState(null); // null = หน้า 4 บล็อก
+  useEffect(() => {
+    window.scrollTo?.({ top: 0 });
+  }, [tab]);
   const reviewTeacher = (u, approve) => {
     dispatch({ type: "TEACHER_REVIEW", id: u.id, by: user.id, approve });
     toast(approve ? `อนุมัติ ${u.name} แล้ว เข้าใช้แอปได้แล้ว` : `ไม่อนุมัติ ${u.name}`);
@@ -72,40 +37,60 @@ export function AdminPage() {
     <div className="admin page-enter">
       <div className="page-head">
         <h1>จัดการระบบ</h1>
-        <DbStatusPill />
       </div>
 
-      <div className="kpi-grid four">
-        <Kpi art="flag" tint="t-vio" label="ห้องเรียน" value={data.classes.length} />
-        <Kpi art="people" tint="t-sky" label="คุณครู" value={data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) === "approved").length} />
-        <Kpi art="team" tint="t-amb" label="นักเรียน" value={data.users.filter((u) => u.role === "student").length} />
-        <Kpi art="name" tint="t-lime" label="ร้านค้า" value={data.shops.length} />
-      </div>
+      {!tab && (
+        <HubBlocks
+          onOpen={setTab}
+          items={[
+            { key: "classes", label: "ห้องเรียน", value: data.classes.length, art: "flag", tint: "t-vio" },
+            { key: "teachers", label: "คุณครู", value: data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) === "approved").length, art: "people", tint: "t-sky", badge: pendingCount },
+            { key: "students", label: "นักเรียน", value: data.users.filter((u) => u.role === "student").length, art: "team", tint: "t-amb" },
+            { key: "shops", label: "ร้านค้า", value: data.shops.length, art: "name", tint: "t-lime", badge: openReports },
+          ]}
+        />
+      )}
 
-      <div className="tab-bar">
-        <div className="shop-tabs" role="tablist" aria-label="ส่วนจัดการ">
-          {TABS.map(([key, label]) => (
-            <button role="tab" aria-selected={tab === key} className={tab === key ? "selected" : ""} onClick={() => setTab(key)} key={key}>
-              {label}
-              {key === "teachers" && pendingCount > 0 && <b className="adm-tab-count tabular">{pendingCount}</b>}
-              {key === "shops" && openReports > 0 && <b className="adm-tab-count tabular">{openReports}</b>}
-            </button>
-          ))}
-        </div>
-        {tab !== "demo" && tab !== "shops" && (
-          <Button
-            variant="black small"
-            icon="plus"
-            onClick={() => setModal({ type: tab === "classes" ? "classForm" : "userForm", userRole: tab === "teachers" ? "teacher" : "student" })}
-          >
-            เพิ่ม{tab === "classes" ? "ห้องเรียน" : tab === "teachers" ? "ครู" : "นักเรียน"}
-          </Button>
-        )}
-      </div>
+      {tab && (
+        <HubHead
+          title={SECTIONS[tab]}
+          onBack={() => setTab(null)}
+          action={
+            // v77: นักเรียนเข้าระบบทางลิงก์ชวนเท่านั้น จึงไม่มีปุ่มเพิ่มนักเรียน (แอดมินยังแก้/ลบได้)
+            tab === "shops" || tab === "students"
+              ? null
+              : {
+                  label: tab === "classes" ? "เพิ่มห้องเรียน" : "เพิ่มครู",
+                  onClick: () => setModal({ type: tab === "classes" ? "classForm" : "userForm", userRole: "teacher" }),
+                }
+          }
+        />
+      )}
 
       <section className="admin-list">
         {tab === "shops" && <ShopReports shops={data.shops} />}
-        {tab === "shops" && <ShopApprovals shops={data.shops} showAll />}
+        {tab === "shops" &&
+          (data.shops.length ? (
+            data.shops.map((s) => {
+              const state = approvalOf(s);
+              return (
+                <div className="admin-row2" key={s.id}>
+                  <div className="admin-row2-main person">
+                    <ShopLogo shop={s} size="small" />
+                    <div className="truncate">
+                      <strong>{s.name}</strong>
+                      <small>
+                        {data.classes.find((c) => c.id === s.classId)?.name || "ยังไม่มีห้องเรียน"} · {s.members.length} คน
+                      </small>
+                    </div>
+                  </div>
+                  <StatusChip color={state === "approved" ? "green" : state === "pending" ? "yellow" : "red"}>{APPROVAL_LABEL[state] || state}</StatusChip>
+                </div>
+              );
+            })
+          ) : (
+            <EmptyState>ยังไม่มีร้านค้า</EmptyState>
+          ))}
         {tab === "classes" &&
           (data.classes.length ? (
             data.classes.map((c) => (
@@ -208,60 +193,6 @@ export function AdminPage() {
               );
             })}
 
-        {tab === "demo" && (
-          <>
-            <h2 className="section-h">สร้างยอดขายทดลอง</h2>
-            <p className="hint">กด 1 ครั้ง = ออเดอร์ส่งมอบแล้ว 1 รายการ + รีวิว (หักสต็อก 1)</p>
-            {data.products.map((p) => (
-              <div className="admin-row2" key={p.id}>
-                <div className="admin-row2-main">
-                  <strong>{p.name}</strong>
-                  <small>
-                    สต็อก {p.stock} ชิ้น · {p.price} บาท
-                  </small>
-                </div>
-                <div className="admin-row2-actions">
-                  <Button
-                    variant="outline small"
-                    disabled={p.stock < 1}
-                    onClick={() => {
-                      dispatch({ type: "MOCK", productId: p.id });
-                      toast("เพิ่มคำสั่งซื้อและรีวิวทดลองแล้ว");
-                    }}
-                  >
-                    สร้างยอดขาย + รีวิว
-                  </Button>
-                </div>
-              </div>
-            ))}
-            <h2 className="section-h" style={{ marginTop: 16 }}>
-              มอบเหรียญคู่มือเสริม
-            </h2>
-            {data.users
-              .filter((u) => u.role === "student")
-              .map((u) => (
-                <div className="admin-row2" key={u.id}>
-                  <div className="admin-row2-main">
-                    <strong>{u.name}</strong>
-                    <small>
-                      {completedLessons(data.progress[u.id] || [])}/{Ea.length} เหรียญ
-                    </small>
-                  </div>
-                  <div className="admin-row2-actions">
-                    <Button
-                      variant="outline small"
-                      onClick={() => {
-                        dispatch({ type: "GRANT", user: u.id });
-                        toast("มอบเหรียญคู่มือเสริมครบทุกเล่มแล้ว");
-                      }}
-                    >
-                      มอบครบทุกเหรียญ
-                    </Button>
-                  </div>
-                </div>
-              ))}
-          </>
-        )}
       </section>
     </div>
   );

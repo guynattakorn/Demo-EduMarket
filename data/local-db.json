@@ -6,7 +6,7 @@
       "name": "มินต์",
       "role": "student",
       "avatar": "👩🏻",
-      "classId": "c1",
+      "classId": null,
       "gender": "F",
       "phone": "081-234-5601",
       "grade": "ม.4"
@@ -16,7 +16,7 @@
       "name": "ปัน",
       "role": "student",
       "avatar": "👦🏻",
-      "classId": "c1",
+      "classId": null,
       "gender": "M",
       "phone": "081-234-5602",
       "grade": "ม.4"
@@ -26,7 +26,7 @@
       "name": "ฟ้า",
       "role": "student",
       "avatar": "👩🏽",
-      "classId": "c1",
+      "classId": null,
       "gender": "F",
       "phone": "081-234-5603",
       "grade": "ม.4"
@@ -88,7 +88,7 @@
     {
       "id": "student7",
       "name": "แพรว",
-      "classId": "c1",
+      "classId": null,
       "role": "student",
       "avatar": "",
       "gender": "F",
@@ -108,7 +108,7 @@
     {
       "id": "student9",
       "name": "ข้าวหอม",
-      "classId": "c1",
+      "classId": null,
       "role": "student",
       "avatar": "",
       "gender": "F",
@@ -128,7 +128,7 @@
     {
       "id": "student11",
       "name": "เบลล่า",
-      "classId": "c1",
+      "classId": null,
       "role": "student",
       "avatar": "",
       "gender": "F",
@@ -148,16 +148,16 @@
   ],
   "classes": [
     {
-      "id": "c1",
-      "name": "ผู้ประกอบการรุ่นจิ๋ว · ม.4/1",
-      "code": "BIZ401",
-      "teacherId": "teacher1"
-    },
-    {
       "id": "c2",
       "name": "ธุรกิจสร้างสรรค์ · ม.4/2",
       "code": "BIZ402",
       "teacherId": "teacher2"
+    },
+    {
+      "id": "c_mxe8dal9_1znwl",
+      "name": "ี",
+      "code": "BIZ7250",
+      "teacherId": "teacher1"
     }
   ],
   "shops": [
@@ -169,7 +169,7 @@
         "student1",
         "student2"
       ],
-      "classId": "c1",
+      "classId": null,
       "emoji": "🥑",
       "color": "lime",
       "ownerId": "student1",
@@ -183,7 +183,7 @@
       "members": [
         "student3"
       ],
-      "classId": "c1",
+      "classId": null,
       "emoji": "🌸",
       "color": "lavender",
       "ownerId": "student3",
@@ -227,7 +227,7 @@
         "student7",
         "student9"
       ],
-      "classId": "c1",
+      "classId": null,
       "emoji": "",
       "color": "peach",
       "ownerId": "student7",
@@ -272,7 +272,7 @@
         "student11",
         "student5"
       ],
-      "classId": "c1",
+      "classId": null,
       "emoji": "",
       "color": "pink",
       "ownerId": "student11",
@@ -287,7 +287,7 @@
         "student9",
         "student7"
       ],
-      "classId": "c1",
+      "classId": null,
       "emoji": "",
       "color": "lavender",
       "ownerId": "student9",
@@ -4856,6 +4856,72 @@
   ],
   "notifications": [
     {
+      "id": "n_mxe8ce9m_ejvz2",
+      "to": "student11",
+      "title": "ประกาศ: ี",
+      "text": "ีร",
+      "type": "teacher",
+      "date": "2026-12-08T04:59:28.954Z",
+      "read": false,
+      "targetType": "announcement",
+      "targetId": "ann_mxe8ce9g_571vk"
+    },
+    {
+      "id": "n_mxe8ce9m_6yvt8",
+      "to": "student9",
+      "title": "ประกาศ: ี",
+      "text": "ีร",
+      "type": "teacher",
+      "date": "2026-12-08T04:59:28.954Z",
+      "read": false,
+      "targetType": "announcement",
+      "targetId": "ann_mxe8ce9g_571vk"
+    },
+    {
+      "id": "n_mxe8ce9m_8llx2",
+      "to": "student7",
+      "title": "ประกาศ: ี",
+      "text": "ีร",
+      "type": "teacher",
+      "date": "2026-12-08T04:59:28.954Z",
+      "read": false,
+      "targetType": "announcement",
+      "targetId": "ann_mxe8ce9g_571vk"
+    },
+    {
+      "id": "n_mxe8ce9m_fw1js",
+      "to": "student3",
+      "title": "ประกาศ: ี",
+      "text": "ีร",
+      "type": "teacher",
+      "date": "2026-12-08T04:59:28.954Z",
+      "read": false,
+      "targetType": "announcement",
+      "targetId": "ann_mxe8ce9g_571vk"
+    },
+    {
+      "id": "n_mxe8ce9m_lcwhe",
+      "to": "student2",
+      "title": "ประกาศ: ี",
+      "text": "ีร",
+      "type": "teacher",
+      "date": "2026-12-08T04:59:28.954Z",
+      "read": false,
+      "targetType": "announcement",
+      "targetId": "ann_mxe8ce9g_571vk"
+    },
+    {
+      "id": "n_mxe8ce9m_gwrm7",
+      "to": "student1",
+      "title": "ประกาศ: ี",
+      "text": "ีร",
+      "type": "teacher",
+      "date": "2026-12-08T04:59:28.954Z",
+      "read": false,
+      "targetType": "announcement",
+      "targetId": "ann_mxe8ce9g_571vk"
+    },
+    {
       "id": "n_mxcp5222_eioh7",
       "to": "teacher1",
       "title": "ข้อความจาก ฟ้า",
@@ -5190,7 +5256,16 @@
   ],
   "marketPromosV1": true,
   "chatAppointments": [],
-  "announcements": [],
+  "announcements": [
+    {
+      "id": "ann_mxe8ce9g_571vk",
+      "classId": "c1",
+      "teacherId": "teacher1",
+      "title": "ี",
+      "text": "ีร",
+      "date": "2026-12-08T04:59:28.948Z"
+    }
+  ],
   "marketShopsV1": true,
   "extraCatalogV1": true,
   "sellingRounds": [
@@ -5764,5 +5839,12 @@
   "sellingRoundsV1": true,
   "sellingRoundsV2": true,
   "homework": [],
-  "experiments": []
+  "experiments": [],
+  "deletedRecords": [
+    {
+      "table": "classes",
+      "id": "c1",
+      "at": "2026-12-08T05:05:19.416Z"
+    }
+  ]
 }

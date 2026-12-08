@@ -1,0 +1,102 @@
+{
+  "shop": {
+    "id": "s9",
+    "name": "หอมละมุน",
+    "tagline": "เทียนหอมและสบู่ทำมือ",
+    "classId": "c1",
+    "members": [
+      "student9",
+      "student7"
+    ],
+    "ownerId": "student9",
+    "boothLocation": "ศาลาหน้าเสาธง",
+    "openHours": "หลังเลิกเรียน 15:30–16:30 น.",
+    "emoji": "",
+    "color": "lavender",
+    "approval": "approved",
+    "verify": {
+      "realName": "ข้าวหอม (ชื่อตัวอย่าง)",
+      "room": "ผู้ประกอบการรุ่นจิ๋ว · ม.4/1",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student9",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher1",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p116",
+      "name": "เทียนหอมในโหล",
+      "category": "อื่นๆ",
+      "price": 69,
+      "cost": 28,
+      "stock": 10,
+      "leadDays": 2,
+      "pickupPlace": "ศาลาหน้าเสาธง",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "ไขถั่วเหลือง กลิ่นวานิลลา จุดได้ 15 ชั่วโมง",
+      "image": "/assets/products/candle.jpg",
+      "active": true,
+      "shopId": "s9",
+      "emoji": "",
+      "color": "lavender",
+      "createdAt": "2026-11-10T02:25:00.000Z",
+      "views": 35,
+      "wishBase": 6,
+      "wishedBy": []
+    },
+    {
+      "id": "p117",
+      "name": "สบู่ทำมือ ก้อนละ",
+      "category": "อื่นๆ",
+      "price": 35,
+      "cost": 12,
+      "stock": 20,
+      "leadDays": 0,
+      "pickupPlace": "ศาลาหน้าเสาธง",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "สบู่น้ำมันมะพร้าว อ่อนโยนต่อผิว",
+      "image": "/assets/products/soap.jpg",
+      "active": true,
+      "shopId": "s9",
+      "emoji": "",
+      "color": "lavender",
+      "createdAt": "2026-11-10T02:25:00.000Z",
+      "views": 29,
+      "wishBase": 4,
+      "wishedBy": []
+    },
+    {
+      "id": "p118",
+      "name": "เทียนหอมลาเวนเดอร์",
+      "category": "อื่นๆ",
+      "price": 79,
+      "cost": 32,
+      "stock": 8,
+      "leadDays": 2,
+      "pickupPlace": "ศาลาหน้าเสาธง",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "กลิ่นลาเวนเดอร์ ช่วยให้ผ่อนคลายก่อนนอน",
+      "image": "/assets/products/candle-bottle.jpg",
+      "active": true,
+      "shopId": "s9",
+      "emoji": "",
+      "color": "lavender",
+      "createdAt": "2026-11-10T02:25:00.000Z",
+      "views": 26,
+      "wishBase": 5,
+      "wishedBy": []
+    }
+  ],
+  "promotions": []
+}

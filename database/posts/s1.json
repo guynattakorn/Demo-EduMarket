@@ -1,0 +1,100 @@
+{
+  "shop": {
+    "id": "s1",
+    "name": "มินต์กับเพื่อน",
+    "tagline": "ของอร่อย ของน่ารัก จากพวกเรา ม.4/1",
+    "classId": "c1",
+    "members": [
+      "student1",
+      "student2"
+    ],
+    "ownerId": "student1",
+    "boothLocation": "ลานอเนกประสงค์",
+    "openHours": "พักเที่ยง 12:00–13:00 น.",
+    "emoji": "🥑",
+    "color": "lime",
+    "approval": "approved",
+    "verify": {
+      "realName": "มินต์ (ชื่อตัวอย่าง)",
+      "room": "ผู้ประกอบการรุ่นจิ๋ว · ม.4/1",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student1",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher1",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p1",
+      "name": "แซนด์วิชไข่ อิ่มก่อนเรียน",
+      "category": "อาหาร",
+      "price": 35,
+      "cost": 22,
+      "stock": 10,
+      "leadDays": 0,
+      "pickupPlace": "ลานอเนกประสงค์",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "ขนมปังนุ่ม ไข่ต้มเต็มคำ ทำสดตอนเช้า • มีไข่ นม และแป้งสาลี",
+      "image": "/assets/products/sandwich.jpg",
+      "active": true,
+      "shopId": "s1",
+      "emoji": "🥪",
+      "color": "lime",
+      "views": 127,
+      "wishBase": 18,
+      "wishedBy": [],
+      "createdAt": "2026-11-15T04:39:53.438Z"
+    },
+    {
+      "id": "p3",
+      "name": "สมุดโน้ต ไอเดียเล็ก ๆ",
+      "category": "อื่นๆ",
+      "price": 29,
+      "cost": 18,
+      "stock": 3,
+      "leadDays": 0,
+      "pickupPlace": "ลานอเนกประสงค์",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "สมุดพกขนาด A6 กระดาษถนอมสายตา สำหรับไอเดียใหม่ของทุกวัน",
+      "image": "/assets/products/notebook.jpg",
+      "active": true,
+      "shopId": "s1",
+      "emoji": "📒",
+      "color": "pink",
+      "views": 66,
+      "wishBase": 9,
+      "wishedBy": [],
+      "createdAt": "2026-11-15T04:39:53.439Z"
+    }
+  ],
+  "promotions": [
+    {
+      "id": "promo-d1",
+      "shopId": "s1",
+      "type": "discount",
+      "title": "ลด 5 บาท แซนด์วิชไข่ตอนเช้า",
+      "productIds": [
+        "p1"
+      ],
+      "discountType": "amount",
+      "value": 5,
+      "minSpend": 0,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 3,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student1",
+      "minQty": 0
+    }
+  ]
+}

@@ -1,0 +1,102 @@
+{
+  "shop": {
+    "id": "s7",
+    "name": "ข้าวกล่องพักเที่ยง",
+    "tagline": "อิ่มท้อง ราคานักเรียน",
+    "classId": "c2",
+    "members": [
+      "student6",
+      "student12"
+    ],
+    "ownerId": "student6",
+    "boothLocation": "โรงอาหารกลาง",
+    "openHours": "พักเที่ยง 12:00–13:00 น.",
+    "emoji": "",
+    "color": "yellow",
+    "approval": "approved",
+    "verify": {
+      "realName": "กานต์ (ชื่อตัวอย่าง)",
+      "room": "ธุรกิจสร้างสรรค์ · ม.4/2",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student6",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher2",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p110",
+      "name": "ข้าวผัดไข่ดาว",
+      "category": "อาหาร",
+      "price": 40,
+      "cost": 18,
+      "stock": 20,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "ข้าวผัดหอมกระทะ ไข่ดาวกรอบ",
+      "image": "/assets/products/fried-rice-egg.jpg",
+      "active": true,
+      "shopId": "s7",
+      "emoji": "",
+      "color": "yellow",
+      "createdAt": "2026-11-12T02:11:00.000Z",
+      "views": 77,
+      "wishBase": 8,
+      "wishedBy": []
+    },
+    {
+      "id": "p111",
+      "name": "ข้าวผัดหน้าไข่เจียว",
+      "category": "อาหาร",
+      "price": 40,
+      "cost": 18,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "ไข่เจียวฟูหนานุ่มบนข้าวผัด",
+      "image": "/assets/products/omelette-rice.jpg",
+      "active": true,
+      "shopId": "s7",
+      "emoji": "",
+      "color": "yellow",
+      "createdAt": "2026-11-12T02:11:00.000Z",
+      "views": 58,
+      "wishBase": 6,
+      "wishedBy": []
+    },
+    {
+      "id": "p112",
+      "name": "ข้าวผัดต้นหอม",
+      "category": "อาหาร",
+      "price": 35,
+      "cost": 15,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "ข้าวผัดสูตรบ้าน โรยต้นหอม",
+      "image": "/assets/products/fried-rice.jpg",
+      "active": true,
+      "shopId": "s7",
+      "emoji": "",
+      "color": "yellow",
+      "createdAt": "2026-11-12T02:11:00.000Z",
+      "views": 31,
+      "wishBase": 3,
+      "wishedBy": []
+    }
+  ],
+  "promotions": []
+}

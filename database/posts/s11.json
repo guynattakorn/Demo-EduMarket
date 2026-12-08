@@ -1,0 +1,102 @@
+{
+  "shop": {
+    "id": "s11",
+    "name": "ต้นไม้จิ๋วบนโต๊ะ",
+    "tagline": "แคคตัสและไม้อวบน้ำ เลี้ยงง่าย",
+    "classId": "c2",
+    "members": [
+      "student12",
+      "student11"
+    ],
+    "ownerId": "student12",
+    "boothLocation": "ใต้ตึกเรียน 3",
+    "openHours": "พักเที่ยง 12:00–13:00 น.",
+    "emoji": "",
+    "color": "peach",
+    "approval": "approved",
+    "verify": {
+      "realName": "โจ้ (ชื่อตัวอย่าง)",
+      "room": "ธุรกิจสร้างสรรค์ · ม.4/2",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student12",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher2",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p122",
+      "name": "แคคตัสกระถางดินเผา",
+      "category": "อื่นๆ",
+      "price": 59,
+      "cost": 25,
+      "stock": 12,
+      "leadDays": 0,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "รดน้ำสัปดาห์ละครั้ง วางริมหน้าต่าง",
+      "image": "/assets/products/cactus-clay.jpg",
+      "active": true,
+      "shopId": "s11",
+      "emoji": "",
+      "color": "peach",
+      "createdAt": "2026-11-08T02:39:00.000Z",
+      "views": 46,
+      "wishBase": 9,
+      "wishedBy": []
+    },
+    {
+      "id": "p123",
+      "name": "ไม้อวบน้ำกระถางฟ้า",
+      "category": "อื่นๆ",
+      "price": 65,
+      "cost": 28,
+      "stock": 8,
+      "leadDays": 1,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "กระถางเพ้นท์มือ เลือกสีได้",
+      "image": "/assets/products/succulent.jpg",
+      "active": true,
+      "shopId": "s11",
+      "emoji": "",
+      "color": "peach",
+      "createdAt": "2026-11-08T02:39:00.000Z",
+      "views": 39,
+      "wishBase": 7,
+      "wishedBy": []
+    },
+    {
+      "id": "p124",
+      "name": "แคคตัสกระถางขาว",
+      "category": "อื่นๆ",
+      "price": 49,
+      "cost": 20,
+      "stock": 10,
+      "leadDays": 0,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "ขนาดพอดีโต๊ะเรียน",
+      "image": "/assets/products/cactus-white.jpg",
+      "active": true,
+      "shopId": "s11",
+      "emoji": "",
+      "color": "peach",
+      "createdAt": "2026-11-08T02:39:00.000Z",
+      "views": 28,
+      "wishBase": 4,
+      "wishedBy": []
+    }
+  ],
+  "promotions": []
+}

@@ -1,0 +1,164 @@
+{
+  "shop": {
+    "id": "s2",
+    "name": "ฟ้าทำเอง",
+    "tagline": "งานแฮนด์เมดเล็ก ๆ ที่ตั้งใจทำ",
+    "classId": "c1",
+    "members": [
+      "student3"
+    ],
+    "ownerId": "student3",
+    "boothLocation": "หน้าโรงอาหาร",
+    "openHours": "พักเช้า 10:30–11:00 น.",
+    "emoji": "🌸",
+    "color": "lavender",
+    "approval": "pending",
+    "verify": {
+      "realName": "ฟ้า (ชื่อตัวอย่าง)",
+      "room": "ผู้ประกอบการรุ่นจิ๋ว · ม.4/1",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student3",
+      "submittedAt": "2026-11-20T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p2",
+      "name": "กำไลลูกปัด สีของเธอ",
+      "category": "อื่นๆ",
+      "price": 49,
+      "cost": 24,
+      "stock": 8,
+      "leadDays": 3,
+      "pickupPlace": "หน้าโรงอาหาร",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "กำไลลูกปัดทำมือ เลือกโทนสีได้ ทักมาคุยกันได้เลย",
+      "image": "/assets/products/bracelet.jpg",
+      "active": true,
+      "shopId": "s2",
+      "emoji": "📿",
+      "color": "lavender",
+      "views": 87,
+      "wishBase": 24,
+      "wishedBy": [],
+      "createdAt": "2026-11-15T04:39:53.439Z"
+    },
+    {
+      "id": "p5",
+      "name": "สติกเกอร์ วันเรียนแสนดี",
+      "category": "อื่นๆ",
+      "price": 20,
+      "cost": 9,
+      "stock": 20,
+      "leadDays": 0,
+      "pickupPlace": "หน้าโรงอาหาร",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "สติกเกอร์วาดเอง 1 ชุด 8 ชิ้น แต่งสมุดให้น่าเปิดทุกวัน",
+      "image": "/assets/products/stickers.jpg",
+      "active": true,
+      "shopId": "s2",
+      "emoji": "🌼",
+      "color": "yellow",
+      "views": 74,
+      "wishBase": 12,
+      "wishedBy": [],
+      "createdAt": "2026-11-15T04:39:53.439Z"
+    },
+    {
+      "id": "p10",
+      "name": "จานรองแก้วเรซิ่น ลายหินอ่อนทอง",
+      "category": "อื่นๆ",
+      "price": 55,
+      "cost": 22,
+      "stock": 10,
+      "leadDays": 1,
+      "pickupPlace": "หน้าโรงอาหาร",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "เรซิ่นทำมือลายหินอ่อนขาวแทรกทองคำเปลว สวยหรูวางโต๊ะเรียน",
+      "image": "/assets/products/resin-coaster.jpg",
+      "active": true,
+      "shopId": "s2",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 58,
+      "wishBase": 11,
+      "wishedBy": []
+    },
+    {
+      "id": "p11",
+      "name": "กริ๊บต๊อก (Griptok) ลายท้องฟ้าคราม",
+      "category": "อื่นๆ",
+      "price": 45,
+      "cost": 18,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "หน้าโรงอาหาร",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "ลายก้อนเมฆท้องฟ้าใส เคลือบเงาเรซิ่น จับมือถือถนัดมือ",
+      "image": "/assets/products/sky-griptok.jpg",
+      "active": true,
+      "shopId": "s2",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 66,
+      "wishBase": 12,
+      "wishedBy": []
+    },
+    {
+      "id": "p12",
+      "name": "พวงกุญแจชิบะดินโพลิเมอร์",
+      "category": "อื่นๆ",
+      "price": 59,
+      "cost": 24,
+      "stock": 9,
+      "leadDays": 1,
+      "pickupPlace": "หน้าโรงอาหาร",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "ปั้นมือด้วยดินโพลิเมอร์ เคลือบกันน้ำ แข็งแรงน่ารัก",
+      "image": "/assets/products/cactus-clay.jpg",
+      "active": true,
+      "shopId": "s2",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 54,
+      "wishBase": 9,
+      "wishedBy": []
+    }
+  ],
+  "promotions": [
+    {
+      "id": "promo-v1",
+      "shopId": "s2",
+      "type": "voucher",
+      "title": "ซื้อครบ 3 ชิ้น ลด 10 บาท",
+      "productIds": [],
+      "discountType": "amount",
+      "value": 10,
+      "minSpend": 0,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 2,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student3",
+      "minQty": 3
+    }
+  ]
+}

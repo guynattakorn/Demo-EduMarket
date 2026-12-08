@@ -1,0 +1,80 @@
+{
+  "shop": {
+    "id": "s3",
+    "name": "ชมรมวันดีดี",
+    "tagline": "เติมความสดใสให้ทุกวันเรียน",
+    "classId": "c2",
+    "members": [
+      "student4"
+    ],
+    "ownerId": "student4",
+    "boothLocation": "ใต้ตึกเรียน 3",
+    "openHours": "หลังเลิกเรียน 16:00–16:30 น.",
+    "emoji": "🍊",
+    "color": "peach",
+    "approval": "approved",
+    "verify": {
+      "realName": "ต้น (ชื่อตัวอย่าง)",
+      "room": "ธุรกิจสร้างสรรค์ · ม.4/2",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student4",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher2",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p4",
+      "name": "ส้มสดใส น้ำส้มคั้น",
+      "category": "น้ำ",
+      "price": 25,
+      "cost": 17,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "น้ำส้มคั้นสดขวดเล็ก แช่เย็นพร้อมดื่ม รับที่โรงอาหารช่วงพัก",
+      "image": "/assets/products/orange-juice.jpg",
+      "active": true,
+      "shopId": "s3",
+      "emoji": "🍊",
+      "color": "peach",
+      "views": 152,
+      "wishBase": 21,
+      "wishedBy": [
+        "student1"
+      ],
+      "createdAt": "2026-11-15T04:39:53.439Z"
+    },
+    {
+      "id": "p6",
+      "name": "บราวนี ช็อกเต็มคำ",
+      "category": "ขนม",
+      "price": 30,
+      "cost": 34,
+      "stock": 6,
+      "leadDays": 1,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "ช็อกโกแลตเข้มข้น อบสด รับจองสำหรับวันพรุ่งนี้ • มีไข่ นม แป้งสาลี",
+      "image": "/assets/products/brownie.jpg",
+      "active": true,
+      "shopId": "s3",
+      "emoji": "🍫",
+      "color": "sky",
+      "views": 98,
+      "wishBase": 15,
+      "wishedBy": [],
+      "createdAt": "2026-11-15T04:39:53.439Z"
+    }
+  ],
+  "promotions": []
+}

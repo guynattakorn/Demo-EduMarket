@@ -1,0 +1,102 @@
+{
+  "shop": {
+    "id": "s6",
+    "name": "ผลไม้เย็นใจ",
+    "tagline": "ผลไม้สดหั่นพร้อมทาน",
+    "classId": "c2",
+    "members": [
+      "student8",
+      "student10"
+    ],
+    "ownerId": "student8",
+    "boothLocation": "ใต้ตึกเรียน 3",
+    "openHours": "พักเที่ยง 12:00–13:00 น.",
+    "emoji": "",
+    "color": "lime",
+    "approval": "approved",
+    "verify": {
+      "realName": "ภีม (ชื่อตัวอย่าง)",
+      "room": "ธุรกิจสร้างสรรค์ · ม.4/2",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student8",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher2",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p107",
+      "name": "แตงโมหั่นเย็น",
+      "category": "ขนม",
+      "price": 20,
+      "cost": 7,
+      "stock": 20,
+      "leadDays": 0,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "แตงโมหวานกรอบ แช่เย็นจัด",
+      "image": "/assets/products/watermelon.jpg",
+      "active": true,
+      "shopId": "s6",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-13T02:04:00.000Z",
+      "views": 53,
+      "wishBase": 6,
+      "wishedBy": []
+    },
+    {
+      "id": "p108",
+      "name": "ข้าวเหนียวมะม่วง",
+      "category": "ขนม",
+      "price": 45,
+      "cost": 22,
+      "stock": 10,
+      "leadDays": 1,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "มะม่วงน้ำดอกไม้ ข้าวเหนียวมูนกะทิ",
+      "image": "/assets/products/mango-sticky-rice.jpg",
+      "active": true,
+      "shopId": "s6",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-13T02:04:00.000Z",
+      "views": 91,
+      "wishBase": 15,
+      "wishedBy": []
+    },
+    {
+      "id": "p109",
+      "name": "ผลไม้รวมถ้วย",
+      "category": "ขนม",
+      "price": 30,
+      "cost": 12,
+      "stock": 18,
+      "leadDays": 0,
+      "pickupPlace": "ใต้ตึกเรียน 3",
+      "pickupSlots": [
+        "พักเที่ยง"
+      ],
+      "description": "ผลไม้ตามฤดูกาล 5 อย่างในถ้วยเดียว",
+      "image": "/assets/products/fruit-cup.jpg",
+      "active": true,
+      "shopId": "s6",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-13T02:04:00.000Z",
+      "views": 44,
+      "wishBase": 5,
+      "wishedBy": []
+    }
+  ],
+  "promotions": []
+}

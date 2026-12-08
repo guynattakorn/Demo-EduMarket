@@ -401,6 +401,22 @@ async function syncAction(action, currentState) {
 }
 
 /**
+ * v73: upsert ไม่เคยลบแถว ห้องเรียน/บัญชีที่แอดมินลบจึงกลับมาทุกครั้งที่ดึงข้อมูล
+ * reducer จด id ที่ลบไว้ใน state.deletedRecords [{ table: 'classes' | 'users', id }] แล้วลบที่ Supabase ตรงนี้
+ * (คอลัมน์ที่อ้างถึงตั้ง ON DELETE SET NULL / CASCADE ไว้แล้วใน supabase/schema.sql)
+ */
+const DELETABLE = { classes: 'classes', users: 'users' };
+async function applyDeletes(records) {
+  if (!supabase || !Array.isArray(records) || !records.length) return;
+  for (const key of Object.keys(DELETABLE)) {
+    const ids = [...new Set(records.filter((r) => r && r.table === key && r.id).map((r) => String(r.id)))];
+    if (!ids.length) continue;
+    const { error } = await supabase.from(DELETABLE[key]).delete().in('id', ids);
+    if (error) console.error(`[Supabase Delete Error] ${key}:`, error.message);
+  }
+}
+
+/**
  * Sync entire state to Supabase Cloud and the local cache.
  * Tables are written in foreign-key order (classes -> users -> shops -> products -> orders -> …).
  */
@@ -417,6 +433,8 @@ async function syncFullState(state) {
     for (const level of levels) {
       await Promise.all(TABLES.filter((t) => t.level === level).map((t) => upsertTable(t, state[t.key])));
     }
+
+    await applyDeletes(state.deletedRecords);
 
     if (state.progress && typeof state.progress === 'object') {
       const progressRows = Object.entries(state.progress).map(([student_id, modules]) => ({

@@ -28,9 +28,10 @@ export function openNotification(ctx, n) {
     case "order":
       return setModal({ type: "orderDetail", id: n.targetId });
     case "shopApproval":
-      // ครูไปหน้าร้านนักเรียน (มีรายการรออนุมัติบนสุด) · แอดมินไปแท็บอนุมัติร้าน
-      if (role === "admin") return; // แอดมินอยู่หน้าจัดการระบบ แท็บ "อนุมัติร้าน"
-      return setTab("analytics");
+      // v74: ครูไปหน้าห้องเรียน บล็อก "อนุมัติร้าน" ของห้องร้านนั้น
+      if (role === "admin") return;
+      ctx.setClassFocus?.({ classId: n.classId || data.shops.find((s) => s.id === n.shopId)?.classId, section: "approve" });
+      return setTab("classroom");
     case "chat":
       if (n.shopId) return openChat({ shopId: n.shopId, buyerId: n.buyerId });
       if (n.peerId) return openChat({ peerId: n.peerId });

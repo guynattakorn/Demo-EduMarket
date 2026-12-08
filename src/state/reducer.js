@@ -21,6 +21,14 @@ const pickupText = (o) =>
   `${o.pickupType === "booth" ? "รับที่บูธ " : ""}${o.pickup}${o.time ? ` (${timeLabel(o.time)} น.)` : ""}`;
 
 /** Reducer หลักของแอป — ทุก action ที่เปลี่ยนข้อมูลผ่านฟังก์ชันนี้ */
+// v73: จด id ที่ลบ ให้เซิร์ฟเวอร์ลบแถวใน Supabase และลบบัญชีเข้าสู่ระบบด้วย (db/supabase.js applyDeletes)
+function tomb(a, table, id) {
+  a.deletedRecords = [...(a.deletedRecords || []).filter((r) => !(r.table === table && r.id === id)), { table, id, at: new Date().toISOString() }].slice(-200);
+}
+function untomb(a, table, id) {
+  if (a.deletedRecords?.length) a.deletedRecords = a.deletedRecords.filter((r) => !(r.table === table && r.id === id));
+}
+
 export function Up(state, action) {
   // Whole state pulled from the server (auto refresh / pull-to-refresh) — already migrated by the caller.
   if (action.type === "REPLACE_STATE") return action.state;
@@ -333,8 +341,8 @@ export function Up(state, action) {
       };
       shop.approval = "pending";
       const cls = a.classes.find((c) => c.id === shop.classId);
-      const reviewers = [cls?.teacherId, ...a.users.filter((u) => u.role === "admin").map((u) => u.id)].filter(Boolean);
-      [...new Set(reviewers)].forEach((id) => notify(id, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ${shop.verify.room}`, "system", { targetType: "shopApproval", shopId: shop.id }));
+      // v74: อนุมัติร้านเป็นงานของครูประจำห้อง แจ้งในแชท "แจ้งเตือนจากระบบ" ของครู
+      if (cls?.teacherId) notify(cls.teacherId, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ${shop.verify.room}`, "system", { targetType: "shopApproval", shopId: shop.id, classId: cls.id });
       break;
     }
     case "SHOP_REVIEW": {
@@ -706,8 +714,19 @@ export function Up(state, action) {
 
     // ---------------------------------------------------------------- admin & users
     case "CLASS": {
+      untomb(a, "classes", action.item.id);
       const c = a.classes.find((x) => x.id === action.item.id);
       c ? Object.assign(c, action.item) : a.classes.push(action.item);
+      break;
+    }
+    case "CLASS_REMOVE_STUDENT": {
+      // v74: ครูนำนักเรียนที่เข้าห้องผิดออก (บัญชีและร้านยังอยู่ · ร้านเดี่ยวของนักเรียนออกจากห้องด้วย)
+      const cls = a.classes.find((c) => c.id === action.classId);
+      const student = a.users.find((u) => u.id === action.user && u.role === "student");
+      if (!cls || !student || student.classId !== cls.id) return state;
+      student.classId = null;
+      a.shops.filter((s) => s.classId === cls.id && s.members.length === 1 && s.members[0] === student.id).forEach((s) => (s.classId = null));
+      notify(student.id, "ครูนำคุณออกจากห้องเรียน", `${cls.name} · ถ้าเข้าห้องผิด ใส่รหัสห้องที่ถูกต้องจากครูได้เลย`, "system", { targetType: "lessons" });
       break;
     }
     case "JOIN": {
@@ -731,6 +750,7 @@ export function Up(state, action) {
       break;
     }
     case "USER": {
+      untomb(a, "users", action.item.id);
       const u = a.users.find((x) => x.id === action.item.id);
       u ? Object.assign(u, action.item) : (a.users.push(action.item), (a.progress[action.item.id] = []));
       break;
@@ -743,12 +763,14 @@ export function Up(state, action) {
         if (s.ownerId === action.id) s.ownerId = s.members[0] || null;
       });
       delete a.progress[action.id];
+      tomb(a, "users", action.id);
       break;
     }
     case "DELETE_CLASS":
       a.classes = a.classes.filter((c) => c.id !== action.id);
       a.users.forEach((u) => u.classId === action.id && (u.classId = null));
       a.shops.forEach((s) => s.classId === action.id && (s.classId = null));
+      tomb(a, "classes", action.id);
       break;
     case "MOCK": {
       const p = a.products.find((x) => x.id === action.productId);

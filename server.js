@@ -135,6 +135,11 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, result.success ? 200 : 400, result);
       }
 
+      if (cleanUrl === '/api/auth/account' && req.method === 'POST') {
+        const result = auth.upsertAccount(await parseBody(req));
+        return sendJson(res, result.success ? 200 : 400, result);
+      }
+
       if (cleanUrl === '/api/auth/accounts' && req.method === 'GET') {
         return sendJson(res, 200, auth.getQuickAccounts());
       }
@@ -162,6 +167,7 @@ const server = http.createServer(async (req, res) => {
           return sendJson(res, 400, { error: 'State object is required' });
         }
         const result = await db.syncFullState(state);
+        auth.removeAccounts((state.deletedRecords || []).filter((r) => r && r.table === 'users').map((r) => r.id));
         return sendJson(res, 200, { success: true, ...result, savedAt: new Date().toISOString() });
       }
 

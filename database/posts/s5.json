@@ -1,0 +1,259 @@
+{
+  "shop": {
+    "id": "s5",
+    "name": "อบอุ่นเบเกอรี่",
+    "tagline": "ขนมอบใหม่ทุกเช้าวันจันทร์–ศุกร์",
+    "classId": "c1",
+    "members": [
+      "student7",
+      "student9"
+    ],
+    "ownerId": "student7",
+    "boothLocation": "โรงอาหารกลาง",
+    "openHours": "พักเช้า 10:20–10:40 น.",
+    "emoji": "",
+    "color": "peach",
+    "approval": "approved",
+    "verify": {
+      "realName": "แพรว (ชื่อตัวอย่าง)",
+      "room": "ผู้ประกอบการรุ่นจิ๋ว · ม.4/1",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student7",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher1",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p104",
+      "name": "ครัวซองต์เนยสด",
+      "category": "ขนม",
+      "price": 30,
+      "cost": 13,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "อบเช้าวันนี้ กรอบนอกนุ่มใน",
+      "image": "/assets/products/croissant.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "peach",
+      "createdAt": "2026-11-14T02:47:00.000Z",
+      "views": 72,
+      "wishBase": 10,
+      "wishedBy": []
+    },
+    {
+      "id": "p105",
+      "name": "คุกกี้ช็อกชิป 3 ชิ้น",
+      "category": "ขนม",
+      "price": 25,
+      "cost": 9,
+      "stock": 24,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "ช็อกโกแลตชิปเต็มคำ ถุงละ 3 ชิ้น",
+      "image": "/assets/products/cookies.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "peach",
+      "createdAt": "2026-11-14T02:47:00.000Z",
+      "views": 66,
+      "wishBase": 9,
+      "wishedBy": []
+    },
+    {
+      "id": "p106",
+      "name": "มัฟฟินบลูเบอร์รี่",
+      "category": "ขนม",
+      "price": 28,
+      "cost": 11,
+      "stock": 12,
+      "leadDays": 1,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "บลูเบอร์รี่สดในเนื้อมัฟฟิน สั่งล่วงหน้า 1 วัน",
+      "image": "/assets/products/muffin.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "peach",
+      "createdAt": "2026-11-14T02:47:00.000Z",
+      "views": 38,
+      "wishBase": 4,
+      "wishedBy": []
+    },
+    {
+      "id": "p24",
+      "name": "ซอฟต์คุกกี้สมอร์ ช็อกมาร์ชแมลโลว์",
+      "category": "ขนม",
+      "price": 32,
+      "cost": 14,
+      "stock": 18,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "คุกกี้เนื้อนุ่ม ช็อกโกแลตเข้มข้น ท็อปมาร์ชแมลโลว์ย่างหอม",
+      "image": "/assets/products/smores-cookie.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 88,
+      "wishBase": 16,
+      "wishedBy": []
+    },
+    {
+      "id": "p23",
+      "name": "วาฟเฟิลช็อกโกแลตชิป กรอบนอกนุ่มใน",
+      "category": "ขนม",
+      "price": 35,
+      "cost": 15,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "อบสดใหม่ก่อนพักเที่ยง หอมเนยสด ช็อกชิปเยิ้มเต็มคำ",
+      "image": "/assets/products/choc-waffle.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 71,
+      "wishBase": 13,
+      "wishedBy": []
+    },
+    {
+      "id": "p7",
+      "name": "เค้กกล้วยหอมทองครีมชีส",
+      "category": "ขนม",
+      "price": 38,
+      "cost": 18,
+      "stock": 14,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "เค้กกล้วยหอมเนื้อฉ่ำ ท็อปครีมชีสเนียนนุ่ม โรยวอลนัทอบ",
+      "image": "/assets/products/banana-cake.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 68,
+      "wishBase": 12,
+      "wishedBy": []
+    },
+    {
+      "id": "p8",
+      "name": "คุกกี้ข้าวโอ๊ตแครนเบอร์รี่",
+      "category": "ขนม",
+      "price": 29,
+      "cost": 12,
+      "stock": 20,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "หอมข้าวโอ๊ต หวานน้อย แครนเบอร์รี่หนึบเต็มชิ้น กินเพลิน",
+      "image": "/assets/products/oatmeal-cookie.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 52,
+      "wishBase": 8,
+      "wishedBy": []
+    },
+    {
+      "id": "p9",
+      "name": "ขนมปังปิ้งสังขยาใบเตยแท้",
+      "category": "ขนม",
+      "price": 32,
+      "cost": 14,
+      "stock": 16,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "ขนมปังเนยสดปิ้งกรอบนอกนุ่มใน เสิร์ฟคู่สังขยาใบเตยคั้นสด",
+      "image": "/assets/products/pandan-toast.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 61,
+      "wishBase": 10,
+      "wishedBy": []
+    },
+    {
+      "id": "p25",
+      "name": "ปังกระเทียมครีมชีส เกาหลีโฮมเมด",
+      "category": "ขนม",
+      "price": 39,
+      "cost": 18,
+      "stock": 12,
+      "leadDays": 0,
+      "pickupPlace": "โรงอาหารกลาง",
+      "pickupSlots": [
+        "พักเช้า"
+      ],
+      "description": "ขนมปังนุ่มสอดไส้ครีมชีสเต็มก้อน ชุบซอสเนยกระเทียมอบหอม",
+      "image": "/assets/products/garlic-cream-bread.jpg",
+      "active": true,
+      "shopId": "s5",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 79,
+      "wishBase": 14,
+      "wishedBy": []
+    }
+  ],
+  "promotions": [
+    {
+      "id": "promo-v2",
+      "shopId": "s5",
+      "type": "voucher",
+      "title": "ซื้อครบ 3 ชิ้น ลด 10%",
+      "productIds": [],
+      "discountType": "percent",
+      "value": 10,
+      "minSpend": 0,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 4,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student7",
+      "minQty": 3
+    }
+  ]
+}

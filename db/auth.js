@@ -107,6 +107,16 @@ async function login(username, password) {
     ...(matched.phone ? { phone: matched.phone } : {}),
   };
 
+  // v73: บัญชีที่แอดมินลบแล้ว / ชื่อ-ห้องที่แอดมินแก้ ใช้ข้อมูลล่าสุดของแอป
+  try {
+    const state = await getState();
+    if (Array.isArray(state?.users) && state.users.length) {
+      const row = state.users.find((u) => u.id === matched.id);
+      if (!row) return { success: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+      userRecord = { ...userRecord, name: row.name, role: row.role, classId: row.classId ?? null, ...(row.phone ? { phone: row.phone } : {}) };
+    }
+  } catch (e) {}
+
   if (sb) {
     try {
       const { data: dbUser } = await sb.from('users').select('*').eq('id', matched.id).single();
@@ -252,6 +262,38 @@ async function register({ name, username, password, phone = '', role = 'student'
 }
 
 /**
+ * v73: แอดมิน/ครูเพิ่มบัญชีในแอป -> สร้างบัญชีเข้าสู่ระบบด้วย (เดิมเพิ่มแค่ในรายชื่อ เข้าสู่ระบบไม่ได้)
+ * แก้ไขบัญชีเดิม: อัปเดตชื่อ/ห้อง และเปลี่ยนรหัสผ่านเมื่อส่งมา
+ */
+function upsertAccount({ id, username, password, name, role, classId = null }) {
+  if (!id || !name || !role) return { success: false, error: 'ข้อมูลบัญชีไม่ครบ' };
+  const creds = loadCredentials();
+  const cleanUser = String(username || id).trim().toLowerCase();
+  const cleanPass = String(password || '').trim();
+  const existing = creds.find((c) => c.id === id);
+  if (creds.some((c) => c.id !== id && (c.username.toLowerCase() === cleanUser || c.id.toLowerCase() === cleanUser))) {
+    return { success: false, error: 'ชื่อผู้ใช้นี้มีคนใช้แล้ว' };
+  }
+  if (!existing && cleanPass.length < 6) return { success: false, error: 'รหัสผ่านอย่างน้อย 6 ตัว' };
+  if (existing) {
+    Object.assign(existing, { name, role, classId });
+    if (cleanPass) existing.password = cleanPass;
+  } else {
+    creds.push({ id, username: cleanUser, password: cleanPass, name, role, avatar: '', classId });
+  }
+  saveCredentials(creds);
+  return { success: true };
+}
+
+/** บัญชีที่ถูกลบในแอป เข้าสู่ระบบไม่ได้อีก */
+function removeAccounts(ids) {
+  if (!Array.isArray(ids) || !ids.length) return;
+  const creds = loadCredentials();
+  const left = creds.filter((c) => !ids.includes(c.id) || c.id === 'admin1');
+  if (left.length !== creds.length) saveCredentials(left);
+}
+
+/**
  * List sample quick login accounts
  */
 function getQuickAccounts() {
@@ -266,6 +308,8 @@ function getQuickAccounts() {
 }
 
 module.exports = {
+  upsertAccount,
+  removeAccounts,
   login,
   register,
   getQuickAccounts,

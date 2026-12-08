@@ -1,0 +1,215 @@
+{
+  "shop": {
+    "id": "s8",
+    "name": "ไหมพรมยิ้ม",
+    "tagline": "ของถักมือ ชิ้นเดียวในโรงเรียน",
+    "classId": "c1",
+    "members": [
+      "student11",
+      "student5"
+    ],
+    "ownerId": "student11",
+    "boothLocation": "หน้าห้องพักครู",
+    "openHours": "หลังเลิกเรียน 15:30–16:30 น.",
+    "emoji": "",
+    "color": "pink",
+    "approval": "approved",
+    "verify": {
+      "realName": "เบลล่า (ชื่อตัวอย่าง)",
+      "room": "ผู้ประกอบการรุ่นจิ๋ว · ม.4/1",
+      "studentNo": "",
+      "payName": "ร้านตัวอย่าง (ห้ามโอนจริง)",
+      "payOwner": "self",
+      "promptpay": "0000000000",
+      "submittedBy": "student11",
+      "submittedAt": "2026-11-20T08:00:00.000Z",
+      "reviewedBy": "teacher1",
+      "reviewedAt": "2026-11-21T08:00:00.000Z"
+    }
+  },
+  "products": [
+    {
+      "id": "p113",
+      "name": "ตะกร้าโครเชต์ใส่ของ",
+      "category": "อื่นๆ",
+      "price": 89,
+      "cost": 38,
+      "stock": 6,
+      "leadDays": 3,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "ถักจากเชือกผ้าคอตตอน ใส่ปากกาหรือของจุกจิก",
+      "image": "/assets/products/crochet-basket.jpg",
+      "active": true,
+      "shopId": "s8",
+      "emoji": "",
+      "color": "pink",
+      "createdAt": "2026-11-11T02:18:00.000Z",
+      "views": 49,
+      "wishBase": 11,
+      "wishedBy": []
+    },
+    {
+      "id": "p114",
+      "name": "ยางรัดผมผ้าลายดอก",
+      "category": "อื่นๆ",
+      "price": 29,
+      "cost": 9,
+      "stock": 30,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "ผ้าคอตตอนลายดอก ไม่ดึงผม",
+      "image": "/assets/products/scrunchies.jpg",
+      "active": true,
+      "shopId": "s8",
+      "emoji": "",
+      "color": "pink",
+      "createdAt": "2026-11-11T02:18:00.000Z",
+      "views": 63,
+      "wishBase": 14,
+      "wishedBy": []
+    },
+    {
+      "id": "p115",
+      "name": "กระเป๋าผ้าลายหัวใจ",
+      "category": "อื่นๆ",
+      "price": 120,
+      "cost": 55,
+      "stock": 5,
+      "leadDays": 5,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "เย็บมือ ใส่หนังสือ A4 ได้",
+      "image": "/assets/products/tote-bag.jpg",
+      "active": true,
+      "shopId": "s8",
+      "emoji": "",
+      "color": "pink",
+      "createdAt": "2026-11-11T02:18:00.000Z",
+      "views": 41,
+      "wishBase": 9,
+      "wishedBy": []
+    },
+    {
+      "id": "p21",
+      "name": "พวงกุญแจดอกทิวลิปไหมพรม",
+      "category": "อื่นๆ",
+      "price": 49,
+      "cost": 18,
+      "stock": 14,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "ถักมือทุกดอก สีพาสเทลละมุน ห้อยกระเป๋านักเรียนน่ารักมาก",
+      "image": "/assets/products/tulip-keychain.jpg",
+      "active": true,
+      "shopId": "s8",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 76,
+      "wishBase": 15,
+      "wishedBy": []
+    },
+    {
+      "id": "p20",
+      "name": "เคสใส่ยาดมหงส์ไทย ไหมพรมรูปเป็ด",
+      "category": "อื่นๆ",
+      "price": 59,
+      "cost": 24,
+      "stock": 10,
+      "leadDays": 1,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "ปลอกถักไหมพรมเป็ดน้อย พอดีกระปุกยาดมหงส์ไทย พกง่ายไม่หล่น",
+      "image": "/assets/products/duck-inhaler-case.jpg",
+      "active": true,
+      "shopId": "s8",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 83,
+      "wishBase": 17,
+      "wishedBy": []
+    },
+    {
+      "id": "p22",
+      "name": "กระเป๋าเหรียญไหมพรมถักมีซับใน",
+      "category": "อื่นๆ",
+      "price": 65,
+      "cost": 28,
+      "stock": 8,
+      "leadDays": 2,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "ถักแน่นมีซับในผ้าคอตตอนพร้อมซิป ใส่เหรียญและหูฟังได้",
+      "image": "/assets/products/crochet-basket.jpg",
+      "active": true,
+      "shopId": "s8",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 47,
+      "wishBase": 8,
+      "wishedBy": []
+    },
+    {
+      "id": "p26",
+      "name": "พวงกุญแจหัวใจไหมพรม มินิมอล",
+      "category": "อื่นๆ",
+      "price": 39,
+      "cost": 15,
+      "stock": 15,
+      "leadDays": 0,
+      "pickupPlace": "หน้าห้องพักครู",
+      "pickupSlots": [
+        "หลังเลิกเรียน"
+      ],
+      "description": "หัวใจไหมพรมทรงพอง สีพาสเทลมินิมอล ห้อยกระเป๋าหรือกุญแจ",
+      "image": "/assets/products/tote-bag.jpg",
+      "active": true,
+      "shopId": "s8",
+      "emoji": "",
+      "color": "lime",
+      "createdAt": "2026-11-30T04:39:53.440Z",
+      "views": 49,
+      "wishBase": 9,
+      "wishedBy": []
+    }
+  ],
+  "promotions": [
+    {
+      "id": "promo-d3",
+      "shopId": "s8",
+      "type": "discount",
+      "title": "ลด 10 บาท กระเป๋าผ้าลายหัวใจ",
+      "productIds": [
+        "p115"
+      ],
+      "discountType": "amount",
+      "value": 10,
+      "minSpend": 0,
+      "code": null,
+      "maxUses": 0,
+      "usedCount": 2,
+      "expiresAt": null,
+      "active": true,
+      "createdAt": "2026-12-03T04:39:53.444Z",
+      "createdBy": "student11",
+      "minQty": 0
+    }
+  ]
+}
