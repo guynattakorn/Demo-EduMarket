@@ -109,7 +109,7 @@ export function ProductFormModal({ id, shopId }) {
             </Field>
           </div>
           <Field label="ต้นทุนต่อชิ้น (บาท)">
-            <input type="number" min="0" max="99999" step="0.01" inputMode="decimal" value={form.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="เว้นว่างได้" />
+            <input type="number" min="0" max="99999" step="0.01" inputMode="decimal" required={true} value={form.cost ?? ""} onChange={(e) => set("cost", e.target.value)} placeholder="เช่น 15" />
           </Field>
           {margin !== null && (
             <div className={"pform-margin tabular" + (margin < 0 ? " is-loss" : margin === 0 ? " is-even" : " is-profit")} role="status">

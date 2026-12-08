@@ -134,12 +134,27 @@ export function MyShopPage() {
         </div>
       </section>
 
-      {/* Block 3: management tabs */}
-      <div className="shop-tabs" role="tablist" aria-label="จัดการร้าน">
-        {TABS.map(([key, label]) => (
-          <button role="tab" aria-selected={tab === key} className={tab === key ? "selected" : ""} onClick={() => selectTab(key)} key={key}>
-            {label}
-            {key === "orders" && pending.length > 0 && <b className="pill-count">{pending.length}</b>}
+      {/* Block 3: 3-Column Grab Merchant Style Menu Cards */}
+      <div className="shop-menu-grid" role="tablist" aria-label="จัดการร้าน">
+        {[
+          { key: "orders", icon: "bag", label: "ออเดอร์", count: pending.length > 0 ? `${pending.length} รอส่ง` : `${orderCount.delivered} สำเร็จ`, badge: pending.length },
+          { key: "inventory", icon: "box", label: "สินค้า & โปร", count: `${products.length} ชิ้น`, badge: 0 },
+          { key: "insights", icon: "chart", label: "สรุปผล", count: "Learning Loop", badge: 0 },
+        ].map((item) => (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === item.key}
+            className={"shop-menu-card" + (tab === item.key ? " is-active" : "")}
+            onClick={() => selectTab(item.key)}
+            key={item.key}
+          >
+            <span className="shop-menu-ico" aria-hidden="true">
+              <Icon name={item.icon} size={19} />
+              {item.badge > 0 && <b className="shop-menu-badge tabular">{item.badge}</b>}
+            </span>
+            <strong>{item.label}</strong>
+            <small className="tabular">{item.count}</small>
           </button>
         ))}
       </div>
@@ -249,9 +264,11 @@ function ShopAlerts({ shop }) {
 
 function InsightsTab({ shop }) {
   const { data } = Q();
+  const products = data.products.filter((p) => p.shopId === shop.id);
   // "rounds" สรุปผล Learning Loop เรียลไทม์ (ค่าเริ่มต้น) | "analysis" เทียบตลาด
   const [view, setView] = useState("rounds");
-  const [roundsProductId, setRoundsProductId] = useState(null);
+  const [selectedProductId, setSelectedProductId] = useState(() => products[0]?.id || "");
+  const activeProductId = products.some((p) => p.id === selectedProductId) ? selectedProductId : products[0]?.id || "";
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
   const VIEWS = [
     ["rounds", "สรุปผล & AI"],
@@ -259,20 +276,56 @@ function InsightsTab({ shop }) {
   ];
   return (
     <div className="stack insights-tab">
-      <div className="insights-subnav" role="tablist" aria-label="มุมมองของ Learning Loop">
-        {VIEWS.map(([key, label]) => (
-          <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
-            {label}
-          </button>
-        ))}
+      {/* การ์ดควบคุมรวมก้อนเดียว: เลือกสินค้าในร้าน + สลับมุมมอง สรุปผล & AI / เทียบตลาด */}
+      <div className="ll2-control-card">
+        {products.length > 1 && (
+          <div className="ll2-control-prods">
+            <div className="ll2-prod-card-head">
+              <span>สินค้าในร้าน ({products.length})</span>
+              <small>แตะเพื่อดูรายสินค้า</small>
+            </div>
+            <div className="ll2-prod-bar" role="tablist" aria-label="เลือกสินค้าในร้าน">
+              {products.map((p) => {
+                const isActive = p.id === activeProductId;
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    className={"ll2-prod-pill" + (isActive ? " active" : "")}
+                    onClick={() => setSelectedProductId(p.id)}
+                  >
+                    {p.image ? (
+                      <img src={p.image} alt="" className="ll2-prod-thumb" />
+                    ) : (
+                      <span className="ll2-prod-dot" aria-hidden="true">🛍️</span>
+                    )}
+                    <span className="truncate">{p.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        <div className="insights-subnav" role="tablist" aria-label="มุมมองของ Learning Loop">
+          {VIEWS.map(([key, label]) => (
+            <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {view === "rounds" && <LearningLoop shop={shop} initialProductId={roundsProductId} key={roundsProductId || "all"} />}
+      {view === "rounds" && <LearningLoop shop={shop} selectedProductId={activeProductId} hideProductPicker />}
       {view === "analysis" && (
         <ShopAnalysis
           shop={shop}
+          selectedProductId={activeProductId}
+          hideProductPicker
           onOpenRounds={(productId) => {
-            setRoundsProductId(productId);
+            if (productId) setSelectedProductId(productId);
             setView("rounds");
           }}
         />

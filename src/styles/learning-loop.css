@@ -14,39 +14,146 @@
   margin: 0;
 }
 
-/* Subnav Segmented Control (สรุปผล & AI | เทียบตลาด) */
+/* ==========================================================================
+   Main Shop 3-Column Shortcut Cards (Grab Merchant / Wongnai POS Style)
+   ========================================================================== */
+.shop-menu-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.shop-menu-card {
+  appearance: none;
+  border: 1.5px solid rgba(17, 19, 21, 0.08);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.96);
+  padding: 12px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  cursor: pointer;
+  color: var(--ink-2);
+  font: inherit;
+  box-shadow: 0 2px 8px -4px rgba(17, 19, 21, 0.08);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.shop-menu-card:active {
+  transform: scale(0.98);
+}
+.shop-menu-ico {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #f4f5f7;
+  color: var(--ink-2);
+  display: inline-grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+.shop-menu-badge {
+  position: absolute;
+  top: -4px;
+  right: -6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.shop-menu-card strong {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.2;
+}
+.shop-menu-card small {
+  font-size: 11px;
+  color: var(--muted);
+  line-height: 1.2;
+}
+.shop-menu-card.is-active {
+  background: #ffffff;
+  border-color: var(--ink);
+  box-shadow: 0 4px 14px -6px rgba(17, 19, 21, 0.18);
+}
+.shop-menu-card.is-active .shop-menu-ico {
+  background: var(--primary, #c6fa31);
+  color: var(--ink);
+}
+
+/* Unified Control Card (Shop Products + Underline Subnav in 1 clean card) */
+.ll2-control-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(17, 19, 21, 0.08);
+  border-radius: 16px;
+  box-shadow: 0 2px 8px -4px rgba(17, 19, 21, 0.08);
+  display: flex;
+  flex-direction: column;
+}
+.ll2-control-prods {
+  padding: 10px 12px 10px;
+  border-bottom: 1px solid #f0f1f3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Subnav Clean Underline Tabs (สรุปผล & AI | เทียบตลาด — inside unified card) */
 .insights-subnav {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px;
-  padding: 4px;
-  border-radius: 14px;
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid rgba(17, 19, 21, 0.08);
-  box-shadow: 0 2px 8px -4px rgba(17, 19, 21, 0.08);
+  background: transparent;
+  padding: 0 6px;
 }
 .insights-subnav button {
   appearance: none;
-  border: 0;
-  min-height: 38px;
-  padding: 6px 12px;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
+  position: relative;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  min-height: 42px;
+  padding: 8px 10px;
+  background: transparent !important;
+  color: var(--muted) !important;
   font: inherit;
   font-size: 13.5px;
-  font-weight: 600;
+  font-weight: 600 !important;
   cursor: pointer;
-  transition: background 0.14s ease, color 0.14s ease;
 }
 .insights-subnav button.active {
+  background: transparent !important;
+  color: var(--ink) !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+.insights-subnav button.active::after {
+  content: "";
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 0;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
   background: var(--ink);
-  color: #ffffff;
-  font-weight: 700;
 }
 
 /* Labeled Shop Product Switcher Card */
 .ll2-prod-card {
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   background: rgba(255, 255, 255, 0.96);
   border: 1px solid rgba(17, 19, 21, 0.07);
   border-radius: 16px;
@@ -513,6 +620,21 @@
 .dot-m {
   background: #3b82f6;
 }
+.dot-o {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  display: inline-block;
+  background: #8b5cf6;
+}
+.ll2-ig-other {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--muted);
+}
 .ll2-grade-chips {
   display: flex;
   flex-wrap: wrap;
@@ -785,15 +907,28 @@
   font-size: 13.5px;
   color: var(--ink);
 }
-.la2-bar-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+.la2-bullet {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: #e5e7eb;
 }
-.la2-bar-row {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+.la2-bullet-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: #10b981;
+}
+.la2-bullet-mid {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: var(--ink);
+  transform: translateX(-50%);
 }
 .la2-bar-meta {
   display: flex;
@@ -806,20 +941,141 @@
   color: var(--ink);
   font-size: 13px;
 }
-.la2-bar-track {
-  height: 8px;
-  border-radius: 999px;
-  background: #e9ecef;
-  overflow: hidden;
+.la2-bar-meta b {
+  color: var(--ink-2);
+  font-weight: 600;
 }
-.la2-bar-track i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
+.la2-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 12px;
+  color: var(--muted);
 }
-.la2-bar-track i.is-ours {
+.la2-legend span,
+.la2-meta-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.la2-swatch {
+  display: inline-block;
+  flex-shrink: 0;
+}
+.la2-swatch.is-ours {
+  width: 12px;
+  height: 7px;
+  border-radius: 999px;
   background: #10b981;
 }
-.la2-bar-track i.is-mid {
-  background: #94a3b8;
+.la2-swatch.is-mid {
+  width: 3px;
+  height: 12px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+/* ==========================================================================
+   Instagram Post Insights Layout (4-Icon Strip + Centered Ring + Key-Value)
+   ========================================================================== */
+.ll2-ig-icons {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  text-align: center;
+  padding: 2px 0;
+}
+.ll2-ig-icon-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--ink);
+}
+.ll2-ig-icon-col strong {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.ll2-ig-icon-col span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.ll2-ig-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 1px;
+}
+.ll2-ig-hero strong {
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.ll2-ig-hero span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.ll2-ig-ring-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+.ll2-ig-ring {
+  width: 84px;
+  height: 84px;
+  display: block;
+}
+.ll2-ig-side {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ll2-ig-side.is-left {
+  align-items: flex-end;
+  text-align: right;
+}
+.ll2-ig-side.is-right {
+  align-items: flex-start;
+  text-align: left;
+}
+.ll2-ig-side strong {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.ll2-ig-side span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ll2-ig-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ll2-ig-kv {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.ll2-ig-kv strong {
+  font-weight: 700;
+  color: var(--ink);
+}
+.ll2-ig-kv small {
+  font-weight: 500;
+  color: var(--muted);
 }

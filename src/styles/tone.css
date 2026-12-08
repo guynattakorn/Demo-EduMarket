@@ -40,7 +40,6 @@
   color: var(--primary-ink) !important;
 }
 .pill-row button.selected,
-.insights-subnav button.active,
 .ll-prod-chip.active,
 .ll-round-tab.active,
 .ll-compare-btn.active,
@@ -50,9 +49,6 @@
   border-color: #bef264 !important;
   color: var(--ink) !important;
   font-weight: 600;
-}
-.insights-subnav button.active {
-  box-shadow: inset 0 0 0 1px #bef264;
 }
 .ll-prod-chip.active .ll-prod-count {
   background: #fff;

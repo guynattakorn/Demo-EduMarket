@@ -121,6 +121,8 @@ function computeRealFunnel(state, shopId, product, orderedQty) {
         : null;
   return {
     impressions,
+    wishedCount,
+    chatCount: chatBuyers.size,
     inquiries,
     inquiriesPctNum,
     convFromInqNum,
@@ -133,7 +135,7 @@ function computeRealBuyerDemographics(state, shopId, productId) {
   const userMap = new Map((state?.users || []).map((u) => [u.id, u]));
   const classMap = new Map((state?.classes || []).map((c) => [c.id, c.name || ""]));
   const seenBuyers = new Set();
-  const genderCounts = { F: 0, M: 0, U: 0 };
+  const genderCounts = { F: 0, M: 0, O: 0, U: 0 };
   const gradeCounts = new Map();
 
   for (const o of state?.orders || []) {
@@ -144,7 +146,7 @@ function computeRealBuyerDemographics(state, shopId, productId) {
     seenBuyers.add(o.buyer);
 
     const u = userMap.get(o.buyer);
-    const g = u?.gender === "F" ? "F" : u?.gender === "M" ? "M" : "U";
+    const g = u?.gender === "F" ? "F" : u?.gender === "M" ? "M" : u?.gender === "O" ? "O" : "U";
     genderCounts[g] += 1;
 
     let gradeLabel = "ไม่ระบุชั้น";
@@ -163,9 +165,10 @@ function computeRealBuyerDemographics(state, shopId, productId) {
   const totalBuyers = seenBuyers.size;
   if (totalBuyers === 0) return null;
 
-  const knownGender = genderCounts.F + genderCounts.M;
+  const knownGender = genderCounts.F + genderCounts.M + genderCounts.O;
   const femalePct = knownGender > 0 ? Math.round((genderCounts.F / knownGender) * 100) : 0;
-  const malePct = knownGender > 0 ? 100 - femalePct : 0;
+  const malePct = knownGender > 0 ? Math.round((genderCounts.M / knownGender) * 100) : 0;
+  const otherPct = knownGender > 0 ? Math.max(0, 100 - femalePct - malePct) : 0;
 
   const gradeOrder = ["ม.1", "ม.2", "ม.3", "ม.4", "ม.5", "ม.6", "ครู", "ไม่ระบุชั้น"];
   const grades = [...gradeCounts.entries()]
@@ -181,9 +184,11 @@ function computeRealBuyerDemographics(state, shopId, productId) {
     knownGender,
     femaleCount: genderCounts.F,
     maleCount: genderCounts.M,
+    otherCount: genderCounts.O,
     unknownGenderCount: genderCounts.U,
     femalePct,
     malePct,
+    otherPct,
     grades,
   };
 }
@@ -207,7 +212,7 @@ function GeminiMark({ size = 18 }) {
   );
 }
 
-export function LearningLoop({ shop, initialProductId }) {
+export function LearningLoop({ shop, initialProductId, selectedProductId, hideProductPicker = false }) {
   const { data, dispatch, toast, setModal, user } = Q();
   const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
   const allRounds = useMemo(
@@ -216,17 +221,19 @@ export function LearningLoop({ shop, initialProductId }) {
   );
 
   const defaultProductId = useMemo(() => {
+    if (selectedProductId && products.some((p) => p.id === selectedProductId)) return selectedProductId;
     if (initialProductId && products.some((p) => p.id === initialProductId)) return initialProductId;
     const withRound = products.find((p) => allRounds.some((r) => r.productId === p.id));
     return withRound?.id || products[0]?.id || "";
-  }, [products, allRounds, initialProductId]);
+  }, [products, allRounds, initialProductId, selectedProductId]);
 
-  const [productId, setProductId] = useState(defaultProductId);
+  const [localProductId, setLocalProductId] = useState(defaultProductId);
+  const productId = selectedProductId && products.some((p) => p.id === selectedProductId) ? selectedProductId : localProductId;
   useEffect(() => {
-    if (!products.some((p) => p.id === productId)) {
-      setProductId(defaultProductId);
+    if (!products.some((p) => p.id === localProductId)) {
+      setLocalProductId(defaultProductId);
     }
-  }, [products, productId, defaultProductId]);
+  }, [products, localProductId, defaultProductId]);
 
   const product = products.find((p) => p.id === productId);
   const existingRecord = useMemo(
@@ -270,7 +277,7 @@ export function LearningLoop({ shop, initialProductId }) {
   return (
     <div className="ll2-wrap">
       {/* Clear Labeled Shop Product Switcher */}
-      {products.length > 1 && (
+      {!hideProductPicker && products.length > 1 && (
         <div className="ll2-prod-card">
           <div className="ll2-prod-card-head">
             <span>สินค้าในร้าน ({products.length})</span>
@@ -286,7 +293,7 @@ export function LearningLoop({ shop, initialProductId }) {
                   role="tab"
                   aria-selected={isActive}
                   className={"ll2-prod-pill" + (isActive ? " active" : "")}
-                  onClick={() => setProductId(p.id)}
+                  onClick={() => setLocalProductId(p.id)}
                 >
                   {p.image ? (
                     <img src={p.image} alt="" className="ll2-prod-thumb" />
@@ -398,6 +405,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
           totalBuyers: realAudience.totalBuyers,
           femalePct: realAudience.femalePct,
           malePct: realAudience.malePct,
+          otherPct: realAudience.otherPct,
           grades: realAudience.grades,
         }
       : null,
@@ -594,84 +602,127 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
       </section>
 
       {/* =====================================================================
-          3. UNIFIED CUSTOMER INSIGHTS (Real Funnel + Real Buyer Gender & Grade)
+          3. UNIFIED CUSTOMER INSIGHTS (Instagram Insights Clean Layout)
           ===================================================================== */}
-      <section className="ll2-card ll2-insights">
-        <div className="ll2-sec-head">
-          <h3>เส้นทางลูกค้า</h3>
-          {hasValue(realFunnel.convFromInqNum) && (
-            <span className="ll2-tag-mint tabular">ปิดการขาย {realFunnel.convFromInq}</span>
-          )}
-        </div>
-
-        <div className="ll2-funnel">
-          <div className="ll2-fstep">
-            <div className="ll2-fhead">
-              <span>เห็นสินค้า</span>
-              <strong className="tabular">{fmtNum(realFunnel.impressions)} ครั้ง</strong>
-            </div>
-            <div className="ll2-fbar">
-              <i className="c-slate" style={{ width: realFunnel.impressions > 0 ? "100%" : "0%" }} />
-            </div>
+      <section className="ll2-card ll2-ig">
+        {/* Top 4-Icon Metric Strip (Like IG Post Insights) */}
+        <div className="ll2-ig-icons">
+          <div className="ll2-ig-icon-col">
+            <Icon name="eye" size={20} />
+            <strong className="tabular">{fmtNum(realFunnel.impressions)}</strong>
+            <span>เห็นสินค้า</span>
           </div>
-
-          <div className="ll2-fstep">
-            <div className="ll2-fhead">
-              <span>สนใจ / ทักถาม</span>
-              <strong className="tabular">
-                {fmtNum(realFunnel.inquiries)} คน
-                {hasValue(realFunnel.inquiriesPctNum) && <small> ({realFunnel.inquiriesPctNum}%)</small>}
-              </strong>
-            </div>
-            <div className="ll2-fbar">
-              <i className="c-lime" style={{ width: `${realFunnel.inquiries > 0 ? Math.max(8, Math.min(100, Math.round((realFunnel.inquiriesPctNum || 12) * 2))) : 0}%` }} />
-            </div>
+          <div className="ll2-ig-icon-col">
+            <Icon name="heart" size={20} />
+            <strong className="tabular">{fmtNum(realFunnel.wishedCount)}</strong>
+            <span>ถูกใจ</span>
           </div>
-
-          <div className="ll2-fstep">
-            <div className="ll2-fhead">
-              <span>สั่งซื้อจริง</span>
-              <strong className="tabular">{fmtUnit(m.orderedQty, m.unit)}</strong>
-            </div>
-            <div className="ll2-fbar">
-              <i className="c-mint" style={{ width: `${m.orderedQty > 0 ? Math.max(10, Math.min(100, m.soldPct || 30)) : 0}%` }} />
-            </div>
+          <div className="ll2-ig-icon-col">
+            <Icon name="chat" size={20} />
+            <strong className="tabular">{fmtNum(realFunnel.chatCount)}</strong>
+            <span>ทักแชท</span>
+          </div>
+          <div className="ll2-ig-icon-col">
+            <Icon name="bag" size={20} />
+            <strong className="tabular">{fmtNum(m.orderedQty)}</strong>
+            <span>สั่งซื้อ</span>
           </div>
         </div>
 
         <hr className="ll2-divider" />
 
+        {/* Centered Ring Chart + Left/Right Split Labels (Like IG Reach Ring) */}
         <div className="ll2-sec-head">
           <h3>ผู้ซื้อจริง</h3>
-          {realAudience && <span className="ll2-tag-neutral tabular">{realAudience.totalBuyers} คน</span>}
         </div>
 
-        {realAudience ? (
-          <div className="ll2-buyers">
-            {/* Clean Segmented Gender Bar */}
-            {realAudience.knownGender > 0 && (
-              <div className="ll2-gender">
-                <div className="ll2-gbar" role="img" aria-label={`หญิง ${realAudience.femalePct}% ชาย ${realAudience.malePct}%`}>
-                  {realAudience.femalePct > 0 && <i className="is-f" style={{ width: `${realAudience.femalePct}%` }} />}
-                  {realAudience.malePct > 0 && <i className="is-m" style={{ width: `${realAudience.malePct}%` }} />}
+        {realAudience ? (() => {
+          const r = 34;
+          const circ = 2 * Math.PI * r;
+          const fLen = realAudience.knownGender > 0 ? (realAudience.femalePct / 100) * circ : 0;
+          const mLen = realAudience.knownGender > 0 ? (realAudience.malePct / 100) * circ : 0;
+          const oLen = realAudience.knownGender > 0 ? (realAudience.otherPct / 100) * circ : 0;
+          return (
+            <>
+              <div className="ll2-ig-hero">
+                <strong className="tabular">{fmtNum(realAudience.totalBuyers)}</strong>
+                <span>ผู้ซื้อทั้งหมด (คน)</span>
+              </div>
+
+              <div className="ll2-ig-ring-row">
+                <div className="ll2-ig-side is-left">
+                  <strong className="tabular">{fmtNum(realAudience.femaleCount)}</strong>
+                  <span>หญิง ({realAudience.femalePct}%) <b className="dot-f" /></span>
                 </div>
-                <div className="ll2-glegend tabular">
-                  <span><b className="dot-f" /> หญิง {realAudience.femaleCount} คน ({realAudience.femalePct}%)</span>
-                  <span><b className="dot-m" /> ชาย {realAudience.maleCount} คน ({realAudience.malePct}%)</span>
+
+                <svg viewBox="0 0 88 88" className="ll2-ig-ring" role="img" aria-label={`หญิง ${realAudience.femalePct}% ชาย ${realAudience.malePct}% อื่นๆ ${realAudience.otherPct}%`}>
+                  <circle cx="44" cy="44" r={r} fill="none" stroke="#eef0f3" strokeWidth="9" />
+                  {oLen > 0 && (
+                    <circle
+                      cx="44"
+                      cy="44"
+                      r={r}
+                      fill="none"
+                      stroke="#8b5cf6"
+                      strokeWidth="9"
+                      strokeDasharray={`${oLen} ${circ - oLen}`}
+                      strokeDashoffset={-(fLen + mLen)}
+                      transform="rotate(-90 44 44)"
+                    />
+                  )}
+                  {mLen > 0 && (
+                    <circle
+                      cx="44"
+                      cy="44"
+                      r={r}
+                      fill="none"
+                      stroke="#3b82f6"
+                      strokeWidth="9"
+                      strokeDasharray={`${mLen} ${circ - mLen}`}
+                      strokeDashoffset={-fLen}
+                      transform="rotate(-90 44 44)"
+                    />
+                  )}
+                  {fLen > 0 && (
+                    <circle
+                      cx="44"
+                      cy="44"
+                      r={r}
+                      fill="none"
+                      stroke="#ec4899"
+                      strokeWidth="9"
+                      strokeDasharray={`${fLen} ${circ - fLen}`}
+                      transform="rotate(-90 44 44)"
+                    />
+                  )}
+                </svg>
+
+                <div className="ll2-ig-side is-right">
+                  <strong className="tabular">{fmtNum(realAudience.maleCount)}</strong>
+                  <span><b className="dot-m" /> ชาย ({realAudience.malePct}%)</span>
                 </div>
               </div>
-            )}
 
-            {/* Clean Inline Grade Pills (ม.1–ม.6 / ครู) */}
-            <div className="ll2-grade-chips">
-              {realAudience.grades.map((gr) => (
-                <span className="ll2-grade-chip tabular" key={gr.label}>
-                  <b>{gr.label}</b> · {gr.count} คน ({gr.pct}%)
-                </span>
-              ))}
-            </div>
-          </div>
-        ) : (
+              {realAudience.otherCount > 0 && (
+                <div className="ll2-ig-other tabular">
+                  <b className="dot-o" /> อื่นๆ {fmtNum(realAudience.otherCount)} คน ({realAudience.otherPct}%)
+                </div>
+              )}
+
+              <hr className="ll2-divider" />
+
+              {/* Clean IG-style Key-Value Rows for Grade (ม.1–ม.6 / ครู) */}
+              <div className="ll2-ig-kv-list">
+                {realAudience.grades.map((gr) => (
+                  <div className="ll2-ig-kv" key={gr.label}>
+                    <span>ระดับชั้น {gr.label}</span>
+                    <strong className="tabular">{fmtNum(gr.count)} คน <small>({gr.pct}%)</small></strong>
+                  </div>
+                ))}
+              </div>
+            </>
+          );
+        })() : (
           <p className="ll2-empty-note">ยังไม่มีออเดอร์จริงสำหรับวิเคราะห์ผู้ซื้อ</p>
         )}
       </section>

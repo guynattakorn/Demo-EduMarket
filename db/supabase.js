@@ -107,10 +107,15 @@ const TABLES = [
     toRow: (u) => ({
       id: String(u.id), name: u.name, role: u.role, avatar: u.avatar || null, class_id: u.classId || null,
       approval: u.approval || null, registered_at: u.registeredAt || null, phone: u.phone || null,
+      gender: u.gender || null, grade: u.grade || null,
     }),
     fromRow: (u) => ({
       id: u.id, name: u.name, role: u.role, avatar: u.avatar, classId: u.class_id,
-      ...(u.approval ? { approval: u.approval } : {}), ...(u.registered_at ? { registeredAt: u.registered_at } : {}), ...(u.phone ? { phone: u.phone } : {}),
+      ...(u.approval ? { approval: u.approval } : {}),
+      ...(u.registered_at ? { registeredAt: u.registered_at } : {}),
+      ...(u.phone ? { phone: u.phone } : {}),
+      ...(u.gender ? { gender: u.gender } : {}),
+      ...(u.grade ? { grade: u.grade } : {}),
     }),
     legacy: ['id', 'name', 'role', 'avatar', 'class_id'],
   },
@@ -120,10 +125,14 @@ const TABLES = [
       id: String(s.id), name: s.name, tagline: s.tagline || '', emoji: s.emoji || '🏪', color: s.color || 'lime',
       class_id: s.classId || null, members: s.members || [],
       booth_location: s.boothLocation || null, open_hours: s.openHours || null, owner_id: s.ownerId || null,
+      approval: s.approval || null, verify: s.verify || null, logo: s.logo || null,
     }),
     fromRow: (s) => ({
       id: s.id, name: s.name, tagline: s.tagline, emoji: s.emoji, color: s.color, classId: s.class_id, members: s.members || [],
       boothLocation: s.booth_location ?? undefined, openHours: s.open_hours ?? undefined, ownerId: s.owner_id ?? undefined,
+      ...(s.approval ? { approval: s.approval } : {}),
+      ...(s.verify ? { verify: s.verify } : {}),
+      ...(s.logo ? { logo: s.logo } : {}),
     }),
     legacy: ['id', 'name', 'tagline', 'emoji', 'color', 'class_id', 'members'],
   },
@@ -137,8 +146,9 @@ const TABLES = [
       // preorder is kept for older databases: true when the product needs preparation days
       preorder: leadDays(p) > 0, lead_days: leadDays(p),
       active: p.active !== false, created_at: p.createdAt || undefined,
-      // v60: จุดนัดรับที่ร้านกำหนดในโพสต์ + รูปทั้งหมด (supabase/upgrade-v60-posts.sql)
+      // v60: จุดนัดรับที่ร้านกำหนดในโพสต์ + รูปทั้งหมด + แผนสินค้า
       pickup_place: p.pickupPlace || null, pickup_slots: p.pickupSlots || [], images: p.images || [],
+      plan: p.plan || null,
     }),
     fromRow: (p) => ({
       id: p.id, shopId: p.shop_id, name: p.name, description: p.description, price: Number(p.price),
@@ -147,6 +157,7 @@ const TABLES = [
       leadDays: p.lead_days === null || p.lead_days === undefined ? (p.preorder ? 1 : 0) : Number(p.lead_days),
       createdAt: p.created_at, active: p.active !== false,
       pickupPlace: p.pickup_place || '', pickupSlots: p.pickup_slots || [], images: p.images || [],
+      ...(p.plan ? { plan: p.plan } : {}),
     }),
     legacy: ['id', 'shop_id', 'name', 'description', 'price', 'cost', 'stock', 'category', 'emoji', 'color', 'image', 'views', 'wish_base', 'wished_by', 'preorder', 'created_at'],
   },
@@ -275,6 +286,34 @@ const TABLES = [
     toRow: (l) => ({ id: String(l.id), shop_id: l.shopId, product_id: l.productId || null, type: l.type, before_val: num(l.before), after_val: num(l.after), reason: l.reason || '', actor: l.actor || null, created_at: iso(l.date) }),
     fromRow: (l) => ({ id: l.id, shopId: l.shop_id, productId: l.product_id, type: l.type, before: Number(l.before_val), after: Number(l.after_val), reason: l.reason, actor: l.actor, date: l.created_at }),
     legacy: ['id', 'shop_id', 'product_id', 'type', 'before_val', 'after_val', 'reason', 'actor', 'created_at'],
+  },
+  {
+    key: 'experiments', table: 'experiments', level: 5, order: ['created_at', false],
+    toRow: (e) => ({
+      id: String(e.id), shop_id: e.shopId || null, product_id: e.productId || null, product_name: e.productName || '',
+      actor: e.actor || null, changes: e.changes || [], hypothesis: e.hypothesis || '', note: e.note || '',
+      baseline: e.baseline || {}, created_at: iso(e.createdAt),
+    }),
+    fromRow: (e) => ({
+      id: e.id, shopId: e.shop_id, productId: e.product_id, productName: e.product_name, actor: e.actor,
+      changes: e.changes || [], hypothesis: e.hypothesis || '', note: e.note || '', baseline: e.baseline || {}, createdAt: e.created_at,
+    }),
+  },
+  {
+    key: 'homework', table: 'homework', level: 6, order: ['date', false],
+    toRow: (h) => ({ id: String(h.id), content_id: h.contentId || null, user_id: h.userId || null, answer: h.answer || '', date: iso(h.date) }),
+    fromRow: (h) => ({ id: h.id, contentId: h.content_id, userId: h.user_id, answer: h.answer || '', date: h.date }),
+  },
+  {
+    key: 'shopReports', table: 'shop_reports', level: 5, order: ['created_at', false],
+    toRow: (r) => ({
+      id: String(r.id), shop_id: r.shopId || null, reporter_id: r.reporterId || null, reason: r.reason || '',
+      detail: r.detail || '', status: r.status || 'open', resolved_by: r.resolvedBy || null, resolved_at: r.resolvedAt || null, created_at: iso(r.date || r.createdAt),
+    }),
+    fromRow: (r) => ({
+      id: r.id, shopId: r.shop_id, reporterId: r.reporter_id, reason: r.reason, detail: r.detail,
+      status: r.status || 'open', resolvedBy: r.resolved_by || undefined, resolvedAt: r.resolved_at || undefined, date: r.created_at,
+    }),
   },
 ];
 

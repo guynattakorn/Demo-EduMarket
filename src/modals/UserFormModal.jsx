@@ -88,6 +88,7 @@ export function UserFormModal({
             <option value="">ไม่ระบุ</option>
             <option value="M">ชาย</option>
             <option value="F">หญิง</option>
+            <option value="O">อื่นๆ</option>
           </select>
         </Field>
         {(o?.role || e) === "student" && (

@@ -114,7 +114,7 @@ function MetricRow({ b }) {
   const hasMed = b.median !== null && b.median !== undefined && Number.isFinite(b.median);
   const maxVal = Math.max(1, hasOurs ? Number(b.ours) : 0, hasMed ? Number(b.median) : 0);
   const oursPct = hasOurs ? Math.max(6, Math.round((Number(b.ours) / maxVal) * 100)) : 0;
-  const medPct = hasMed ? Math.max(6, Math.round((Number(b.median) / maxVal) * 100)) : 0;
+  const medPct = hasMed ? Math.min(96, Math.max(4, Math.round((Number(b.median) / maxVal) * 100))) : null;
 
   return (
     <article className="la2-bar-card">
@@ -122,26 +122,20 @@ function MetricRow({ b }) {
         <strong>{b.label}</strong>
         <Verdict tone={b.tone}>{b.verdictText}</Verdict>
       </div>
-      <div className="la2-bar-rows">
-        <div className="la2-bar-row">
-          <div className="la2-bar-meta">
-            <span>ร้านเรา</span>
-            <strong className="tabular">{hasOurs ? withUnit(b.ours, b) : "–"}</strong>
-          </div>
-          <div className="la2-bar-track">
-            <i className="is-ours" style={{ width: `${oursPct}%` }} />
-          </div>
-        </div>
+      <div className="la2-bullet" role="img" aria-label={`${b.label}: ร้านเรา ${hasOurs ? withUnit(b.ours, b) : "-"} ค่ากลางตลาด ${hasMed ? withUnit(b.median, b) : "-"}`}>
+        <i className="la2-bullet-fill" style={{ width: `${oursPct}%` }} />
+        {medPct !== null && <i className="la2-bullet-mid" style={{ left: `${medPct}%` }} title={`ค่ากลางตลาด ${withUnit(b.median, b)}`} />}
+      </div>
+      <div className="la2-bar-meta tabular">
+        <span className="la2-meta-item">
+          <i className="la2-swatch is-ours" aria-hidden="true" />
+          ร้านเรา <strong>{hasOurs ? withUnit(b.ours, b) : "–"}</strong>
+        </span>
         {hasMed && (
-          <div className="la2-bar-row">
-            <div className="la2-bar-meta">
-              <span>ค่ากลางตลาด</span>
-              <span className="tabular">{withUnit(b.median, b)}</span>
-            </div>
-            <div className="la2-bar-track">
-              <i className="is-mid" style={{ width: `${medPct}%` }} />
-            </div>
-          </div>
+          <span className="la2-meta-item">
+            <i className="la2-swatch is-mid" aria-hidden="true" />
+            ค่ากลาง <b>{withUnit(b.median, b)}</b>
+          </span>
         )}
       </div>
     </article>
@@ -163,22 +157,24 @@ function SectionHead({ n, title, children }) {
 }
 
 /** หน้า Learning Loop ของร้าน: วิเคราะห์สินค้าทีละชิ้น */
-export function ShopAnalysis({ shop, onOpenRounds }) {
+export function ShopAnalysis({ shop, onOpenRounds, selectedProductId, hideProductPicker = false }) {
   const { data, user, dispatch, toast, setModal, setTab, openSetup, openNewProduct } = Q();
   const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
   const draftProductId = useMemo(() => readDraft(user.id)?.sum?.productId || readDraft(user.id)?.d?.productId || null, [user.id, data.products]);
 
   // เริ่มที่สินค้าที่เพิ่งลงขายจากปั้นร้าน ถ้าไม่มีใช้ชิ้นที่มีคนดูมากที่สุด
   const defaultId = useMemo(() => {
+    if (selectedProductId && products.some((p) => p.id === selectedProductId)) return selectedProductId;
     const fromDraft = products.find((p) => p.id === draftProductId);
     const fromSetup = products.find((p) => p.fromSetup);
     const mostViewed = [...products].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
     return (fromDraft || fromSetup || mostViewed)?.id || "";
-  }, [products, draftProductId]);
-  const [productId, setProductId] = useState(defaultId);
+  }, [products, draftProductId, selectedProductId]);
+  const [localProductId, setLocalProductId] = useState(defaultId);
+  const productId = selectedProductId && products.some((p) => p.id === selectedProductId) ? selectedProductId : localProductId;
   useEffect(() => {
-    if (!products.some((p) => p.id === productId)) setProductId(defaultId);
-  }, [products, productId, defaultId]);
+    if (!products.some((p) => p.id === localProductId)) setLocalProductId(defaultId);
+  }, [products, localProductId, defaultId]);
 
   const product = products.find((p) => p.id === productId);
   const a = useMemo(() => (product ? analyzeProduct(data, shop, product) : null), [data, shop, product]);
@@ -241,7 +237,7 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
   return (
     <div className="la-wrap">
       {/* เลือกสินค้าในร้าน (ธีมเดียวกับหน้าสรุปผล) */}
-      {products.length > 1 && (
+      {!hideProductPicker && products.length > 1 && (
         <div className="ll2-prod-card">
           <div className="ll2-prod-card-head">
             <span>สินค้าในร้าน ({products.length})</span>
@@ -255,7 +251,7 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
                 role="tab"
                 aria-selected={p.id === productId}
                 className={"ll2-prod-pill" + (p.id === productId ? " active" : "")}
-                onClick={() => setProductId(p.id)}
+                onClick={() => setLocalProductId(p.id)}
               >
                 {p.image ? (
                   <img src={p.image} alt="" className="ll2-prod-thumb" />
@@ -279,11 +275,15 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
         </div>
       </section>
 
-      {/* 1 เทียบกับตลาด (4 ตัวหลัก แบบแท่งเทียบ 2 เส้น อ่านง่ายใน 3 วิ) */}
+      {/* 1 เทียบกับตลาด (4 ตัวหลัก แบบแท่งเทียบเส้นเดียว พร้อมสัญลักษณ์สีชัด) */}
       <section className="card la-sec">
         <SectionHead n={1} title="เทียบกับตลาด">
           เทียบกับ {fmt(a.group.products.length, 0)} สินค้าใน{a.group.label}
         </SectionHead>
+        <div className="la2-legend" aria-hidden="true">
+          <span><i className="la2-swatch is-ours" /> แถบเขียว = ร้านเรา</span>
+          <span><i className="la2-swatch is-mid" /> ขีดดำ = ค่ากลางตลาด</span>
+        </div>
         <div className="la2-bars-grid">
           {coreBenchmarks.map((b) => (
             <MetricRow b={b} key={b.key} />

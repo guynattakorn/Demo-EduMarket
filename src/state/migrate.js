@@ -90,19 +90,29 @@ export function upgradeState(state) {
     s.sellingRoundsV2 = true;
   }
 
-  // เติมเพศและระดับชั้นให้ผู้ใช้เดิมที่ยังไม่มี (ดึงระดับชั้นจากชื่อห้อง ม.1-ม.6 อัตโนมัติ)
+  // เติมเบอร์โทร เพศ และระดับชั้นให้ผู้ใช้เดิมที่ยังไม่มี (ดึงระดับชั้นจากชื่อห้อง ม.1-ม.6 อัตโนมัติ)
   const defaultDemoMeta = {
-    student1: { gender: "F", grade: "ม.4" },
-    student2: { gender: "M", grade: "ม.4" },
-    student3: { gender: "F", grade: "ม.4" },
-    student4: { gender: "M", grade: "ม.5" },
-    teacher1: { gender: "F" },
-    teacher2: { gender: "M" },
+    student1: { gender: "F", grade: "ม.4", phone: "081-234-5601" },
+    student2: { gender: "M", grade: "ม.4", phone: "081-234-5602" },
+    student3: { gender: "F", grade: "ม.4", phone: "081-234-5603" },
+    student4: { gender: "M", grade: "ม.5", phone: "081-234-5604" },
+    student5: { gender: "F", grade: "ม.4", phone: "081-234-5605" },
+    student6: { gender: "M", grade: "ม.4", phone: "081-234-5606" },
+    student7: { gender: "F", grade: "ม.5", phone: "081-234-5607" },
+    student8: { gender: "M", grade: "ม.5", phone: "081-234-5608" },
+    student9: { gender: "F", grade: "ม.6", phone: "081-234-5609" },
+    student10: { gender: "M", grade: "ม.6", phone: "081-234-5610" },
+    student11: { gender: "F", grade: "ม.3", phone: "081-234-5611" },
+    student12: { gender: "M", grade: "ม.3", phone: "081-234-5612" },
+    teacher1: { gender: "F", phone: "089-100-0001" },
+    teacher2: { gender: "M", phone: "089-100-0002" },
+    admin1: { gender: "M", phone: "089-999-0000" },
   };
   const classNameMap = new Map((s.classes || []).map((c) => [c.id, c.name || ""]));
   (s.users || []).forEach((u) => {
     const demo = defaultDemoMeta[u.id];
     if (!u.gender && demo?.gender) u.gender = demo.gender;
+    if (!u.phone && demo?.phone) u.phone = demo.phone;
     if (!u.grade && u.role === "student") {
       const cname = classNameMap.get(u.classId) || "";
       const match = cname.match(/ม\.[1-6]/);
