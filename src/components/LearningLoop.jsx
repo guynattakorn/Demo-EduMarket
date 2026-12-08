@@ -1,12 +1,9 @@
 // components/LearningLoop.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// Port ครบทั้ง 4 คอมโพเนนท์หลักจาก branch learnning-loop (edumarket_learning_loop.html)
-// 1) แบนเนอร์สรุปผลภาษาคน + 4 การ์ดการเงิน + หลอดภาพจุดคุ้มทุน (Break-Even Milestone Bar)
-// 2) ยอดการขาย & การมองเห็นสินค้า (Visibility & Sales Funnel 4 ขั้น)
-// 3) เช็คกลุ่มลูกค้า (SVG Circular Match Score Donut + กลุ่มเป้าหมาย vs กลุ่มใหม่)
-// 4) AI Gemini วิเคราะห์ 3 การ์ด (Hybrid On-Demand + Cache) + กล่องแชทถาม-ตอบเชิงลึก
+// Modern Clean Realtime Learning Loop (Hero Financial Card + Art Action Banner + Unified Customer Insights + Gemini AI Coach)
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Q } from "../state/context.js";
+import { Art } from "./Art.jsx";
 import { Button, EmptyState, Icon } from "./ui.jsx";
 import {
   MISSING_LABEL,
@@ -19,6 +16,35 @@ import {
   saleModeLabel,
 } from "../lib/learning-loop.js";
 
+function getDynamicQuickQuestions(tag) {
+  if (tag === "สต็อกใกล้หมด") {
+    return [
+      "ควรเติมสต็อกเพิ่มกี่ชิ้นดี?",
+      "ขยับราคาขึ้นอีก ฿5 จะคุ้มกว่าไหม?",
+      "สรุปแผนจัดการสต็อก 3 ข้อ",
+    ];
+  }
+  if (tag === "เร่งจุดคุ้มทุน") {
+    return [
+      "ทำยังไงให้ขายผ่านจุดคุ้มทุนไวขึ้น?",
+      "ควรจัดโปรลดราคาหรือแถมดีกว่า?",
+      "ต้นทุนจุดไหนที่ควรลดก่อน?",
+    ];
+  }
+  if (tag === "ดันยอดสั่งซื้อ") {
+    return [
+      "คนดูเยอะแต่ยังไม่สั่ง ควรลดราคาหรือเปลี่ยนรูปดี?",
+      "ควรตั้งราคาเท่าไหร่ให้เพื่อนตัดสินใจง่ายขึ้น?",
+      "ช่วยเขียนคำอธิบายสินค้าให้น่าซื้อขึ้น",
+    ];
+  }
+  return [
+    "กลุ่มผู้ซื้อตอนนี้เป็นใคร ควรโปรโมตกลุ่มไหนเพิ่ม?",
+    "ถ้าปรับราคาหรือเพิ่มโปร กำไรจะเปลี่ยนยังไง?",
+    "สรุปแนวทางพัฒนา 3 ข้อจากยอดขายจริง",
+  ];
+}
+
 function diagnoseProductAction(m, product) {
   const unit = m.unit || "ชิ้น";
   const stock = Number(product?.stock ?? 0);
@@ -27,6 +53,8 @@ function diagnoseProductAction(m, product) {
   if (!isPreorder && stock <= 2 && m.orderedQty > 0) {
     return {
       tone: "warn",
+      art: "box",
+      tint: "t-amb",
       tag: "สต็อกใกล้หมด",
       title: stock === 0 ? "สินค้าหมดสต็อกแล้ว ระวังเสียโอกาสขาย" : `เหลือสต็อกแค่ ${fmtUnit(stock, unit)}`,
       hint: "ลองเติมสต็อกเพิ่ม หรือขยับราคาขึ้นเล็กน้อยเพื่อเพิ่มกำไรต่อชิ้น",
@@ -36,6 +64,8 @@ function diagnoseProductAction(m, product) {
     const remain = Math.max(1, m.breakEvenQty - m.soldQty);
     return {
       tone: "warn",
+      art: "coin",
+      tint: "t-amb",
       tag: "เร่งจุดคุ้มทุน",
       title: `อีก ${fmtUnit(remain, unit)} จะผ่านจุดคุ้มทุน`,
       hint: "ลองจัดโปรโมชันส่วนลด หรือปรับราคาให้เพื่อนตัดสินใจสั่งง่ายขึ้น",
@@ -44,6 +74,8 @@ function diagnoseProductAction(m, product) {
   if (hasValue(m.funnel.impressions) && m.funnel.impressions >= 15 && m.orderedQty <= 2) {
     return {
       tone: "info",
+      art: "lens",
+      tint: "t-sky",
       tag: "ดันยอดสั่งซื้อ",
       title: `มีคนเห็น ${fmtNum(m.funnel.impressions)} ครั้ง แต่สั่งแค่ ${fmtUnit(m.orderedQty, unit)}`,
       hint: "ลูกค้าเห็นสินค้าแล้วแต่ยังไม่กดสั่ง ลองปรับราคาหรือเพิ่มโปรโมชันดึงดูด",
@@ -52,168 +84,48 @@ function diagnoseProductAction(m, product) {
   if (hasValue(m.breakEvenQty) && m.soldQty >= m.breakEvenQty) {
     return {
       tone: "good",
+      art: "flag",
+      tint: "t-lime",
       tag: "ต่อยอดกำไร",
       title: `ผ่านจุดคุ้มทุนแล้ว (+${fmtUnit(m.soldQty - m.breakEvenQty, unit)})`,
-      hint: "ลองทดลองปรับราคาหรือเติมสต็อกเพิ่ม แล้วดูผลเทียบก่อน-หลังได้เลย",
+      hint: "ลองปรับราคาหรือเติมสต็อกเพิ่ม แล้วติดตามผลเทียบก่อน-หลังได้เลย",
     };
   }
   return {
     tone: "info",
+    art: "bulb",
+    tint: "t-sky",
     tag: "เริ่มทดลอง",
     title: "ลองปรับราคา สต็อก หรือโปรโมชัน แล้วดูผลจริง",
-    hint: "ทุกครั้งที่ลองปรับ ระบบจะปักหมุดเทียบยอดก่อน-หลังให้อัตโนมัติ",
+    hint: "ทุกครั้งที่แก้ราคาหรือสต็อก ระบบจะเทียบยอดก่อน-หลังให้อัตโนมัติ",
   };
 }
 
-const DEFAULT_QUICK_QUESTIONS = [
-  "ทำไมยอดขายตอนนี้ถึงออกมาแบบนี้?",
-  "จุดไหนที่ทำให้เสียโอกาสทำกำไร?",
-  "สรุปแนวทางปรับปรุง 3 ข้อ",
-];
-
-const thaiShortDate = (iso) => {
-  if (!iso) return MISSING_LABEL;
-  try {
-    return new Date(iso).toLocaleDateString("th-TH", { day: "numeric", month: "short" });
-  } catch {
-    return iso;
-  }
-};
-
-/** สัญลักษณ์ Gemini (4-point curved star) */
-function GeminiMark({ size = 18 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-      <defs>
-        <linearGradient id="em-gemini-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4E86F7" />
-          <stop offset="55%" stopColor="#7B6EF6" />
-          <stop offset="100%" stopColor="#D96570" />
-        </linearGradient>
-      </defs>
-      <path
-        d="M12 2C12.75 7.4 16.6 11.25 22 12C16.6 12.75 12.75 16.6 12 22C11.25 16.6 7.4 12.75 2 12C7.4 11.25 11.25 7.4 12 2Z"
-        fill="url(#em-gemini-grad)"
-      />
-    </svg>
-  );
-}
-
-function Val({ value, format = fmtNum, unit = "" }) {
-  if (!hasValue(value)) return <span className="ll-missing">{MISSING_LABEL}</span>;
-  return <span className="tabular">{unit ? fmtUnit(value, unit) : format(value)}</span>;
-}
-
-export function LearningLoop({ shop, initialProductId }) {
-  const { data, dispatch, toast, setModal, user } = Q();
-  const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
-  const allRounds = useMemo(
-    () => (data.sellingRounds || []).filter((r) => r.shopId === shop.id),
-    [data.sellingRounds, shop.id],
-  );
-
-  const defaultProductId = useMemo(() => {
-    if (initialProductId && products.some((p) => p.id === initialProductId)) return initialProductId;
-    const withRound = products.find((p) => allRounds.some((r) => r.productId === p.id));
-    return withRound?.id || products[0]?.id || "";
-  }, [products, allRounds, initialProductId]);
-
-  const [productId, setProductId] = useState(defaultProductId);
-  useEffect(() => {
-    if (!products.some((p) => p.id === productId)) {
-      setProductId(defaultProductId);
+/** คำนวณ Funnel จากข้อมูลจริง 100% (views + wishedBy/chat + orders) */
+function computeRealFunnel(state, shopId, product, orderedQty) {
+  const impressions = Number(product?.views || 0);
+  const wishedCount = Array.isArray(product?.wishedBy) ? product.wishedBy.length : 0;
+  const chatBuyers = new Set();
+  for (const msg of state?.messages || []) {
+    if (msg.shopId === shopId && msg.from && msg.from !== product?.ownerId) {
+      chatBuyers.add(msg.from);
     }
-  }, [products, productId, defaultProductId]);
-
-  const product = products.find((p) => p.id === productId);
-  const existingRecord = useMemo(
-    () =>
-      allRounds
-        .filter((r) => r.productId === productId)
-        .sort((a, b) => Number(b.roundNo || 0) - Number(a.roundNo || 0))[0] || null,
-    [allRounds, productId],
-  );
-
-  // อัปเดตข้อมูลแบบเรียลไทม์ต่อเนื่องโดยไม่ต้องเปิด/ปิดรอบ
-  const liveRecord = useMemo(() => {
-    if (!product) return null;
-    if (existingRecord) {
-      return {
-        ...existingRecord,
-        status: "active",
-        price: hasValue(product.price) ? Number(product.price) : existingRecord.price,
-      };
-    }
-    return {
-      ...buildDefaultRoundFromProduct(product, 1),
-      id: `live-${product.id}`,
-      status: "active",
-      startedAt: null,
-    };
-  }, [existingRecord, product]);
-
-  if (!products.length) {
-    return (
-      <EmptyState icon="chart" hint="เพิ่มสินค้าในร้านก่อนเพื่อเริ่มดูสรุปผลแบบเรียลไทม์">
-        ยังไม่มีสินค้าสำหรับสรุปผล
-      </EmptyState>
-    );
   }
-
-  return (
-    <div className="ll-wrap">
-      {/* Page Title & Shop Meta */}
-      <div className="ll-hero-head">
-        <div>
-          <h2 className="ll-hero-title">Learning Loop • วิเคราะห์ยอดขายเรียลไทม์</h2>
-          <p className="ll-hero-sub">อัปเดตยอดขายจริง การมองเห็นสินค้า กลุ่มลูกค้า และคำแนะนำจาก AI Gemini ต่อเนื่อง</p>
-        </div>
-        <span className="ll-meta-pill tabular">
-          <span className="ll-live-dot" aria-hidden="true" />
-          ร้าน <strong>{shop.name}</strong> • อัปเดตสด
-        </span>
-      </div>
-
-      {/* Floating Pill Product Switcher */}
-      <div className="ll-product-bar" role="tablist" aria-label="เลือกสินค้าเพื่อดูผล Learning Loop">
-        {products.map((p) => {
-          const latest = allRounds
-            .filter((r) => r.productId === p.id)
-            .sort((a, b) => Number(b.roundNo || 0) - Number(a.roundNo || 0))[0];
-          const modeLabel = latest ? saleModeLabel(latest.saleMode) : Number(p.leadDays || 0) > 0 ? "พรีออเดอร์" : "พร้อมขาย";
-          const isActive = p.id === productId;
-          return (
-            <button
-              key={p.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              className={"ll-pill-tab" + (isActive ? " active" : "")}
-              onClick={() => setProductId(p.id)}
-            >
-              <span className="truncate">{p.name}</span>
-              <span className="ll-pill-mode">{modeLabel}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {liveRecord && (
-        <LearningLoopSections
-          key={product?.id || liveRecord.id}
-          shop={shop}
-          round={liveRecord}
-          hasSavedRecord={Boolean(existingRecord)}
-          product={product}
-          state={data}
-          user={user}
-          setModal={setModal}
-          dispatch={dispatch}
-          toast={toast}
-        />
-      )}
-    </div>
-  );
+  const inquiries = wishedCount + chatBuyers.size;
+  const inquiriesPctNum = impressions > 0 ? Math.min(100, Math.round((inquiries / impressions) * 1000) / 10) : null;
+  const convFromInqNum =
+    inquiries > 0
+      ? Math.min(100, Math.round((orderedQty / inquiries) * 1000) / 10)
+      : impressions > 0
+        ? Math.min(100, Math.round((orderedQty / impressions) * 1000) / 10)
+        : null;
+  return {
+    impressions,
+    inquiries,
+    inquiriesPctNum,
+    convFromInqNum,
+    convFromInq: convFromInqNum !== null ? `${convFromInqNum}%` : MISSING_LABEL,
+  };
 }
 
 /** คำนวณข้อมูลผู้ซื้อจริง 100% จาก orders + users + classes (เพศ ช/ญ และระดับชั้น ม.1-ม.6) */
@@ -276,22 +188,151 @@ function computeRealBuyerDemographics(state, shopId, productId) {
   };
 }
 
-/** 4 คอมโพเนนท์หลักจาก branch learnning-loop (อัปเดตเรียลไทม์ต่อเนื่อง + วงจรลองปรับก่อน-หลัง) */
-function LearningLoopSections({ shop, round, hasSavedRecord, product, state, user, setModal, dispatch, toast }) {
+/** สัญลักษณ์ Gemini (4-point curved star) */
+function GeminiMark({ size = 18 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="em-gemini-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#4E86F7" />
+          <stop offset="55%" stopColor="#7B6EF6" />
+          <stop offset="100%" stopColor="#D96570" />
+        </linearGradient>
+      </defs>
+      <path
+        d="M12 2C12.75 7.4 16.6 11.25 22 12C16.6 12.75 12.75 16.6 12 22C11.25 16.6 7.4 12.75 2 12C7.4 11.25 11.25 7.4 12 2Z"
+        fill="url(#em-gemini-grad)"
+      />
+    </svg>
+  );
+}
+
+export function LearningLoop({ shop, initialProductId }) {
+  const { data, dispatch, toast, setModal, user } = Q();
+  const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
+  const allRounds = useMemo(
+    () => (data.sellingRounds || []).filter((r) => r.shopId === shop.id),
+    [data.sellingRounds, shop.id],
+  );
+
+  const defaultProductId = useMemo(() => {
+    if (initialProductId && products.some((p) => p.id === initialProductId)) return initialProductId;
+    const withRound = products.find((p) => allRounds.some((r) => r.productId === p.id));
+    return withRound?.id || products[0]?.id || "";
+  }, [products, allRounds, initialProductId]);
+
+  const [productId, setProductId] = useState(defaultProductId);
+  useEffect(() => {
+    if (!products.some((p) => p.id === productId)) {
+      setProductId(defaultProductId);
+    }
+  }, [products, productId, defaultProductId]);
+
+  const product = products.find((p) => p.id === productId);
+  const existingRecord = useMemo(
+    () =>
+      allRounds
+        .filter((r) => r.productId === productId)
+        .sort((a, b) => Number(b.roundNo || 0) - Number(a.roundNo || 0))[0] || null,
+    [allRounds, productId],
+  );
+
+  const liveRecord = useMemo(() => {
+    if (!product) return null;
+    if (existingRecord) {
+      return {
+        ...existingRecord,
+        status: "active",
+        startedAt: null,
+        archivedOrders: null,
+        funnel: null,
+        price: hasValue(product.price) ? Number(product.price) : existingRecord.price,
+      };
+    }
+    return {
+      ...buildDefaultRoundFromProduct(product, 1),
+      id: `live-${product.id}`,
+      status: "active",
+      startedAt: null,
+      archivedOrders: null,
+      funnel: null,
+    };
+  }, [existingRecord, product]);
+
+  if (!products.length) {
+    return (
+      <EmptyState icon="chart" hint="เพิ่มสินค้าในร้านก่อนเพื่อเริ่มดูสรุปผลแบบเรียลไทม์">
+        ยังไม่มีสินค้าสำหรับสรุปผล
+      </EmptyState>
+    );
+  }
+
+  return (
+    <div className="ll2-wrap">
+      {/* Sleek Product Pill Switcher (only shown when > 1 product) */}
+      {products.length > 1 && (
+        <div className="ll2-prod-bar" role="tablist" aria-label="เลือกสินค้า">
+          {products.map((p) => {
+            const isActive = p.id === productId;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={"ll2-prod-pill" + (isActive ? " active" : "")}
+                onClick={() => setProductId(p.id)}
+              >
+                <span className="truncate">{p.name}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {liveRecord && (
+        <LearningLoopSections
+          key={product?.id || liveRecord.id}
+          shop={shop}
+          round={liveRecord}
+          hasSavedRecord={Boolean(existingRecord)}
+          product={product}
+          state={data}
+          user={user}
+          setModal={setModal}
+          dispatch={dispatch}
+          toast={toast}
+        />
+      )}
+    </div>
+  );
+}
+
+function LearningLoopSections({ shop, round, hasSavedRecord, product, state, setModal, dispatch, toast }) {
   const m = useMemo(() => deriveRoundMetrics(state, round, product), [state, round, product]);
+  const realFunnel = useMemo(
+    () => (product ? computeRealFunnel(state, shop.id, product, m.orderedQty) : m.funnel),
+    [state, shop.id, product, m.orderedQty, m.funnel],
+  );
   const realAudience = useMemo(
     () => (product ? computeRealBuyerDemographics(state, shop.id, product.id) : null),
     [state, shop.id, product],
   );
-  const diagnosis = useMemo(() => diagnoseProductAction(m, product), [m, product]);
+  const diagnosis = useMemo(
+    () => diagnoseProductAction({ ...m, funnel: realFunnel }, product),
+    [m, realFunnel, product],
+  );
   const productExperiments = useMemo(
     () => (state.experiments || []).filter((e) => e.productId === product?.id),
     [state.experiments, product?.id],
   );
+  const latestExp = productExperiments[0] || null;
+
   const openEditProduct = () => {
     if (!product) return;
     setModal({ type: "productForm", shopId: shop.id, id: product.id });
   };
+
   const [aiBusy, setAiBusy] = useState(false);
   const [localAi, setLocalAi] = useState(null);
   const [chatBusy, setChatBusy] = useState(false);
@@ -316,9 +357,6 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, use
       expectedDemand: m.targetSales,
       preparedQty: round.readyPlan?.preparedQty ?? null,
       bookingCap: round.preorderPlan?.bookingCap ?? null,
-      capacityQty: round.preorderPlan?.capacityQty ?? null,
-      bottleneck: round.preorderPlan?.bottleneck || null,
-      demandReason: round.readyPlan?.demandReason || null,
     },
     cost: {
       variablePerUnit: m.cost.variablePerUnit,
@@ -339,17 +377,10 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, use
       netProfit: m.netProfit,
       profitMarginPct: m.profitMarginPct,
     },
-    actuals: {
-      producedQty: round.actuals?.producedQty ?? null,
-      leftoverQty: round.actuals?.leftoverQty ?? null,
-      actualTotalCost: round.actuals?.actualTotalCost ?? null,
-      missedDemandCount: round.actuals?.missedDemandCount ?? null,
-    },
     funnel: {
-      impressions: m.funnel.impressions,
-      inquiries: m.funnel.inquiries,
-      convFromInq: m.funnel.convFromInq,
-      insight: m.funnel.insight,
+      impressions: realFunnel.impressions,
+      inquiries: realFunnel.inquiries,
+      convFromInq: realFunnel.convFromInq,
     },
     audienceCheck: realAudience
       ? {
@@ -363,7 +394,6 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, use
       date: exp.createdAt,
       changes: (exp.changes || []).map((c) => `${c.label} ${c.before} -> ${c.after}`).join(", "),
       hypothesis: exp.hypothesis,
-      note: exp.note || null,
       beforeOrdered: Number(exp.baseline?.orderedQty || 0),
       afterOrdered: m.orderedQty,
       deltaOrdered: m.orderedQty - Number(exp.baseline?.orderedQty || 0),
@@ -389,7 +419,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, use
       }
       toast(json.source === "gemini" ? "วิเคราะห์ด้วย Gemini AI แล้ว" : "สรุปผลด้วยโค้ชอัตโนมัติแล้ว");
     } catch {
-      toast("เชื่อมต่อ AI ไม่ได้ชั่วคราว แต่ข้อมูลตัวเลขทั้งหมดยังใช้งานได้ปกติ");
+      toast("เชื่อมต่อ AI ไม่ได้ชั่วคราว");
     } finally {
       setAiBusy(false);
     }
@@ -409,114 +439,90 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, use
         body: JSON.stringify({ payload: buildAiPayload(), question: q, history: chatHistory }),
       });
       const json = await res.json();
-      if (!res.ok || !json.ok || !json.reply) throw new Error(json.error || "ส่งคำถามไม่สำเร็จ");
-      setChatHistory([...nextHistory, { role: "ai", text: json.reply, source: json.source }]);
+      if (!res.ok || !json.ok || !json.reply) throw new Error("fail");
+      setChatHistory([...nextHistory, { role: "ai", text: json.reply }]);
     } catch {
-      setChatHistory([
-        ...nextHistory,
-        { role: "ai", text: "ขออภัย ตอนนี้เชื่อมต่อ AI ไม่ได้ชั่วคราว ลองกดถามใหม่อีกครั้งนะครับ", source: "local_coach" },
-      ]);
+      setChatHistory([...nextHistory, { role: "ai", text: "เชื่อมต่อ AI ไม่ได้ชั่วคราว ลองถามใหม่อีกครั้งนะครับ" }]);
     } finally {
       setChatBusy(false);
     }
   };
 
-  // Support both new 3-card shape {strengths, watchouts, advice} and any legacy cached shape
   const cachedAi =
     localAi?.analysis && typeof localAi.analysis.strengths === "string"
       ? localAi
       : round.aiCoach?.analysis && typeof round.aiCoach.analysis.strengths === "string"
         ? round.aiCoach
         : null;
-  const quickQuestions = cachedAi?.analysis?.quickQuestions?.length ? cachedAi.analysis.quickQuestions : DEFAULT_QUICK_QUESTIONS;
+  const quickQuestions = cachedAi?.analysis?.quickQuestions?.length
+    ? cachedAi.analysis.quickQuestions
+    : getDynamicQuickQuestions(diagnosis.tag);
 
-  // Circular Gender Donut math (Real Buyers)
-  const radius = 38;
-  const circumference = 2 * Math.PI * radius;
-  const femalePct = realAudience?.femalePct ?? 0;
-  const strokeDashoffset = circumference - (Math.min(100, Math.max(0, femalePct)) / 100) * circumference;
-
-  // Avoid overlapping pins on narrow screens when breakEvenPct and soldPct are close
-  const pinsClose = Math.abs(m.soldPct - m.breakEvenPct) < 22;
+  const profitTone = !hasValue(m.netProfit) ? "neutral" : m.netProfit >= 0 ? "profit" : "loss";
 
   return (
-    <div className="ll-sections">
+    <div className="ll2-stack">
       {/* =====================================================================
-          โฟกัสตอนนี้: 1 จุดที่ควรลองปรับ + ปุ่มลงมือทำทันที (See -> Tweak -> Compare)
+          1. HERO FINANCIAL CARD (Fintech / Wongnai POS Calm Hierarchy)
           ===================================================================== */}
-      <section className={"card ll-action-card is-" + diagnosis.tone}>
-        <div className="ll-action-top">
-          <span className="ll-action-tag">1 จุดที่ควรลองปรับตอนนี้ • {diagnosis.tag}</span>
-        </div>
-        <div className="ll-action-copy">
-          <h3>{diagnosis.title}</h3>
-          <p>{diagnosis.hint}</p>
-        </div>
-        <div className="ll-action-btns">
-          <Button variant="primary small" icon="edit" onClick={openEditProduct}>
-            ลองปรับราคา / สต็อก
-          </Button>
-          <Button variant="outline small" icon="tag" onClick={() => setModal({ type: "promoForm", shopId: shop.id })}>
-            สร้างโปรโมชัน
-          </Button>
-        </div>
-      </section>
-
-      {/* =====================================================================
-          ส่วนที่ 1: สรุปยอดเรียลไทม์ & จุดคุ้มทุน (กระชับ ตัดข้อความซ้ำซ้อน)
-          ===================================================================== */}
-      <section className="card ll-card ll-clean-sec">
-        <div className="ll-clean-head">
-          <div className="ll-banner-pill">
-            <span>{saleModeLabel(round.saleMode)}</span>
-            {hasValue(m.breakEvenQty) && (
-              <>
-                <span aria-hidden="true">•</span>
-                <span>{m.soldQty >= m.breakEvenQty ? "ผ่านจุดคุ้มทุนแล้ว" : `อีก ${fmtUnit(m.breakEvenQty - m.soldQty, m.unit)} คุ้มทุน`}</span>
-              </>
-            )}
+      <section className="ll2-card ll2-hero">
+        <div className="ll2-hero-top">
+          <div className="ll2-hero-title-group">
+            <span className="ll2-live-chip">
+              <i /> {saleModeLabel(round.saleMode)}
+            </span>
+            <strong className="ll2-prod-name truncate">{product?.name}</strong>
           </div>
-          <span className="ll-price-pill tabular">{fmtBaht(m.price)}/{m.unit}</span>
+          <span className="ll2-price-chip tabular">{fmtBaht(m.price)}/{m.unit}</span>
         </div>
 
-        <div className="ll-kpi4">
-          <div className="ll-kpi4-box">
-            <span>ส่งมอบแล้ว</span>
+        <div className="ll2-hero-main">
+          <span className="ll2-hero-kicker">รายรับจากออเดอร์จริง</span>
+          <div className="ll2-hero-figure">
+            <strong className="tabular">฿{fmtNum(m.revenue)}</strong>
+            <span className={"ll2-profit-pill tabular is-" + profitTone}>
+              {hasValue(m.netProfit)
+                ? `กำไร ${m.netProfit > 0 ? "+" : ""}฿${fmtNum(m.netProfit)}`
+                : "ยังไม่ระบุต้นทุน"}
+            </span>
+          </div>
+        </div>
+
+        {/* Hairline 3-Column Strip (Zero Box-in-Box Clutter) */}
+        <div className="ll2-metrics-strip">
+          <div className="ll2-mcell">
+            <span>ส่งมอบ</span>
             <strong className="tabular">{fmtNum(m.soldQty)} <small>{m.unit}</small></strong>
             <em className="tabular">สั่ง {fmtNum(m.orderedQty)}</em>
           </div>
-          <div className="ll-kpi4-box">
-            <span>รายรับ</span>
-            <strong className="tabular">฿{fmtNum(m.revenue)}</strong>
+          <div className="ll2-mcell">
+            <span>ต้นทุนรวม</span>
+            <strong className="tabular">{hasValue(m.totalCost) ? `฿${fmtNum(m.totalCost)}` : "—"}</strong>
+            <em>{hasValue(m.totalCost) ? "ตามแผน" : "ยังไม่กรอก"}</em>
           </div>
-          <div className="ll-kpi4-box">
-            <span>ต้นทุน</span>
-            <strong className="tabular">
-              {hasValue(m.totalCost) ? `฿${fmtNum(m.totalCost)}` : <span className="ll-missing">{MISSING_LABEL}</span>}
-            </strong>
-          </div>
-          <div className={"ll-kpi4-box " + (hasValue(m.netProfit) && m.netProfit >= 0 ? "is-profit" : hasValue(m.netProfit) ? "is-loss" : "")}>
-            <span>กำไรสุทธิ</span>
-            <strong className="tabular">
-              {hasValue(m.netProfit) ? `${m.netProfit > 0 ? "+" : ""}฿${fmtNum(m.netProfit)}` : <span className="ll-missing">{MISSING_LABEL}</span>}
-            </strong>
+          <div className="ll2-mcell">
+            <span>จุดคุ้มทุน</span>
+            <strong className="tabular">{hasValue(m.breakEvenQty) ? `${fmtNum(m.breakEvenQty)} ${m.unit}` : "—"}</strong>
+            <em>
+              {hasValue(m.breakEvenQty)
+                ? m.soldQty >= m.breakEvenQty
+                  ? "คุ้มทุนแล้ว"
+                  : `อีก ${fmtNum(m.breakEvenQty - m.soldQty)} ${m.unit}`
+                : "ยังไม่กรอก"}
+            </em>
           </div>
         </div>
 
+        {/* Sleek Integrated Break-Even Bar */}
         {hasValue(m.breakEvenQty) && (
-          <div className="ll-be-simple">
-            <div className="ll-be-simple-head tabular">
-              <span>จุดคุ้มทุน <b>{fmtUnit(m.breakEvenQty, m.unit)}</b></span>
-              <span>ส่งมอบ <b>{fmtUnit(m.soldQty, m.unit)}</b></span>
+          <div className="ll2-be">
+            <div className="ll2-be-bar" role="img" aria-label={`จุดคุ้มทุน ${m.breakEvenQty} ส่งมอบ ${m.soldQty}`}>
+              <div className="ll2-be-fill" style={{ width: `${Math.min(100, m.soldPct)}%` }} />
+              <i className="ll2-be-pin" style={{ left: `${m.breakEvenPct}%` }} />
             </div>
-            <div className="ll-be-simple-bar" role="img" aria-label={`จุดคุ้มทุน ${m.breakEvenQty} ส่งมอบ ${m.soldQty}`}>
-              <div className="ll-be-simple-recover" style={{ width: `${m.breakEvenPct}%` }} />
-              <div className="ll-be-simple-fill" style={{ width: `${Math.min(100, m.soldPct)}%` }} />
-              <i className="ll-be-simple-mark" style={{ left: `${m.breakEvenPct}%` }} />
-            </div>
-            <div className="ll-be-simple-axis tabular">
+            <div className="ll2-be-axis tabular">
               <span>0</span>
-              <span>คุ้มทุน {fmtNum(m.breakEvenQty)}</span>
+              <span>คุ้มทุน {fmtNum(m.breakEvenQty)} {m.unit}</span>
               <span>เป้า {hasValue(m.targetSales) ? fmtNum(m.targetSales) : fmtNum(m.barMax)} {m.unit}</span>
             </div>
           </div>
@@ -524,166 +530,153 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, use
       </section>
 
       {/* =====================================================================
-          ส่วนที่ 2: เส้นทางลูกค้า (Funnel แนวนอน 3 ขั้น อ่านง่ายใน 3 วินาที)
+          2. ACTIONABLE DIAGNOSIS BANNER (Rebuild Art + Pastel Surface)
           ===================================================================== */}
-      <section className="card ll-card ll-clean-sec">
-        <div className="ll-clean-head">
-          <h3>เส้นทางลูกค้า</h3>
-          {hasValue(m.funnel.convFromInqNum) && (
-            <span className="ll-conv-badge tabular">ปิดการขาย {m.funnel.convFromInq}</span>
-          )}
-        </div>
-
-        <div className="ll-funnel-rows">
-          <div className="ll-frow">
-            <div className="ll-frow-head">
-              <span>1. เห็นสินค้า</span>
-              <strong className="tabular"><Val value={m.funnel.impressions} unit="ครั้ง" /></strong>
-            </div>
-            <div className="ll-frow-track">
-              <i className="is-reach" style={{ width: hasValue(m.funnel.impressions) ? "100%" : "0%" }} />
-            </div>
-          </div>
-
-          <div className="ll-frow">
-            <div className="ll-frow-head">
-              <span>2. สนใจ / ทักถาม</span>
-              <strong className="tabular">
-                <Val value={m.funnel.inquiries} unit="คน" />
-                {hasValue(m.funnel.inquiriesPctNum) && <small> ({m.funnel.inquiriesPctNum}%)</small>}
-              </strong>
-            </div>
-            <div className="ll-frow-track">
-              <i className="is-engaged" style={{ width: `${hasValue(m.funnel.inquiriesPctNum) ? Math.max(8, Math.min(100, Math.round(m.funnel.inquiriesPctNum * 2.5))) : 0}%` }} />
-            </div>
-          </div>
-
-          <div className="ll-frow">
-            <div className="ll-frow-head">
-              <span>3. สั่งซื้อจริง</span>
-              <strong className="tabular">
-                {fmtUnit(m.orderedQty, m.unit)}
-                {hasValue(m.funnel.convFromInqNum) && <small> ({m.funnel.convFromInq})</small>}
-              </strong>
-            </div>
-            <div className="ll-frow-track">
-              <i className="is-sold" style={{ width: `${m.orderedQty > 0 ? Math.max(8, Math.min(100, m.soldPct)) : 0}%` }} />
-            </div>
+      <section className={"ll2-banner is-" + diagnosis.tone}>
+        <div className="ll2-banner-body">
+          <Art name={diagnosis.art} tint={diagnosis.tint} size="sm" />
+          <div className="ll2-banner-copy">
+            <small>{diagnosis.tag}</small>
+            <h3>{diagnosis.title}</h3>
+            <p>{diagnosis.hint}</p>
           </div>
         </div>
+
+        <div className="ll2-banner-actions">
+          <Button variant="black small" icon="edit" onClick={openEditProduct}>
+            ปรับราคา / สต็อก
+          </Button>
+          <Button variant="outline small" icon="tag" onClick={() => setModal({ type: "promoForm", shopId: shop.id })}>
+            สร้างโปรโมชัน
+          </Button>
+        </div>
+
+        {/* Conditional 1-line before/after result (only shown if student has tweaked price/stock) */}
+        {latestExp && (() => {
+          const deltaOrdered = m.orderedQty - Number(latestExp.baseline?.orderedQty || 0);
+          const deltaRev = Math.round((m.revenue - Number(latestExp.baseline?.revenue || 0)) * 100) / 100;
+          const changeText = (latestExp.changes || []).map((c) => `${c.label} ${c.before}→${c.after}`).join(" · ");
+          const improved = deltaOrdered > 0 || deltaRev > 0;
+          return (
+            <div className="ll2-tweak-foot">
+              <span className="tabular">
+                หลังปรับ <b>{changeText}</b>:{" "}
+                {improved ? (
+                  <b className="is-good">สั่งเพิ่ม +{fmtNum(deltaOrdered)} {m.unit} (+{fmtBaht(deltaRev)})</b>
+                ) : (
+                  <span>สั่ง {fmtNum(latestExp.baseline?.orderedQty || 0)} → {fmtNum(m.orderedQty)} {m.unit}</span>
+                )}
+              </span>
+              <button
+                type="button"
+                className="ll2-mini-ai"
+                disabled={chatBusy}
+                onClick={() =>
+                  askGemini(`หลังปรับ ${changeText} ยอดสั่งเปลี่ยนจาก ${latestExp.baseline?.orderedQty || 0} เป็น ${m.orderedQty} ${m.unit} ควรทำอะไรต่อ?`)
+                }
+              >
+                <GeminiMark size={12} /> ถาม AI
+              </button>
+            </div>
+          );
+        })()}
       </section>
 
       {/* =====================================================================
-          ส่วนที่ 3: กลุ่มผู้ซื้อจริง (เพศ ช/ญ + ระดับชั้น ม.1–ม.6 จาก orders จริง 100%)
+          3. UNIFIED CUSTOMER INSIGHTS (Real Funnel + Real Buyer Gender & Grade)
           ===================================================================== */}
-      <section className="card ll-card ll-clean-sec">
-        <div className="ll-clean-head">
-          <h3>ผู้ซื้อจริง (เพศ & ระดับชั้น)</h3>
-          {realAudience && <span className="ll-conv-badge tabular">{realAudience.totalBuyers} คน</span>}
+      <section className="ll2-card ll2-insights">
+        <div className="ll2-sec-head">
+          <h3>เส้นทางลูกค้า</h3>
+          {hasValue(realFunnel.convFromInqNum) && (
+            <span className="ll2-tag-mint tabular">ปิดการขาย {realFunnel.convFromInq}</span>
+          )}
+        </div>
+
+        <div className="ll2-funnel">
+          <div className="ll2-fstep">
+            <div className="ll2-fhead">
+              <span>เห็นสินค้า</span>
+              <strong className="tabular">{fmtNum(realFunnel.impressions)} ครั้ง</strong>
+            </div>
+            <div className="ll2-fbar">
+              <i className="c-slate" style={{ width: realFunnel.impressions > 0 ? "100%" : "0%" }} />
+            </div>
+          </div>
+
+          <div className="ll2-fstep">
+            <div className="ll2-fhead">
+              <span>สนใจ / ทักถาม</span>
+              <strong className="tabular">
+                {fmtNum(realFunnel.inquiries)} คน
+                {hasValue(realFunnel.inquiriesPctNum) && <small> ({realFunnel.inquiriesPctNum}%)</small>}
+              </strong>
+            </div>
+            <div className="ll2-fbar">
+              <i className="c-lime" style={{ width: `${realFunnel.inquiries > 0 ? Math.max(8, Math.min(100, Math.round((realFunnel.inquiriesPctNum || 12) * 2))) : 0}%` }} />
+            </div>
+          </div>
+
+          <div className="ll2-fstep">
+            <div className="ll2-fhead">
+              <span>สั่งซื้อจริง</span>
+              <strong className="tabular">{fmtUnit(m.orderedQty, m.unit)}</strong>
+            </div>
+            <div className="ll2-fbar">
+              <i className="c-mint" style={{ width: `${m.orderedQty > 0 ? Math.max(10, Math.min(100, m.soldPct || 30)) : 0}%` }} />
+            </div>
+          </div>
+        </div>
+
+        <hr className="ll2-divider" />
+
+        <div className="ll2-sec-head">
+          <h3>ผู้ซื้อจริง</h3>
+          {realAudience && <span className="ll2-tag-neutral tabular">{realAudience.totalBuyers} คน</span>}
         </div>
 
         {realAudience ? (
-          <div className="ll-real-aud">
-            {/* Gender Split */}
-            <div className="ll-aud-clean">
-              <div className="ll-aud-donut-sm">
-                <svg className="ll-donut-svg" viewBox="0 0 96 96" aria-hidden="true">
-                  <circle cx="48" cy="48" r={radius} fill="none" stroke="#3b82f6" strokeOpacity="0.35" strokeWidth="10" />
-                  {realAudience.knownGender > 0 && (
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r={radius}
-                      fill="none"
-                      stroke="#ec4899"
-                      strokeWidth="10"
-                      strokeDasharray={circumference}
-                      strokeDashoffset={strokeDashoffset}
-                      strokeLinecap="round"
-                    />
-                  )}
-                </svg>
-                <div className="ll-donut-center">
-                  <strong className="tabular">{realAudience.totalBuyers}</strong>
-                  <span>คน</span>
+          <div className="ll2-buyers">
+            {/* Clean Segmented Gender Bar */}
+            {realAudience.knownGender > 0 && (
+              <div className="ll2-gender">
+                <div className="ll2-gbar" role="img" aria-label={`หญิง ${realAudience.femalePct}% ชาย ${realAudience.malePct}%`}>
+                  {realAudience.femalePct > 0 && <i className="is-f" style={{ width: `${realAudience.femalePct}%` }} />}
+                  {realAudience.malePct > 0 && <i className="is-m" style={{ width: `${realAudience.malePct}%` }} />}
+                </div>
+                <div className="ll2-glegend tabular">
+                  <span><b className="dot-f" /> หญิง {realAudience.femaleCount} คน ({realAudience.femalePct}%)</span>
+                  <span><b className="dot-m" /> ชาย {realAudience.maleCount} คน ({realAudience.malePct}%)</span>
                 </div>
               </div>
+            )}
 
-              <div className="ll-aud-list">
-                <div className="ll-aud-row">
-                  <i className="ll-aud-dot is-female" />
-                  <div className="ll-aud-text">
-                    <div className="ll-aud-top">
-                      <span>หญิง</span>
-                      <b className="tabular">{realAudience.femaleCount} คน ({realAudience.femalePct}%)</b>
-                    </div>
-                  </div>
-                </div>
-                <div className="ll-aud-row">
-                  <i className="ll-aud-dot is-male" />
-                  <div className="ll-aud-text">
-                    <div className="ll-aud-top">
-                      <span>ชาย</span>
-                      <b className="tabular">{realAudience.maleCount} คน ({realAudience.malePct}%)</b>
-                    </div>
-                  </div>
-                </div>
-                {realAudience.unknownGenderCount > 0 && (
-                  <div className="ll-aud-row">
-                    <i className="ll-aud-dot is-unknown" />
-                    <div className="ll-aud-text">
-                      <div className="ll-aud-top">
-                        <span>ไม่ระบุเพศ</span>
-                        <b className="tabular">{realAudience.unknownGenderCount} คน</b>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* Grade Breakdown (ม.1–ม.6 / ครู) */}
-            <div className="ll-grade-bars">
+            {/* Clean Inline Grade Pills (ม.1–ม.6 / ครู) */}
+            <div className="ll2-grade-chips">
               {realAudience.grades.map((gr) => (
-                <div className="ll-frow" key={gr.label}>
-                  <div className="ll-frow-head">
-                    <span>{gr.label}</span>
-                    <strong className="tabular">
-                      {gr.count} คน <small>({gr.pct}%)</small>
-                    </strong>
-                  </div>
-                  <div className="ll-frow-track">
-                    <i className="is-sold" style={{ width: `${Math.max(8, gr.pct)}%` }} />
-                  </div>
-                </div>
+                <span className="ll2-grade-chip tabular" key={gr.label}>
+                  <b>{gr.label}</b> · {gr.count} คน ({gr.pct}%)
+                </span>
               ))}
             </div>
           </div>
         ) : (
-          <div className="ll-audience-empty">
-            <span className="ll-missing">ยังไม่มีข้อมูลผู้ซื้อ</span>
-          </div>
+          <p className="ll2-empty-note">ยังไม่มีออเดอร์จริงสำหรับวิเคราะห์ผู้ซื้อ</p>
         )}
       </section>
 
       {/* =====================================================================
-          ส่วนที่ 4: AI Gemini วิเคราะห์ผล 3 การ์ด & ถาม-ตอบเชิงลึก
+          4. AI GEMINI COACH (Clean Soft-Indigo Surface + 1-Tap Prompts)
           ===================================================================== */}
-      <section className="card ll-card ll-ai-section" aria-label="AI Gemini วิเคราะห์ผลและถามตอบ">
-        <div className="ll-ai-head">
-          <div className="ll-ai-title">
-            <span className="ll-ai-badge" aria-hidden="true">
-              <GeminiMark size={20} />
+      <section className="ll2-card ll2-ai" aria-label="โค้ช AI Gemini">
+        <div className="ll2-ai-head">
+          <div className="ll2-ai-brand">
+            <span className="ll2-ai-orb" aria-hidden="true">
+              <GeminiMark size={19} />
             </span>
             <div>
-              <strong className="ll-ai-heading">
-                วิเคราะห์ยอดขาย & ถาม-ตอบเชิงลึก
-                <span className="ll-gemini-pill">
-                  <GeminiMark size={12} />
-                  Gemini
-                </span>
-              </strong>
-              <small className="muted">วิเคราะห์จากตัวเลขจริงแบบเรียลไทม์ของ {product?.name}</small>
+              <h3>โค้ช AI Gemini</h3>
+              <small>วิเคราะห์จากตัวเลขจริงของ {product?.name}</small>
             </div>
           </div>
           <Button
@@ -692,107 +685,90 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, use
             disabled={aiBusy}
             onClick={() => runAnalysis(Boolean(cachedAi))}
           >
-            {aiBusy ? "กำลังวิเคราะห์…" : cachedAi ? "วิเคราะห์ใหม่" : "ให้ AI ช่วยวิเคราะห์"}
+            {aiBusy ? "กำลังคิด…" : cachedAi ? "วิเคราะห์ใหม่" : "ให้ AI สรุป"}
           </Button>
         </div>
 
-        {/* 3 Analysis Cards */}
-        {cachedAi ? (
-          <>
-            <div className="ll-ai-3grid">
-              <div className="ll-ai-box is-good">
-                <small>จุดแข็งที่ทำได้ดี</small>
+        {cachedAi && (
+          <div className="ll2-ai-insights">
+            <div className="ll2-ai-row">
+              <i className="dot is-good" />
+              <div>
+                <small>จุดแข็ง</small>
                 <p>{cachedAi.analysis.strengths}</p>
               </div>
-              <div className="ll-ai-box is-warn">
-                <small>จุดที่ควรระวัง / โอกาสที่หลุดมือ</small>
+            </div>
+            <div className="ll2-ai-row">
+              <i className="dot is-warn" />
+              <div>
+                <small>จุดที่ควรระวัง</small>
                 <p>{cachedAi.analysis.watchouts}</p>
               </div>
-              <div className="ll-ai-box is-advice">
-                <small>คำแนะนำจาก Gemini</small>
+            </div>
+            <div className="ll2-ai-row">
+              <i className="dot is-advice" />
+              <div>
+                <small>แนะนำต่อ</small>
                 <p>{cachedAi.analysis.advice}</p>
               </div>
             </div>
-            <div className="ll-ai-foot">
-              <span className="ll-ai-source">
-                <GeminiMark size={13} />
-                {cachedAi.source === "gemini"
-                  ? `วิเคราะห์โดย Gemini (${cachedAi.model})`
-                  : "โหมดโค้ชอัตโนมัติ (ออฟไลน์ / Fallback)"}
-              </span>
-              {cachedAi.generatedAt && <span>{thaiShortDate(cachedAi.generatedAt)}</span>}
-            </div>
-          </>
-        ) : (
-          <div className="ll-ai-idle">
-            <p>กดปุ่ม <strong>“ให้ AI ช่วยวิเคราะห์”</strong> ด้านบนเพื่อสรุปจุดแข็ง จุดที่ควรระวัง และคำแนะนำจากตัวเลขจริง</p>
           </div>
         )}
 
-        {/* Interactive AI Gemini Q&A Chat Box */}
-        <div className="ll-chat-block">
-          <div className="ll-chat-head">
-            <strong>ถาม AI Gemini เกี่ยวกับยอดขายนี้</strong>
-            <div className="ll-quick-qs">
-              {quickQuestions.map((qq) => (
-                <button
-                  key={qq}
-                  type="button"
-                  className="ll-quick-q"
-                  disabled={chatBusy}
-                  onClick={() => askGemini(qq)}
-                >
-                  {qq}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {(chatHistory.length > 0 || chatBusy) && (
-            <div className="ll-chat-log" role="log" aria-live="polite">
-              {chatHistory.map((msg, idx) => (
-                <div className={"ll-chat-row " + (msg.role === "user" ? "is-user" : "is-ai")} key={idx}>
-                  <div className="ll-chat-bubble">
-                    {msg.role === "ai" && (
-                      <span className="ll-chat-sender">
-                        <GeminiMark size={12} /> AI Gemini
-                      </span>
-                    )}
-                    <p>{msg.text}</p>
-                  </div>
-                </div>
-              ))}
-              {chatBusy && (
-                <div className="ll-chat-row is-ai">
-                  <div className="ll-chat-bubble is-typing">
-                    <GeminiMark size={12} /> กำลังวิเคราะห์ข้อมูลของ {product?.name}…
-                  </div>
-                </div>
-              )}
-              <div ref={chatEndRef} />
-            </div>
-          )}
-
-          <form
-            className="ll-chat-form"
-            onSubmit={(e) => {
-              e.preventDefault();
-              askGemini(chatInput);
-            }}
-          >
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              placeholder="พิมพ์คำถามที่อยากให้ AI Gemini ช่วยวิเคราะห์ เช่น ถ้าขายหมดทุกชิ้นจะได้กำไรกี่บาท..."
-              aria-label="ถาม AI Gemini เกี่ยวกับรอบขายนี้"
+        <div className="ll2-quick-qs">
+          {quickQuestions.map((qq) => (
+            <button
+              key={qq}
+              type="button"
+              className="ll2-qchip"
               disabled={chatBusy}
-            />
-            <Button type="submit" variant="black small" disabled={chatBusy || !chatInput.trim()}>
-              ส่งคำถาม
-            </Button>
-          </form>
+              onClick={() => askGemini(qq)}
+            >
+              {qq}
+            </button>
+          ))}
         </div>
+
+        {(chatHistory.length > 0 || chatBusy) && (
+          <div className="ll2-chat-log" role="log" aria-live="polite">
+            {chatHistory.map((msg, idx) => (
+              <div className={"ll2-chat-row " + (msg.role === "user" ? "is-user" : "is-ai")} key={idx}>
+                <div className="ll2-bubble">
+                  {msg.role === "ai" && (
+                    <span className="ll2-who"><GeminiMark size={11} /> Gemini</span>
+                  )}
+                  <p>{msg.text}</p>
+                </div>
+              </div>
+            ))}
+            {chatBusy && (
+              <div className="ll2-chat-row is-ai">
+                <div className="ll2-bubble is-typing"><GeminiMark size={11} /> กำลังวิเคราะห์…</div>
+              </div>
+            )}
+            <div ref={chatEndRef} />
+          </div>
+        )}
+
+        <form
+          className="ll2-chat-form"
+          onSubmit={(e) => {
+            e.preventDefault();
+            askGemini(chatInput);
+          }}
+        >
+          <input
+            type="text"
+            value={chatInput}
+            onChange={(e) => setChatInput(e.target.value)}
+            placeholder="ถาม Gemini เกี่ยวกับยอดขายหรือราคา..."
+            aria-label="ถาม AI Gemini"
+            disabled={chatBusy}
+          />
+          <Button type="submit" variant="black small" disabled={chatBusy || !chatInput.trim()}>
+            ส่ง
+          </Button>
+        </form>
       </section>
     </div>
   );

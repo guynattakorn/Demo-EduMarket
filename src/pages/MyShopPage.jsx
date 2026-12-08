@@ -248,19 +248,18 @@ function ShopAlerts({ shop }) {
 }
 
 function InsightsTab({ shop }) {
-  const { data, setModal } = Q();
-  // "rounds" สรุปผล Learning Loop เรียลไทม์ (ค่าเริ่มต้น) | "analysis" วิเคราะห์และคำแนะนำ | "overview" ภาพรวมร้าน
+  const { data } = Q();
+  // "rounds" สรุปผล Learning Loop เรียลไทม์ (ค่าเริ่มต้น) | "analysis" เทียบตลาด
   const [view, setView] = useState("rounds");
   const [roundsProductId, setRoundsProductId] = useState(null);
   const feedback = data.feedback.filter((f) => f.shopId === shop.id);
   const VIEWS = [
-    ["rounds", "สรุปผล"],
-    ["analysis", "วิเคราะห์"],
-    ["overview", "ภาพรวมร้าน"],
+    ["rounds", "สรุปผล & AI"],
+    ["analysis", "เทียบตลาด"],
   ];
   return (
     <div className="stack insights-tab">
-      <div className="insights-subnav three" role="tablist" aria-label="มุมมองของ Learning Loop">
+      <div className="insights-subnav" role="tablist" aria-label="มุมมองของ Learning Loop">
         {VIEWS.map(([key, label]) => (
           <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
             {label}
@@ -268,6 +267,7 @@ function InsightsTab({ shop }) {
         ))}
       </div>
 
+      {view === "rounds" && <LearningLoop shop={shop} initialProductId={roundsProductId} key={roundsProductId || "all"} />}
       {view === "analysis" && (
         <ShopAnalysis
           shop={shop}
@@ -276,19 +276,6 @@ function InsightsTab({ shop }) {
             setView("rounds");
           }}
         />
-      )}
-      {view === "rounds" && <LearningLoop shop={shop} initialProductId={roundsProductId} key={roundsProductId || "all"} />}
-      {view === "overview" && (
-        <>
-          <div className="tools-callout">
-            <strong>คำนวณต้นทุนและจุดคุ้มทุน</strong>
-            <Button variant="link small" onClick={() => setModal({ type: "calculator" })}>
-              เปิด
-            </Button>
-          </div>
-          <ShopAlerts shop={shop} />
-          <ShopInsights shop={shop} />
-        </>
       )}
 
       {feedback.length > 0 && (
