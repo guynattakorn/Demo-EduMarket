@@ -59,6 +59,13 @@ function guard(state, action, actor) {
       const shop = (state.shops || []).find((x) => x.id === item.id);
       return !shop || admin || (shop.members || []).includes(actor.id) ? null : 'not-allowed';
     }
+    case 'DELETE_PRODUCT': {
+      if (admin || actor.role === 'teacher') return null;
+      const prod = (state.products || []).find((p) => p.id === action.id);
+      if (!prod) return null;
+      const shop = (state.shops || []).find((x) => x.id === prod.shopId);
+      return shop && (shop.members || []).includes(actor.id) ? null : 'not-allowed';
+    }
     case 'MESSAGE':
       return item.from && item.from !== actor.id ? 'not-allowed' : null;
     case 'REVIEW':

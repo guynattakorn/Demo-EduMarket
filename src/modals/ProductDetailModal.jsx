@@ -201,6 +201,17 @@ export function ProductDetailModal({ id }) {
   const reviews = data.reviews.filter((r) => r.productId === id);
   const isMember = shop.members.includes(user.id);
   const canBuy = role === "student" && !isMember;
+  const canDelete = role === "admin" || role === "teacher" || isMember;
+  const deleteProduct = () =>
+    setModal({
+      type: "confirm",
+      title: "ลบสินค้านี้?",
+      body: `ลบ "${product.name}" ออกจากตลาดนัดและฐานข้อมูลถาวร (ประวัติออเดอร์เดิมยังอยู่)`,
+      action: () => {
+        dispatch({ type: "DELETE_PRODUCT", id: product.id });
+        toast("ลบสินค้าแล้ว");
+      },
+    });
   // v53: หน้าสินค้าทุกอันมีช่องทักผู้ขาย + ปุ่มซื้อเหมือนกัน · สินค้าร้านตัวเองเห็นหน้าตาเดียวกันแต่กดไม่ได้ (ซื้อของร้านตัวเองไม่ได้)
   const showBuy = role === "student";
   const unavailable = product.active === false || product.stock < 1;
@@ -246,6 +257,11 @@ export function ProductDetailModal({ id }) {
           <button type="button" className="pp-top-btn" onClick={share} aria-label="แชร์">
             <Icon name="share" size={20} />
           </button>
+          {canDelete && (
+            <button type="button" className="pp-top-btn" onClick={deleteProduct} aria-label="ลบสินค้า" style={{ color: "var(--danger, #dc2626)" }}>
+              <Icon name="trash" size={19} />
+            </button>
+          )}
           {canBuy && (
             <button type="button" className="pp-top-btn" onClick={() => openChat({ shopId: shop.id, contextProductId: product.id })} aria-label="แชทกับร้าน">
               <Icon name="chat" size={20} />
@@ -388,6 +404,13 @@ export function ProductDetailModal({ id }) {
           </Row>
 
           {isMember && <p className="pp-mine">สินค้าของร้านคุณ</p>}
+          {(role === "admin" || role === "teacher") && (
+            <div style={{ padding: "12px 16px 4px" }}>
+              <Button variant="danger full" icon="trash" onClick={deleteProduct}>
+                ลบสินค้านี้ออกจากตลาด
+              </Button>
+            </div>
+          )}
         </div>
 
         {similar.length > 0 && (

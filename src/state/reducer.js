@@ -226,6 +226,7 @@ function reduce(state, action) {
 
     // ---------------------------------------------------------------- products
     case "PRODUCT": {
+      untomb(a, "products", action.item.id);
       const p = a.products.find((x) => x.id === action.item.id);
       if (p) {
         const expChanges = [];
@@ -808,6 +809,21 @@ function reduce(state, action) {
       a.shops.forEach((s) => s.classId === action.id && (s.classId = null));
       tomb(a, "classes", action.id);
       break;
+    case "DELETE_PRODUCT": {
+      const p = a.products.find((x) => x.id === action.id);
+      if (!p) return state;
+      a.products = a.products.filter((x) => x.id !== action.id);
+      a.reviews = a.reviews.filter((r) => r.productId !== action.id);
+      if (Array.isArray(a.promotions)) {
+        a.promotions.forEach((pr) => {
+          if (Array.isArray(pr.productIds) && pr.productIds.includes(action.id)) {
+            pr.productIds = pr.productIds.filter((pid) => pid !== action.id);
+          }
+        });
+      }
+      tomb(a, "products", action.id);
+      break;
+    }
     case "MOCK": {
       const p = a.products.find((x) => x.id === action.productId);
       if (!p || p.stock < 1) return state;

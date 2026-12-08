@@ -175,6 +175,27 @@ export function ProductFormModal({ id, shopId }) {
       <Button variant="black full" disabled={uploading || !form.name.trim()}>
         {uploading ? "กำลังอัปโหลดรูป…" : "บันทึก"}
       </Button>
+      {id && existing && (
+        <Button
+          type="button"
+          variant="danger full"
+          icon="trash"
+          style={{ marginTop: 8 }}
+          onClick={() =>
+            setModal({
+              type: "confirm",
+              title: "ลบสินค้านี้?",
+              body: `ลบ "${existing.name}" ออกจากร้านและตลาดนัดถาวร (ประวัติออเดอร์เดิมยังอยู่)`,
+              action: () => {
+                dispatch({ type: "DELETE_PRODUCT", id: existing.id });
+                toast("ลบสินค้าแล้ว");
+              },
+            })
+          }
+        >
+          ลบสินค้านี้
+        </Button>
+      )}
     </form>
   );
 }

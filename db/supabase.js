@@ -440,7 +440,7 @@ async function upsertTable(def, items) {
  * reducer จด id ที่ลบไว้ใน state.deletedRecords [{ table: 'classes' | 'users', id }] แล้วลบที่ Supabase ตรงนี้
  * (คอลัมน์ที่อ้างถึงตั้ง ON DELETE SET NULL / CASCADE ไว้แล้วใน supabase/schema.sql)
  */
-const DELETABLE = { classes: 'classes', users: 'users' };
+const DELETABLE = { classes: 'classes', users: 'users', products: 'products' };
 async function applyDeletes(records) {
   if (!supabase || !Array.isArray(records) || !records.length) return;
   for (const key of Object.keys(DELETABLE)) {
