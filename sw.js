@@ -1,6 +1,6 @@
 // EduMarket service worker — offline app shell + image cache.
 // Data never comes from here: /api/* always goes to the network (sync-bridge.js handles offline writes).
-const VERSION = 'edumarket-v2';
+const VERSION = 'edumarket-v3';
 const SHELL_CACHE = VERSION + '-shell';
 const MEDIA_CACHE = VERSION + '-media';
 const SHELL = [

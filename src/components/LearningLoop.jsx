@@ -269,24 +269,35 @@ export function LearningLoop({ shop, initialProductId }) {
 
   return (
     <div className="ll2-wrap">
-      {/* Sleek Product Pill Switcher (only shown when > 1 product) */}
+      {/* Clear Labeled Shop Product Switcher */}
       {products.length > 1 && (
-        <div className="ll2-prod-bar" role="tablist" aria-label="เลือกสินค้า">
-          {products.map((p) => {
-            const isActive = p.id === productId;
-            return (
-              <button
-                key={p.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={"ll2-prod-pill" + (isActive ? " active" : "")}
-                onClick={() => setProductId(p.id)}
-              >
-                <span className="truncate">{p.name}</span>
-              </button>
-            );
-          })}
+        <div className="ll2-prod-card">
+          <div className="ll2-prod-card-head">
+            <span>สินค้าในร้าน ({products.length})</span>
+            <small>แตะเพื่อดูรายสินค้า</small>
+          </div>
+          <div className="ll2-prod-bar" role="tablist" aria-label="เลือกสินค้าในร้าน">
+            {products.map((p) => {
+              const isActive = p.id === productId;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={"ll2-prod-pill" + (isActive ? " active" : "")}
+                  onClick={() => setProductId(p.id)}
+                >
+                  {p.image ? (
+                    <img src={p.image} alt="" className="ll2-prod-thumb" />
+                  ) : (
+                    <span className="ll2-prod-dot" aria-hidden="true">🛍️</span>
+                  )}
+                  <span className="truncate">{p.name}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
 

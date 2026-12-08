@@ -107,19 +107,43 @@ function PositionStrip({ b }) {
   );
 }
 
+const CORE_BENCHMARK_KEYS = ["sold", "price", "margin", "conv"];
+
 function MetricRow({ b }) {
+  const hasOurs = b.ours !== null && b.ours !== undefined && Number.isFinite(b.ours) && b.verdict !== "na";
+  const hasMed = b.median !== null && b.median !== undefined && Number.isFinite(b.median);
+  const maxVal = Math.max(1, hasOurs ? Number(b.ours) : 0, hasMed ? Number(b.median) : 0);
+  const oursPct = hasOurs ? Math.max(6, Math.round((Number(b.ours) / maxVal) * 100)) : 0;
+  const medPct = hasMed ? Math.max(6, Math.round((Number(b.median) / maxVal) * 100)) : 0;
+
   return (
-    <article className="la-metric">
-      <div className="la-metric-top">
-        <div className="la-metric-name">
-          <span>{b.label}</span>
-          <strong className="tabular">{b.ours === null || b.ours === undefined ? "–" : withUnit(b.ours, b)}</strong>
-        </div>
+    <article className="la2-bar-card">
+      <div className="la2-bar-head">
+        <strong>{b.label}</strong>
         <Verdict tone={b.tone}>{b.verdictText}</Verdict>
       </div>
-      {b.peers.length >= MIN_PEERS && <PositionStrip b={b} />}
-      <p className="la-metric-say">{b.sentence}</p>
-      <small className="la-metric-how">วิธีคิด: {b.how}</small>
+      <div className="la2-bar-rows">
+        <div className="la2-bar-row">
+          <div className="la2-bar-meta">
+            <span>ร้านเรา</span>
+            <strong className="tabular">{hasOurs ? withUnit(b.ours, b) : "–"}</strong>
+          </div>
+          <div className="la2-bar-track">
+            <i className="is-ours" style={{ width: `${oursPct}%` }} />
+          </div>
+        </div>
+        {hasMed && (
+          <div className="la2-bar-row">
+            <div className="la2-bar-meta">
+              <span>ค่ากลางตลาด</span>
+              <span className="tabular">{withUnit(b.median, b)}</span>
+            </div>
+            <div className="la2-bar-track">
+              <i className="is-mid" style={{ width: `${medPct}%` }} />
+            </div>
+          </div>
+        )}
+      </div>
     </article>
   );
 }
@@ -210,25 +234,40 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
   };
 
   const [headArt, headTint] = HEAD_ART[a.headline.tone] || HEAD_ART.info;
-  const comparable = a.benchmarks.filter((b) => b.verdict !== "na").length;
+  const coreBenchmarks = CORE_BENCHMARK_KEYS
+    .map((k) => a.benchmarks.find((b) => b.key === k))
+    .filter(Boolean);
 
   return (
     <div className="la-wrap">
-      {/* เลือกสินค้า */}
-      <div className="ll-product-bar" role="tablist" aria-label="เลือกสินค้าที่จะวิเคราะห์">
-        {products.map((p) => (
-          <button
-            key={p.id}
-            type="button"
-            role="tab"
-            aria-selected={p.id === productId}
-            className={"ll-prod-chip" + (p.id === productId ? " active" : "")}
-            onClick={() => setProductId(p.id)}
-          >
-            <span className="truncate">{p.name}</span>
-          </button>
-        ))}
-      </div>
+      {/* เลือกสินค้าในร้าน (ธีมเดียวกับหน้าสรุปผล) */}
+      {products.length > 1 && (
+        <div className="ll2-prod-card">
+          <div className="ll2-prod-card-head">
+            <span>สินค้าในร้าน ({products.length})</span>
+            <small>แตะเพื่อเทียบตลาดรายสินค้า</small>
+          </div>
+          <div className="ll2-prod-bar" role="tablist" aria-label="เลือกสินค้าที่จะวิเคราะห์">
+            {products.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                role="tab"
+                aria-selected={p.id === productId}
+                className={"ll2-prod-pill" + (p.id === productId ? " active" : "")}
+                onClick={() => setProductId(p.id)}
+              >
+                {p.image ? (
+                  <img src={p.image} alt="" className="ll2-prod-thumb" />
+                ) : (
+                  <span className="ll2-prod-dot" aria-hidden="true">🛍️</span>
+                )}
+                <span className="truncate">{p.name}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* สรุปหนึ่งประโยค */}
       <section className={`la-head tone-${a.headline.tone}`}>
@@ -240,63 +279,16 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
         </div>
       </section>
 
-      {/* ต่อจากรอบก่อน */}
-      {a.prev && (
-        <section className="la-prev">
-          <span className="em-pill is-mine">แผนจากรอบที่ {a.prev.roundNo}</span>
-          <p className="la-prev-plan">{a.prev.reason}</p>
-          {(a.prev.beforeUnits > 0 || a.prev.nowUnits > 0) && (
-            <p className="la-prev-result tabular">
-              รอบที่ {a.prev.roundNo} มีคนสั่ง {fmt(a.prev.beforeUnits, 0)} {a.prev.unit}
-              {a.prev.nowUnits !== null && (
-                <>
-                  {" "}
-                  รอบนี้สั่งแล้ว {fmt(a.prev.nowUnits, 0)} {a.prev.unit}
-                </>
-              )}
-            </p>
-          )}
-        </section>
-      )}
-
-      {/* ข้อมูลร้านนี้ (สั้น ๆ บรรทัดเดียว) */}
-      {(() => {
-        const prof = a.sources.find((x) => x.key === "profile");
-        return prof ? (
-          <p className="la-shopline" aria-label="ข้อมูลร้าน">
-            {prof.items.map((item) => (
-              <span key={item}>{item}</span>
-            ))}
-          </p>
-        ) : null;
-      })()}
-
-      {/* 1 เทียบกับตลาด */}
+      {/* 1 เทียบกับตลาด (4 ตัวหลัก แบบแท่งเทียบ 2 เส้น อ่านง่ายใน 3 วิ) */}
       <section className="card la-sec">
         <SectionHead n={1} title="เทียบกับตลาด">
-          เทียบกับสินค้า {fmt(a.group.products.length, 0)} รายการ จาก {fmt(a.group.shopCount, 0)} ร้าน ใน{a.group.label} ตัวเลขของร้านอื่นแสดงแบบไม่ระบุชื่อ
+          เทียบกับ {fmt(a.group.products.length, 0)} สินค้าใน{a.group.label}
         </SectionHead>
-        {comparable > 0 && (
-          <div className="la-legend" aria-hidden="true">
-            <span>
-              <i className="lg-ours" /> ร้านเรา
-            </span>
-            <span>
-              <i className="lg-peer" /> สินค้าของร้านอื่น
-            </span>
-            <span>
-              <i className="lg-mid" /> ค่ากลางของกลุ่ม
-            </span>
-          </div>
-        )}
-        <div className="la-metrics">
-          {a.benchmarks.map((b) => (
+        <div className="la2-bars-grid">
+          {coreBenchmarks.map((b) => (
             <MetricRow b={b} key={b.key} />
           ))}
         </div>
-        <p className="la-note">
-          เทียบกับร้านในตลาดนัดนี้เท่านั้น
-        </p>
       </section>
 
       {/* 2 หาสาเหตุ */}
@@ -352,37 +344,24 @@ export function ShopAnalysis({ shop, onOpenRounds }) {
         )}
       </section>
 
-      {/* 3 รอบถัดไปลองทำอะไร */}
+      {/* 3 แนะนำปรับปรุง (อ่านอย่างเดียว ตัดปุ่มแผนรอบถัดไปออก) */}
       <section className="card la-sec">
-        <SectionHead n={3} title="รอบถัดไปลองทำอะไร">
-          เลือกทำทีละอย่าง จะได้รู้ว่าอะไรได้ผล
+        <SectionHead n={3} title="แนะนำปรับปรุง">
+          เลือกปรับทีละอย่าง จะได้เห็นผลชัด
         </SectionHead>
         <div className="la-acts">
-          {a.actions.map((action) => {
-            const saved = savedReason === planText(action);
-            return (
-              <article className={"la-act" + (saved ? " is-saved" : "")} key={action.id}>
-                <strong>{action.title}</strong>
-                <p>{action.how}</p>
-                {action.effect && (
-                  <p className="la-act-effect">
-                    <span className="em-pill is-mine">จากข้อมูลของร้านเรา</span>
-                    {action.effect}
-                  </p>
-                )}
-                <div className="la-act-btns">
-                  {action.button && (
-                    <Button variant="black small" onClick={() => runButton(action.button)}>
-                      {buttonLabel(action.button)}
-                    </Button>
-                  )}
-                  <Button variant="outline small" disabled={saved} onClick={() => savePlan(action)}>
-                    {saved ? "เก็บเป็นแผนรอบถัดไปแล้ว" : "เก็บเป็นแผนรอบถัดไป"}
-                  </Button>
-                </div>
-              </article>
-            );
-          })}
+          {a.actions.map((action) => (
+            <article className="la-act" key={action.id}>
+              <strong>{action.title}</strong>
+              <p>{action.how}</p>
+              {action.effect && (
+                <p className="la-act-effect">
+                  <span className="em-pill is-mine">จากข้อมูลของร้านเรา</span>
+                  {action.effect}
+                </p>
+              )}
+            </article>
+          ))}
         </div>
       </section>
 
