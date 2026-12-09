@@ -229,10 +229,7 @@ function cartTotals(data, groups, now = Date.now()) {
 // src/lib/shop-verify.js
 var isShopOpen = (shop) => Boolean(shop);
 function canReviewShop(data, user, shop) {
-  if (!user || !shop) return false;
-  if (user.role === "admin") return true;
-  if (user.role !== "teacher") return false;
-  return data.classes.some((c) => c.id === shop.classId && c.teacherId === user.id);
+  return Boolean(user && shop && user.role === "admin");
 }
 
 // src/lib/product-review.js
@@ -270,6 +267,51 @@ function withActionContext(action, fn) {
 var St = (t) => actionCtx ? `${t}_${actionCtx.id}_${(actionCtx.n++).toString(36)}` : `${t}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
 var ct = () => actionCtx ? actionCtx.at : (/* @__PURE__ */ new Date()).toISOString();
 var nowMs = () => actionCtx ? Date.parse(actionCtx.at) : Date.now();
+
+// src/state/selectors.js
+var bl = (t) => t.wishBase + t.wishedBy.length;
+function na(state, shopId) {
+  const delivered = state.orders.filter((o) => o.shopId === shopId && o.status === "delivered");
+  const items = delivered.flatMap((o) => o.items);
+  const gross = items.reduce((sum, it) => sum + it.price * it.qty, 0);
+  const discount = delivered.reduce((sum, o) => sum + (Number(o.discountAmount) || 0), 0);
+  const known = items.filter((it) => it.cost !== null && it.cost !== void 0);
+  const cost = known.reduce((sum, it) => sum + it.cost * it.qty, 0);
+  const products = state.products.filter((p) => p.shopId === shopId);
+  const reviews = state.reviews.filter((r) => products.some((p) => p.id === r.productId));
+  return {
+    revenue: gross - discount,
+    grossRevenue: gross,
+    discount,
+    cost,
+    profit: known.reduce((sum, it) => sum + (it.price - it.cost) * it.qty, 0) - discount,
+    unknownCost: items.length !== known.length,
+    sold: items.reduce((sum, it) => sum + it.qty, 0),
+    orders: delivered.length,
+    views: products.reduce((sum, p) => sum + p.views, 0),
+    wishes: products.reduce((sum, p) => sum + bl(p), 0),
+    rating: reviews.length ? reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length : 0,
+    reviewCount: reviews.length
+  };
+}
+
+// src/lib/coaching.js
+function shopSnapshot(data, shopId) {
+  const s = na(data, shopId);
+  return {
+    revenue: Math.round(s.revenue * 100) / 100,
+    profit: Math.round(s.profit * 100) / 100,
+    marginPct: s.revenue > 0 ? Math.round(s.profit / s.revenue * 100) : null,
+    sold: s.sold
+  };
+}
+function canCoach(data, actor, shop) {
+  if (!actor || !shop) return false;
+  if (actor.role === "admin") return true;
+  if (actor.role !== "teacher") return false;
+  const cls = (data.classes || []).find((c) => c.id === shop.classId);
+  return Boolean(cls && cls.teacherId === actor.id);
+}
 
 // src/state/reducer.js
 var TRANSITIONS = {
@@ -451,19 +493,42 @@ function reduce(state, action) {
       break;
     }
     case "FEEDBACK": {
-      const at = a.feedback.findIndex((f) => f.id === action.item.id);
-      const edited = at >= 0;
-      if (edited) {
-        if (a.feedback[at].teacherId !== action.item.teacherId) return state;
-        a.feedback[at] = { ...a.feedback[at], ...action.item };
-      } else a.feedback.unshift(action.item);
-      shopById(action.item.shopId)?.members.forEach(
-        (m) => notify(m, edited ? "ครูแก้คะแนนร้านของเรา" : "ข้อเสนอแนะสำหรับร้านของเรา", `${action.item.score}/100 · ${action.item.text}`, "teacher", {
-          targetType: "shop",
-          shopId: action.item.shopId,
-          targetId: "insights"
-        })
+      const item = action.item || {};
+      const text = String(item.text || "").trim();
+      const shop = shopById(item.shopId);
+      const actor = a.users.find((u) => u.id === item.teacherId);
+      if (!text || !shop || !canCoach(a, actor, shop)) return state;
+      const at = a.feedback.findIndex((f) => f.id === item.id);
+      if (at >= 0) {
+        const f = a.feedback[at];
+        if (f.teacherId !== item.teacherId) return state;
+        a.feedback[at] = { ...f, text, editedAt: ct() };
+        break;
+      }
+      a.feedback.unshift({ id: item.id, shopId: shop.id, teacherId: item.teacherId, text, date: item.date || ct(), snapshot: shopSnapshot(a, shop.id), readAt: null, readBy: null });
+      shop.members.forEach(
+        (m) => notify(m, "ครูคอมเมนต์ร้านของเรา", text, "teacher", { targetType: "shop", shopId: shop.id, targetId: "insights" })
       );
+      break;
+    }
+    case "FEEDBACK_DELETE": {
+      const f = a.feedback.find((x) => x.id === action.id);
+      const actor = a.users.find((u) => u.id === action.by);
+      if (!f || !actor || f.teacherId !== actor.id && actor.role !== "admin") return state;
+      a.feedback = a.feedback.filter((x) => x.id !== action.id);
+      tomb(a, "feedback", action.id);
+      break;
+    }
+    case "FEEDBACK_READ": {
+      const shop = shopById(action.shopId);
+      if (!shop || !shop.members.includes(action.user)) return state;
+      const unread = a.feedback.filter((f) => f.shopId === shop.id && !f.readAt);
+      if (!unread.length) return state;
+      const now = ct();
+      unread.forEach((f) => Object.assign(f, { readAt: now, readBy: action.user }));
+      const teachers = [...new Set(unread.map((f) => f.teacherId).filter(Boolean))];
+      const who = a.users.find((u) => u.id === action.user)?.name || "นักเรียน";
+      teachers.forEach((t) => notify(t, `${shop.name} รับทราบคอมเมนต์แล้ว`, `${who} กดรับทราบแล้ว`, "system", { targetType: "shop", shopId: shop.id }));
       break;
     }
     // ---------------------------------------------------------------- products

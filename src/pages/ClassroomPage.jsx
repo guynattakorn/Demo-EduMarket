@@ -1,393 +1,389 @@
 // pages/ClassroomPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { useEffect, useRef, useState } from "react";
+// v85: หน้า "ห้องเรียน" ของครูแบบ Google Classroom 3 แท็บ (สตรีม · งานของชั้นเรียน · นักเรียน)
+// รายชื่อห้องและนักเรียนมาจากฐานข้อมูลโรงเรียน ครูไม่ต้องสร้างห้อง ไม่มีรหัสเชิญ และนำนักเรียนออกเองไม่ได้ (งานของแอดมิน)
+import { useEffect, useState } from "react";
 import { AttachmentList } from "../components/Attachments.jsx";
-import { HubBlocks, HubHead } from "../components/HubBlocks.jsx";
-import { TeacherShopsPage } from "./TeacherShopsPage.jsx";
-import { Avatar, ShopLogo } from "../components/Avatar.jsx";
+import { Avatar } from "../components/Avatar.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
-import { Ea, completedLessons } from "../config/constants.js";
 import { articleOf, dueLabel } from "../data/teacher-articles.js";
 import { Q } from "../state/context.js";
 import { Pt, timeAgo } from "../utils/format.js";
 
-// v73: หน้าแรก = 4 บล็อก กดแล้วค่อยเปิดรายละเอียด · บล็อกมอบหมายงานมี "การบ้านที่โพสต์" ด้วย
-// v81: ไม่มีบล็อกอนุมัติร้านแล้ว (ร้านเปิดได้เลย สินค้าให้แอดมินตรวจ)
-const SECTIONS = { students: "นักเรียน", shops: "ร้านค้า", review: "งานรอตรวจ", assign: "มอบหมายงาน" };
-const ASSIGN_TABS = [
-  ["assignments", "งาน"],
-  ["content", "การบ้านที่โพสต์"],
+const TABS = [
+  ["stream", "สตรีม"],
+  ["work", "งานของชั้นเรียน"],
+  ["people", "นักเรียน"],
 ];
-const LESSON_SHORT = { "profit-cost": "ต้นทุน", "stock-plan": "สต็อก" };
+// แจ้งเตือนเก่าที่ส่ง section แบบหน้า 4 บล็อกเดิม → แท็บใหม่
+const FOCUS_TAB = { students: "people", review: "work", assign: "work", shops: "stream", approve: "stream" };
+const GROUPS = [
+  ["toGrade", "รอตรวจ"],
+  ["missing", "ยังไม่ส่ง"],
+  ["graded", "ตรวจแล้ว"],
+];
 
-/** หน้า "ห้องเรียน" ของครู — เดิมชื่อ Ih */
+/** งานที่ส่งแล้วของงานหนึ่ง แยก รอตรวจ / ยังไม่ส่ง / ตรวจแล้ว */
+function splitWork(data, a, students) {
+  const subs = data.submissions.filter((x) => x.assignmentId === a.id && x.turnedIn !== false);
+  const subOf = (id) => subs.find((x) => x.userId === id);
+  return {
+    subs,
+    toGrade: students.filter((s) => subOf(s.id) && subOf(s.id).score === undefined).map((s) => ({ s, sub: subOf(s.id) })),
+    missing: students.filter((s) => !subOf(s.id)).map((s) => ({ s, sub: null })),
+    graded: students.filter((s) => subOf(s.id) && subOf(s.id).score !== undefined).map((s) => ({ s, sub: subOf(s.id) })),
+  };
+}
+
 export function ClassroomPage() {
-  const { data, user, account, setModal, toast, dispatch, classFocus, setClassFocus } = Q();
-  // v73: แอดมินที่ดูมุมมองครูเห็นทุกห้อง · ครูเห็นห้องที่ตัวเองเป็นครูประจำ
+  const { data, user, account, setModal, dispatch, toast, openChat, classFocus, setClassFocus } = Q();
   const classes = data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id);
   const [classId, setClassId] = useState(classes[0]?.id || "");
-  const [section, setSectionRaw] = useState(null); // null = หน้า 4 บล็อก
-  const [shopId, setShopId] = useState(null); // v80: ร้านที่เปิดดูอยู่ในบล็อกร้านค้า
-  const setSection = (next) => (setShopId(null), setSectionRaw(next));
-  const [tab, setTab] = useState("assignments");
+  const [tab, setTab] = useState("stream");
+  const [openId, setOpenId] = useState(null); // งานที่เปิดดูรายละเอียด (แท็บงานของชั้นเรียน)
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
-  }, [section]);
-
-  // v73: สร้างห้องใหม่แล้วเลือกห้องนั้นให้ทันที (ไม่ต้องไปหาในรายการ)
-  const knownIds = useRef(null);
-  const idsKey = classes.map((c) => c.id).join(",");
-  useEffect(() => {
-    const ids = classes.map((c) => c.id);
-    if (knownIds.current) {
-      const added = ids.filter((id) => !knownIds.current.includes(id));
-      if (added.length) {
-        setClassId(added[added.length - 1]);
-        setSection(null);
-      }
-    }
-    knownIds.current = ids;
-  }, [idsKey]);
-  // v74: กดแจ้งเตือน "ขออนุมัติเปิดร้าน" ในแชท -> เปิดห้องของร้านนั้นที่บล็อกอนุมัติร้าน
+  }, [tab, openId]);
   useEffect(() => {
     if (!classFocus) return;
     if (classFocus.classId && classes.some((c) => c.id === classFocus.classId)) setClassId(classFocus.classId);
-    // แจ้งเตือนเก่า "อนุมัติร้าน" (ก่อน v81) เปิดบล็อกร้านค้าแทน
-    setSection(SECTIONS[classFocus.section] ? classFocus.section : classFocus.section === "approve" ? "shops" : null);
+    if (FOCUS_TAB[classFocus.section]) setTab(FOCUS_TAB[classFocus.section]);
+    setOpenId(null);
     setClassFocus(null);
   }, [classFocus]);
-  const cls = classes.find((c) => c.id === classId) || classes[0];
-  const students = data.users.filter((u) => u.role === "student" && u.classId === cls?.id);
-  const shops = data.shops.filter((s) => s.classId === cls?.id);
-  const assignments = data.assignments.filter((a) => a.classId === cls?.id);
-  const classSubs = data.submissions.filter((s) => s.turnedIn !== false && assignments.some((a) => a.id === s.assignmentId));
-  const toReview = classSubs.filter((s) => s.score === undefined);
-  const reviewed = classSubs.filter((s) => s.score !== undefined);
-  const pendingReview = toReview.length;
-  // v78: ร้านที่เพิ่งเปิด ยังไม่ได้ส่งข้อมูลยืนยันตัวตน (ยังขายไม่ได้) ให้ครูเห็นว่ามีร้านนี้อยู่
-  const shopAlerts = (data.shopReports || []).filter((r) => r.status === "open" && shops.some((s) => s.id === r.shopId)).length;
-  const removeStudent = (s) =>
-    setModal({
-      type: "confirm",
-      title: `นำ ${s.name} ออกจากห้องนี้?`,
-      body: "ใช้เมื่อนักเรียนเข้าห้องผิด บัญชีและร้านของนักเรียนยังอยู่ นักเรียนใส่รหัสห้องที่ถูกต้องเข้ามาใหม่ได้",
-      confirmLabel: "นำออกจากห้อง",
-      action: () => {
-        dispatch({ type: "CLASS_REMOVE_STUDENT", classId: cls.id, user: s.id, by: user.id });
-        toast(`นำ ${s.name} ออกจากห้องแล้ว`);
-      },
-    });
-  const announcements = (data.announcements || []).filter((a) => a.classId === cls?.id).slice(0, 3);
-  const posts = data.contents.filter((c) => c.classId === cls?.id);
 
-  const copyInvite = async () => {
-    const link = `${location.origin}/?join=${cls.code}`;
-    try {
-      await navigator.clipboard.writeText(link);
-      toast("คัดลอกลิงก์เชิญแล้ว");
-    } catch {
-      setModal({ type: "invite", link });
-    }
+  const cls = classes.find((c) => c.id === classId) || classes[0];
+  if (!cls)
+    return (
+      <div className="classroom page-enter">
+        <div className="page-head">
+          <h1>ห้องเรียน</h1>
+        </div>
+        <EmptyState icon="school" hint="ห้องที่โรงเรียนกำหนดให้คุณเป็นครูประจำ จะขึ้นที่นี่เอง">
+          ยังไม่มีห้องเรียน
+        </EmptyState>
+      </div>
+    );
+
+  const students = data.users.filter((u) => u.role === "student" && u.classId === cls.id);
+  const assignments = data.assignments.filter((a) => a.classId === cls.id).sort((x, y) => String(y.due || "").localeCompare(String(x.due || "")));
+  const posts = data.contents.filter((c) => c.classId === cls.id);
+  const announcements = (data.announcements || []).filter((a) => a.classId === cls.id).sort((x, y) => String(y.date).localeCompare(String(x.date)));
+  const opened = assignments.find((a) => a.id === openId);
+
+  const pickTab = (key) => {
+    setTab(key);
+    setOpenId(null);
   };
 
   return (
-    <div className="classroom page-enter">
-      <div className="page-head">
+    <div className="classroom gc page-enter">
+      <div className="page-head gc-head">
         <h1>ห้องเรียน</h1>
         <div className="actions">
-          {cls && (
-            <Button variant="black" icon="megaphone" onClick={() => setModal({ type: "announce", classId: cls.id })}>
-              ส่งประกาศ
-            </Button>
-          )}
-          <Button variant="outline" icon="plus" onClick={() => setModal({ type: "classForm" })}>
-            สร้างห้องเรียน
+          <Button variant="outline small" icon="megaphone" onClick={() => setModal({ type: "announce", classId: cls.id })}>
+            ประกาศ
+          </Button>
+          <Button variant="black small" icon="plus" onClick={() => setModal({ type: "assignForm", classId: cls.id })}>
+            เพิ่มงานมอบหมาย
           </Button>
         </div>
       </div>
 
-      {!cls ? (
-        <EmptyState
-          icon="school"
-          hint="สร้างห้องเรียนแรกเพื่อรับรหัสเชิญนักเรียนและติดตามร้านค้าในชั้นเรียน"
-          action={
-            <Button variant="black small" icon="plus" onClick={() => setModal({ type: "classForm" })}>
-              สร้างห้องเรียน
-            </Button>
-          }
+      <section className="class-bar gc-bar">
+        <select
+          aria-label="เลือกห้องเรียน"
+          className="class-picker"
+          value={cls.id}
+          onChange={(e) => {
+            setClassId(e.target.value);
+            setOpenId(null);
+          }}
         >
-          ยังไม่มีห้องเรียน
+          {classes.map((c) => (
+            <option value={c.id} key={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <span className="gc-count tabular">นักเรียน {students.length} คน</span>
+      </section>
+
+      <div className="shop-tabs gc-tabs" role="tablist" aria-label="ห้องเรียน">
+        {TABS.map(([key, label]) => (
+          <button type="button" role="tab" aria-selected={tab === key} className={tab === key ? "selected" : ""} onClick={() => pickTab(key)} key={key}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "stream" && <Stream data={data} announcements={announcements} assignments={assignments} students={students} onOpen={(id) => (setTab("work"), setOpenId(id))} />}
+
+      {tab === "work" && !opened && (
+        <ClassWork
+          data={data}
+          cls={cls}
+          assignments={assignments}
+          posts={posts}
+          students={students}
+          onOpen={setOpenId}
+          setModal={setModal}
+          dispatch={dispatch}
+          toast={toast}
+        />
+      )}
+      {tab === "work" && opened && <WorkDetail data={data} a={opened} cls={cls} students={students} onBack={() => setOpenId(null)} setModal={setModal} />}
+
+      {tab === "people" && <People data={data} cls={cls} students={students} assignments={assignments} openChat={openChat} />}
+    </div>
+  );
+}
+
+/** แท็บ 1: สตรีม = ประกาศล่าสุด + งานที่ใกล้ครบกำหนด (แบบที่นักเรียนเห็น) */
+function Stream({ data, announcements, assignments, students, onOpen }) {
+  const now = new Date().toISOString().slice(0, 10);
+  const upcoming = assignments
+    .filter((a) => !a.due || String(a.due).slice(0, 10) >= now)
+    .sort((x, y) => String(x.due || "9").localeCompare(String(y.due || "9")))
+    .slice(0, 3);
+  return (
+    <div className="gc-stream">
+      {upcoming.length > 0 && (
+        <section className="card gc-upcoming" aria-label="งานที่ใกล้ครบกำหนด">
+          <h2 className="section-h">ใกล้ครบกำหนด</h2>
+          {upcoming.map((a) => {
+            const w = splitWork(data, a, students);
+            return (
+              <button type="button" className="gc-up-row" onClick={() => onOpen(a.id)} key={a.id}>
+                <span className="gc-ico" aria-hidden="true">
+                  <Icon name="file" size={18} />
+                </span>
+                <span className="gc-up-main">
+                  <strong className="truncate">{a.title}</strong>
+                  <small>{a.due ? `ส่ง ${Pt(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
+                </span>
+                <small className="gc-up-stat tabular">
+                  ส่งแล้ว {w.subs.length}/{students.length}
+                </small>
+              </button>
+            );
+          })}
+        </section>
+      )}
+
+      {announcements.length === 0 && assignments.length === 0 && (
+        <EmptyState icon="megaphone" hint="กด ประกาศ หรือ เพิ่มงานมอบหมาย ด้านบน นักเรียนจะเห็นที่หน้าการบ้าน">
+          ยังไม่มีโพสต์ในห้องนี้
         </EmptyState>
-      ) : (
-        <>
-          <section className="class-bar">
-            <select
-              aria-label="เลือกห้องเรียน"
-              className="class-picker"
-              value={cls.id}
-              onChange={(e) => {
-                setClassId(e.target.value);
-                setSection(null);
-              }}
-            >
-              {classes.map((c) => (
-                <option value={c.id} key={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
-            <div className="class-bar-actions">
-              <span className="invite-code">
-                รหัสห้อง <b>{cls.code}</b>
+      )}
+
+      {announcements.map((a) => (
+        <article className="card gc-post" key={a.id}>
+          <header className="gc-post-h">
+            <Avatar name={data.users.find((u) => u.id === a.teacherId)?.name || "ครู"} size="small" />
+            <div>
+              <strong>{data.users.find((u) => u.id === a.teacherId)?.name || "ครู"}</strong>
+              <small>{timeAgo(a.date)}</small>
+            </div>
+          </header>
+          {a.title && <h3>{a.title}</h3>}
+          <p className="pre-wrap">{a.text}</p>
+        </article>
+      ))}
+    </div>
+  );
+}
+
+/** แท็บ 2: งานของชั้นเรียน = งานมอบหมาย (สรุปส่งแล้ว/รอตรวจ) + การบ้านที่โพสต์ */
+function ClassWork({ data, cls, assignments, posts, students, onOpen, setModal, dispatch, toast }) {
+  return (
+    <div className="gc-work">
+      <section className="card gc-list" aria-label="งานมอบหมาย">
+        <div className="gc-list-h">
+          <h2 className="section-h">งานมอบหมาย</h2>
+          <Button variant="link small" icon="plus" onClick={() => setModal({ type: "assignForm", classId: cls.id })}>
+            เพิ่มงานมอบหมาย
+          </Button>
+        </div>
+        {assignments.length === 0 && <p className="hint">ยังไม่มีงานมอบหมาย</p>}
+        {assignments.map((a) => {
+          const w = splitWork(data, a, students);
+          return (
+            <button type="button" className="gc-row" onClick={() => onOpen(a.id)} key={a.id} aria-label={`${a.title} ส่งแล้ว ${w.subs.length} จาก ${students.length} รอตรวจ ${w.toGrade.length}`}>
+              <span className="gc-ico" aria-hidden="true">
+                <Icon name="file" size={18} />
               </span>
-              <Button variant="link small" icon="copy" onClick={copyInvite}>
-                คัดลอกลิงก์
+              <span className="gc-row-main">
+                <strong className="truncate">{a.title}</strong>
+                <small>{a.due ? `ส่ง ${Pt(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
+              </span>
+              <span className="gc-row-stat tabular">
+                ส่งแล้ว {w.subs.length}/{students.length}
+                {w.toGrade.length > 0 && <b> · รอตรวจ {w.toGrade.length}</b>}
+              </span>
+              <Icon name="chevronRight" size={18} />
+            </button>
+          );
+        })}
+      </section>
+
+      <section className="card gc-list" aria-label="การบ้านที่โพสต์">
+        <div className="gc-list-h">
+          <h2 className="section-h">การบ้านที่โพสต์</h2>
+          <Button variant="link small" icon="plus" onClick={() => setModal({ type: "contentForm", classId: cls.id })}>
+            โพสต์การบ้าน
+          </Button>
+        </div>
+        {posts.length === 0 && <p className="hint">ยังไม่มีการบ้านที่โพสต์</p>}
+        {posts.map((c) => (
+          <div className="gc-post-row" key={c.id}>
+            <div className="gc-row-main">
+              <strong className="truncate">{c.title}</strong>
+              <small>
+                {[
+                  c.date && `โพสต์ ${timeAgo(c.date)}`,
+                  articleOf(c).homework?.due && `กำหนดส่ง ${dueLabel(articleOf(c).homework.due)}`,
+                  articleOf(c).homework && `ส่งแล้ว ${(data.homework || []).filter((h) => h.contentId === c.id).length} คน`,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
+            </div>
+            <div className="gc-post-acts">
+              <Button variant="link small" onClick={() => setModal({ type: "content", id: c.id })}>
+                ดู
+              </Button>
+              <Button variant="link small" icon="edit" onClick={() => setModal({ type: "contentForm", id: c.id, classId: cls.id })}>
+                แก้ไข
+              </Button>
+              <Button
+                variant="link small"
+                icon="trash"
+                onClick={() =>
+                  setModal({
+                    type: "confirm",
+                    title: "ลบการบ้านนี้",
+                    confirmLabel: "ลบการบ้าน",
+                    body: `"${c.title}" จะหายจากหน้าการบ้านของนักเรียนทุกคนในห้อง`,
+                    action: () => {
+                      dispatch({ type: "CONTENT_DELETE", id: c.id });
+                      toast("ลบการบ้านแล้ว");
+                    },
+                  })
+                }
+              >
+                ลบ
               </Button>
             </div>
-          </section>
-
-          {!section && (
-            <HubBlocks
-              onOpen={setSection}
-              items={[
-                { key: "students", label: "นักเรียน", value: `${students.length} คน`, art: "team", tint: "t-amb" },
-                { key: "shops", label: "ร้านค้า", value: `${shops.length} ร้าน`, art: "name", tint: "t-lime", badge: shopAlerts },
-                { key: "review", label: "งานรอตรวจ", value: `${pendingReview} งาน`, art: "clip", tint: "t-sky", badge: pendingReview },
-                { key: "assign", label: "มอบหมายงาน", value: `${assignments.length} งาน`, art: "lens", tint: "t-vio" },
-              ]}
-            />
-          )}
-
-          {!section && announcements.length > 0 && (
-            <div className="announce-list">
-              {announcements.map((a) => (
-                <div className="announce" key={a.id}>
-                  <span className="announce-icon" aria-hidden="true">
-                    <Icon name="megaphone" size={18} />
-                  </span>
-                  <div>
-                    <strong>{a.title}</strong>
-                    <p>{a.text}</p>
-                    <small>{timeAgo(a.date)}</small>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-
-          {section && (
-            <HubHead
-              title={section === "shops" && shopId ? "ร้านค้า" : SECTIONS[section]}
-              onBack={() => (section === "shops" && shopId ? setShopId(null) : setSection(null))}
-              action={
-                section === "assign"
-                    ? tab === "content"
-                      ? { label: "โพสต์การบ้าน", onClick: () => setModal({ type: "contentForm", classId: cls.id }) }
-                      : { label: "มอบหมายงาน", onClick: () => setModal({ type: "assignForm", classId: cls.id }) }
-                    : null
-              }
-            />
-          )}
-
-          {section === "assign" && (
-            <div className="shop-tabs hub-subtabs" role="tablist" aria-label="มอบหมายงาน">
-              {ASSIGN_TABS.map(([key, label]) => (
-                <button role="tab" aria-selected={tab === key} className={tab === key ? "selected" : ""} onClick={() => setTab(key)} key={key}>
-                  {label}
-                </button>
-              ))}
-            </div>
-          )}
-
-          {section === "shops" && <TeacherShopsPage onlyClassIds={[cls.id]} embedded hideApprovals selectedId={shopId} onSelect={setShopId} />}
-
-          {section === "review" && (
-            <div className="stack">
-              {toReview.length === 0 && <EmptyState>ไม่มีงานรอตรวจ</EmptyState>}
-              {[...toReview, ...reviewed].map((x) => {
-                const a = assignments.find((y) => y.id === x.assignmentId);
-                return (
-                  <div className="card submission-row" key={x.id}>
-                    <span className="truncate">
-                      <strong>{data.users.find((u) => u.id === x.userId)?.name || "นักเรียน"}</strong> · {a?.title}
-                      <small>
-                        {" "}· ส่ง {Pt(x.date)}
-                        {(x.files || []).length > 0 ? ` · ${x.files.length} ไฟล์` : ""}
-                      </small>
-                    </span>
-                    <Button variant={x.score === undefined ? "black small" : "outline small"} onClick={() => setModal({ type: "grade", id: x.id })}>
-                      {x.score === undefined ? "ตรวจงาน" : `${x.score}/100 · ดูผล`}
-                    </Button>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-
-          {section === "students" && (
-            <section className="card">
-              {students.length ? (
-                <div className="table-scroll">
-                  <table className="rtable">
-                    <thead>
-                      <tr>
-                        <th>นักเรียน / ร้านค้า</th>
-                        {Ea.map((m) => (
-                          <th key={m.id}>
-                            {LESSON_SHORT[m.id] || m.title}
-                          </th>
-                        ))}
-                        <th>ส่งงาน</th>
-                        <th aria-label="นำออกจากห้อง" />
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {students.map((s) => {
-                        const shop = shops.find((x) => x.members.includes(s.id));
-                        const prog = data.progress[s.id] || [];
-                        const sent = data.submissions.filter((x) => x.userId === s.id && x.turnedIn !== false && assignments.some((a) => a.id === x.assignmentId)).length;
-                        return (
-                          <tr key={s.id}>
-                            <td data-label="นักเรียน">
-                              <div className="person">
-                                <Avatar name={s.name} size="small" />
-                                <div>
-                                  <strong>{s.name}</strong>
-                                  <small>{shop?.name || "ยังไม่มีร้านค้า"}</small>
-                                </div>
-                              </div>
-                            </td>
-                            {Ea.map((m) => (
-                              <td data-label={LESSON_SHORT[m.id] || m.title} key={m.id}>
-                                <span className={"completion " + (prog.includes(m.id) ? "yes" : "")}>{prog.includes(m.id) ? "✓" : "—"}</span>
-                              </td>
-                            ))}
-                            <td data-label="ส่งงาน">{sent} งาน</td>
-                            <td data-label="">
-                              <Button variant="danger small" onClick={() => removeStudent(s)}>
-                                นำออก
-                              </Button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <EmptyState>ยังไม่มีนักเรียน</EmptyState>
-              )}
-            </section>
-          )}
-
-          {section === "assign" && tab === "assignments" && (
-            <div className="stack">
-              {assignments.length === 0 && <EmptyState>ยังไม่มีงาน</EmptyState>}
-              {assignments.map((a) => {
-                const subs = data.submissions.filter((x) => x.assignmentId === a.id && x.turnedIn !== false);
-                return (
-                  <article className="card assignment-card" key={a.id}>
-                    <div className="row-between">
-                      <h3>
-                        <button type="button" className="linkish" onClick={() => setModal({ type: "assignment", id: a.id })}>
-                          {a.title}
-                        </button>
-                      </h3>
-                      <StatusChip color="yellow">ส่ง {a.due ? Pt(a.due) : "-"}</StatusChip>
-                    </div>
-                    <p className="pre-wrap">{a.body}</p>
-                    <AttachmentList items={a.attachments} />
-                    <div className="row" style={{ justifyContent: "flex-end" }}>
-                      <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "assignForm", id: a.id, classId: cls.id })}>
-                        แก้ไข / แนบสื่อ
-                      </Button>
-                    </div>
-                    <div className="submission-list">
-                      {subs.map((x) => (
-                        <div className="submission-row" key={x.id}>
-                          <span>
-                            {data.users.find((u) => u.id === x.userId)?.name} <small>· ส่ง {Pt(x.date)}{(x.files || []).length > 0 ? ` · ${x.files.length} ไฟล์` : ""}</small>
-                          </span>
-                          <Button variant={x.score === undefined ? "black small" : "outline small"} onClick={() => setModal({ type: "grade", id: x.id })}>
-                            {x.score === undefined ? "ตรวจงาน" : `${x.score}/100 · ดูผล`}
-                          </Button>
-                        </div>
-                      ))}
-                      {!subs.length && <p className="hint">ยังไม่มีงานส่งเข้ามา</p>}
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-
-          {section === "assign" && tab === "content" && (
-            <div className="content-list">
-              <p className="post-note">
-                <Icon name="info" size={16} />
-                <span>
-                  โพสต์ในแท็บนี้จะขึ้นที่หน้า <b>การบ้าน</b> ของนักเรียนทุกคนในห้อง ในส่วน <b>การบ้านจากอาจารย์</b> การบ้านล่าสุดอยู่บนสุด
-                </span>
-              </p>
-              {posts.length === 0 && (
-                <EmptyState
-                  icon="book"
-                  hint="กดโพสต์การบ้านด้านบน เขียนเรื่องที่อยากให้นักเรียนอ่านเพิ่ม หรือแนบไฟล์ PDF และลิงก์ Canva"
-                >
-                  ยังไม่มีการบ้านในห้องนี้
-                </EmptyState>
-              )}
-              {posts.map((c) => (
-                <article className="card content-item" key={c.id}>
-                  <div className="row-between">
-                    <h3>{c.title}</h3>
-                    <StatusChip color="violet">{c.category}</StatusChip>
-                  </div>
-                  {(c.date || articleOf(c).homework) && (
-                    <small className="post-date">
-                      {[
-                        c.date && `โพสต์ · ${timeAgo(c.date)}`,
-                        articleOf(c).homework?.due && `กำหนดส่ง ${dueLabel(articleOf(c).homework.due)}`,
-                        articleOf(c).homework && `ส่งการบ้านแล้ว ${(data.homework || []).filter((h) => h.contentId === c.id).length} คน`,
-                      ]
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  )}
-                  {c.body && <p className="line-clamp-2">{c.body}</p>}
-                  <AttachmentList items={c.attachments} />
-                  <div className="post-actions">
-                    <Button variant="link small" onClick={() => setModal({ type: "content", id: c.id })}>
-                      ดูแบบที่นักเรียนเห็น
-                    </Button>
-                    <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "contentForm", id: c.id, classId: cls.id })}>
-                      แก้ไข
-                    </Button>
-                    <Button
-                      variant="outline small"
-                      icon="trash"
-                      onClick={() =>
-                        setModal({
-                          type: "confirm",
-                          title: "ลบการบ้านนี้",
-                          confirmLabel: "ลบการบ้าน",
-                          body: `"${c.title}" จะหายจากหน้าการบ้านของนักเรียนทุกคนในห้อง`,
-                          action: () => {
-                            dispatch({ type: "CONTENT_DELETE", id: c.id });
-                            toast("ลบการบ้านแล้ว");
-                          },
-                        })
-                      }
-                    >
-                      ลบ
-                    </Button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </>
-      )}
+          </div>
+        ))}
+      </section>
     </div>
+  );
+}
+
+/** รายละเอียดงาน: นักเรียนแยก รอตรวจ | ยังไม่ส่ง | ตรวจแล้ว · ตรวจต่อกันได้ทีละคน */
+function WorkDetail({ data, a, cls, students, onBack, setModal }) {
+  const w = splitWork(data, a, students);
+  const [group, setGroup] = useState(w.toGrade.length ? "toGrade" : w.missing.length ? "missing" : "graded");
+  const list = w[group];
+  // ลำดับตรวจ: คนที่รอตรวจก่อน แล้วค่อยคนที่ตรวจแล้ว (กด "บันทึกและไปคนถัดไป" ในหน้าตรวจงาน)
+  const queue = [...w.toGrade, ...w.graded].map((x) => x.sub.id);
+  return (
+    <div className="gc-detail">
+      <div className="gc-detail-h">
+        <Button variant="text" icon="back" onClick={onBack}>
+          งานทั้งหมด
+        </Button>
+        <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "assignForm", id: a.id, classId: cls.id })}>
+          แก้ไขงาน
+        </Button>
+      </div>
+      <section className="card gc-detail-card">
+        <h2>{a.title}</h2>
+        <small>{a.due ? `ส่ง ${Pt(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
+        {a.body && <p className="pre-wrap line-clamp-3">{a.body}</p>}
+        <AttachmentList items={a.attachments} />
+        <div className="gc-sum tabular">
+          <div>
+            <strong>{w.subs.length}</strong>
+            <small>ส่งแล้ว</small>
+          </div>
+          <div>
+            <strong>{w.toGrade.length}</strong>
+            <small>รอตรวจ</small>
+          </div>
+          <div>
+            <strong>{students.length}</strong>
+            <small>ทั้งห้อง</small>
+          </div>
+        </div>
+      </section>
+
+      <div className="gc-groups" role="tablist" aria-label="กลุ่มนักเรียน">
+        {GROUPS.map(([key, label]) => (
+          <button type="button" role="tab" aria-selected={group === key} className={"gc-pill" + (group === key ? " on" : "")} onClick={() => setGroup(key)} key={key}>
+            {label} <b className="tabular">{w[key].length}</b>
+          </button>
+        ))}
+      </div>
+
+      <section className="card gc-list">
+        {list.length === 0 && <p className="hint">ไม่มีนักเรียนในกลุ่มนี้</p>}
+        {list.map(({ s, sub }) => (
+          <div className="gc-person" key={s.id}>
+            <Avatar name={s.name} size="small" />
+            <div className="gc-row-main">
+              <strong className="truncate">{s.name}</strong>
+              <small>
+                {sub ? `ส่ง ${Pt(sub.date)}${(sub.files || []).length ? ` · ${sub.files.length} ไฟล์` : ""}` : "ยังไม่ส่งงาน"}
+              </small>
+            </div>
+            {sub && (
+              <Button variant={sub.score === undefined ? "black small" : "outline small"} onClick={() => setModal({ type: "grade", id: sub.id, queue })}>
+                {sub.score === undefined ? "ตรวจงาน" : `${sub.score} คะแนน`}
+              </Button>
+            )}
+          </div>
+        ))}
+      </section>
+    </div>
+  );
+}
+
+/** แท็บ 3: นักเรียน = รายชื่อจากฐานข้อมูล + อยู่ร้านไหน / ยังไม่มีร้าน + ทักแชท */
+function People({ data, cls, students, assignments, openChat }) {
+  const shopOf = (id) => data.shops.find((s) => s.members.includes(id));
+  const noShop = students.filter((s) => !shopOf(s.id)).length;
+  const sorted = [...students].sort((x, y) => Number(Boolean(shopOf(x.id))) - Number(Boolean(shopOf(y.id))) || x.name.localeCompare(y.name, "th"));
+  if (!students.length) return <EmptyState icon="users">ยังไม่มีนักเรียนในห้องนี้</EmptyState>;
+  return (
+    <section className="card gc-list" aria-label={`นักเรียน ${cls.name}`}>
+      <div className="gc-list-h">
+        <h2 className="section-h">
+          นักเรียน <span className="tabular">{students.length}</span>
+        </h2>
+        {noShop > 0 && <StatusChip color="yellow">ยังไม่มีร้าน {noShop} คน</StatusChip>}
+      </div>
+      {sorted.map((s) => {
+        const shop = shopOf(s.id);
+        const sent = data.submissions.filter((x) => x.userId === s.id && x.turnedIn !== false && assignments.some((a) => a.id === x.assignmentId)).length;
+        return (
+          <div className="gc-person" key={s.id}>
+            <Avatar name={s.name} size="small" />
+            <div className="gc-row-main">
+              <strong className="truncate">{s.name}</strong>
+              <small className="tabular">
+                ส่งงาน {sent}/{assignments.length}
+              </small>
+            </div>
+            <StatusChip color={shop ? "lime" : "yellow"}>{shop ? `อยู่ร้าน: ${shop.name}` : "ยังไม่มีร้าน"}</StatusChip>
+            <button type="button" className="gc-chat" onClick={() => openChat({ peerId: s.id })} aria-label={`ทักแชท ${s.name}`}>
+              <Icon name="chat" size={18} />
+            </button>
+          </div>
+        );
+      })}
+    </section>
   );
 }

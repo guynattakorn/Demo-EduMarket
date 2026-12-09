@@ -174,7 +174,15 @@
       "color": "lime",
       "ownerId": "student1",
       "boothLocation": "บูธ A1 ลานอเนกประสงค์",
-      "openHours": "พักเที่ยง 12:00–13:00 น."
+      "openHours": "พักเที่ยง 12:00–13:00 น.",
+      "inviteCode": "82550031",
+      "verify": {
+        "promptpay": "6999999999",
+        "qrImage": "/uploads/mxfzfb9y-d8201772d2eab77d.webp",
+        "submittedBy": "student1",
+        "submittedAt": "2026-12-09T10:25:21.550Z"
+      },
+      "approval": "approved"
     },
     {
       "id": "s2",
@@ -188,7 +196,14 @@
       "color": "lavender",
       "ownerId": "student3",
       "boothLocation": "บูธ B2 หน้าโรงอาหาร",
-      "openHours": "พักเช้า 10:30–11:00 น."
+      "openHours": "พักเช้า 10:30–11:00 น.",
+      "verify": {
+        "promptpay": "11111111111",
+        "qrImage": "/uploads/mxfzhzmy-1805cb1604b837f7.webp",
+        "submittedBy": "student3",
+        "submittedAt": "2026-12-09T10:27:29.648Z"
+      },
+      "approval": "approved"
     },
     {
       "id": "s3",
@@ -388,7 +403,7 @@
       "id": "p_mxb8wpzh_5aeq5",
       "createdAt": "2026-12-06T02:51:58.733Z",
       "shopId": "s1",
-      "views": 1,
+      "views": 2,
       "wishBase": 0,
       "wishedBy": []
     },
@@ -404,7 +419,7 @@
       "emoji": "🥪",
       "color": "lime",
       "description": "ขนมปังนุ่ม ไข่ต้มเต็มคำ ทำสดตอนเช้า • มีไข่ นม และแป้งสาลี",
-      "views": 133,
+      "views": 134,
       "wishBase": 18,
       "wishedBy": [],
       "leadDays": 0,
@@ -418,12 +433,12 @@
       "name": "กำไลลูกปัด สีของเธอ",
       "price": 49,
       "cost": 24,
-      "stock": 6,
+      "stock": 5,
       "category": "แฮนด์เมด",
       "emoji": "📿",
       "color": "lavender",
       "description": "กำไลลูกปัดทำมือ เลือกโทนสีได้ ทักมาคุยกันได้เลย",
-      "views": 89,
+      "views": 92,
       "wishBase": 24,
       "wishedBy": [],
       "leadDays": 3,
@@ -477,12 +492,12 @@
       "name": "สติกเกอร์ วันเรียนแสนดี",
       "price": 20,
       "cost": 9,
-      "stock": 20,
+      "stock": 18,
       "category": "เครื่องเขียน",
       "emoji": "🌼",
       "color": "yellow",
       "description": "สติกเกอร์วาดเอง 1 ชุด 8 ชิ้น แต่งสมุดให้น่าเปิดทุกวัน",
-      "views": 75,
+      "views": 77,
       "wishBase": 12,
       "wishedBy": [],
       "leadDays": 0,
@@ -1346,6 +1361,116 @@
     }
   ],
   "orders": [
+    {
+      "id": "order_mxfzfrt606le90_0",
+      "buyer": "student1",
+      "shopId": "s2",
+      "items": [
+        {
+          "productId": "p2",
+          "name": "กำไลลูกปัด สีของเธอ",
+          "price": 49,
+          "originalPrice": 49,
+          "cost": 24,
+          "qty": 1
+        }
+      ],
+      "status": "awaiting",
+      "pickupType": "booth",
+      "pickup": "บูธ B2 หน้าโรงอาหาร",
+      "time": "10:30",
+      "subtotal": 49,
+      "discountAmount": 0,
+      "voucherId": null,
+      "promoCode": null,
+      "total": 49,
+      "payment": {
+        "method": "cash",
+        "status": "cash"
+      },
+      "date": "2026-12-09T10:25:42.282Z",
+      "history": [
+        {
+          "status": "awaiting",
+          "by": "student1",
+          "date": "2026-12-09T10:25:42.282Z"
+        }
+      ],
+      "leadDays": 3,
+      "readyBy": "2026-12-12T10:25:42.282Z"
+    },
+    {
+      "id": "order_mxfze9p101xv7y_0",
+      "buyer": "student1",
+      "shopId": "s2",
+      "items": [
+        {
+          "productId": "p5",
+          "name": "สติกเกอร์ วันเรียนแสนดี",
+          "price": 20,
+          "originalPrice": 20,
+          "cost": 9,
+          "qty": 1
+        }
+      ],
+      "status": "awaiting",
+      "pickupType": "booth",
+      "pickup": "บูธ B2 หน้าโรงอาหาร",
+      "time": "10:30",
+      "subtotal": 20,
+      "discountAmount": 0,
+      "voucherId": null,
+      "promoCode": null,
+      "total": 20,
+      "payment": {
+        "method": "cash",
+        "status": "cash"
+      },
+      "date": "2026-12-09T10:24:32.149Z",
+      "history": [
+        {
+          "status": "awaiting",
+          "by": "student1",
+          "date": "2026-12-09T10:24:32.149Z"
+        }
+      ]
+    },
+    {
+      "id": "order_mxfz5ubt01jofd_0",
+      "buyer": "student1",
+      "shopId": "s2",
+      "items": [
+        {
+          "productId": "p5",
+          "name": "สติกเกอร์ วันเรียนแสนดี",
+          "price": 20,
+          "originalPrice": 20,
+          "cost": 9,
+          "qty": 1
+        }
+      ],
+      "status": "awaiting",
+      "pickupType": "booth",
+      "pickup": "บูธ B2 หน้าโรงอาหาร",
+      "time": "10:30",
+      "subtotal": 20,
+      "discountAmount": 0,
+      "voucherId": null,
+      "promoCode": null,
+      "total": 20,
+      "payment": {
+        "method": "cash",
+        "status": "cash"
+      },
+      "date": "2026-12-09T10:17:58.985Z",
+      "history": [
+        {
+          "status": "awaiting",
+          "by": "student1",
+          "date": "2026-12-09T10:17:58.985Z"
+        }
+      ]
+    },
     {
       "id": "order_mxfxy8km02v2qh_0",
       "buyer": "student1",
@@ -5192,6 +5317,84 @@
     }
   ],
   "notifications": [
+    {
+      "id": "n_mxfzfrt606le90_2",
+      "to": "student1",
+      "title": "ส่งคำสั่งซื้อแล้ว",
+      "text": "ฟ้าทำเอง · รอร้านค้ายืนยัน",
+      "type": "order",
+      "date": "2026-12-09T10:25:42.282Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfzfrt606le90_0",
+      "shopId": "s2",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfzfrt606le90_1",
+      "to": "student3",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 49 บาท · รับที่บูธ บูธ B2 หน้าโรงอาหาร (พักเช้า 10:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T10:25:42.282Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfzfrt606le90_0",
+      "shopId": "s2",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfze9p101xv7y_2",
+      "to": "student1",
+      "title": "ส่งคำสั่งซื้อแล้ว",
+      "text": "ฟ้าทำเอง · รอร้านค้ายืนยัน",
+      "type": "order",
+      "date": "2026-12-09T10:24:32.149Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfze9p101xv7y_0",
+      "shopId": "s2",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfze9p101xv7y_1",
+      "to": "student3",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 20 บาท · รับที่บูธ บูธ B2 หน้าโรงอาหาร (พักเช้า 10:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T10:24:32.149Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfze9p101xv7y_0",
+      "shopId": "s2",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfz5ubt01jofd_2",
+      "to": "student1",
+      "title": "ส่งคำสั่งซื้อแล้ว",
+      "text": "ฟ้าทำเอง · รอร้านค้ายืนยัน",
+      "type": "order",
+      "date": "2026-12-09T10:17:58.985Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfz5ubt01jofd_0",
+      "shopId": "s2",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfz5ubt01jofd_1",
+      "to": "student3",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 20 บาท · รับที่บูธ บูธ B2 หน้าโรงอาหาร (พักเช้า 10:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T10:17:58.985Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfz5ubt01jofd_0",
+      "shopId": "s2",
+      "buyerId": "student1"
+    },
     {
       "id": "n_mxfxy8km02v2qh_2",
       "to": "student1",

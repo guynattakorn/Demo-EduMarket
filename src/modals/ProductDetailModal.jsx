@@ -202,7 +202,8 @@ export function ProductDetailModal({ id }) {
   const reviews = data.reviews.filter((r) => r.productId === id);
   const isMember = shop.members.includes(user.id);
   const canBuy = role === "student" && !isMember;
-  const canDelete = role === "admin" || role === "teacher" || isMember;
+  // v85: ลบสินค้าได้เฉพาะแอดมินและสมาชิกร้าน (ครูไม่ได้ลบสินค้าแล้ว)
+  const canDelete = role === "admin" || isMember;
   const deleteProduct = () =>
     setModal({
       type: "confirm",
@@ -405,7 +406,7 @@ export function ProductDetailModal({ id }) {
           </Row>
 
           {isMember && <p className="pp-mine">สินค้าของร้านคุณ</p>}
-          {(role === "admin" || role === "teacher") && (
+          {role === "admin" && (
             <div style={{ padding: "12px 16px 4px" }}>
               <Button variant="danger full" icon="trash" onClick={deleteProduct}>
                 ลบสินค้านี้ออกจากตลาด

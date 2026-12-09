@@ -1,132 +1,201 @@
 // pages/TeacherShopsPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { ShopReports } from "../components/ShopReports.jsx";
-import { useEffect, useState } from "react";
+// v85: รองรับ 20–30 ร้านต่อห้อง: เลือกห้อง + ค้นหา + สรุปทั้งห้อง + ตัวกรองช่วยครู + การ์ดแตะได้ทั้งใบ
+// ไม่มีคะแนนร้านแล้ว ใช้ Coaching Timeline (คอมเมนต์ต่อเนื่อง + ตัวเลขร้าน ณ วันที่คอมเมนต์)
+// รายงานร้านค้าย้ายไปหน้าแอดมินอย่างเดียว
+import { useEffect, useMemo, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
 import { ShopCard } from "../components/ShopCard.jsx";
 import { ShopReviewCard } from "../components/ShopApprovals.jsx";
 import { ShopLoopView } from "../components/ShopLoopView.jsx";
-import { gradeOf } from "../lib/grades.js";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
-import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
+import { COMMENT_LABEL, canCoach, commentStatus, commentsOf, snapshotText } from "../lib/coaching.js";
+import { reviewOf } from "../lib/product-review.js";
 import { Q } from "../state/context.js";
 import { na } from "../state/selectors.js";
-import { Nt, Pt } from "../utils/format.js";
+import { Nt, Pt, St, ct } from "../utils/format.js";
 
-/** หน้า "ร้านนักเรียน" ของครู — เดิมชื่อ t1 */
-// v73: ใช้ในบล็อก "ร้านค้า" ของหน้าห้องเรียนด้วย (onlyClassIds = ห้องที่เลือก, embedded = ไม่มีหัวหน้า)
-// v80: selectedId/onSelect = ให้หน้าห้องเรียนคุมว่าเปิดร้านไหนอยู่ (ปุ่มย้อนกลับของบล็อกจะพากลับมาที่รายการร้าน ไม่มีปุ่มย้อนซ้อนสองชั้น)
-export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideApprovals = false, selectedId: controlledId, onSelect } = {}) {
-  const { data, user, account, setModal } = Q();
-  const [localId, setLocalId] = useState(null);
-  const controlled = typeof onSelect === "function";
-  const selectedId = controlled ? controlledId : localId;
-  const setSelectedId = controlled ? onSelect : setLocalId;
-  const classIds = onlyClassIds || data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id).map((c) => c.id);
-  const shops = data.shops.filter((s) => classIds.includes(s.classId));
-  const selected = shops.find((s) => s.id === selectedId);
+const FILTERS = [
+  ["all", "ทั้งหมด", null],
+  ["worry", "น่าเป็นห่วง", "alert"],
+  ["waiting", "รอครูคอมเมนต์", "chat"],
+  ["hot", "ขายดี", "trend"],
+];
+const STATUS_COLOR = { waiting: "yellow", sent: "blue", read: "green" };
+const ADJUST_TYPES = new Set(["ราคา", "สต็อก"]);
+
+/** ตัวเลขของแต่ละร้าน + ป้ายที่ใช้กรอง */
+function shopRow(data, s) {
+  const stats = na(data, s.id);
+  const products = data.products.filter((p) => p.shopId === s.id && p.active !== false && reviewOf(p) === "approved");
+  const soldOut = products.some((p) => !p.noCap && Number(p.stock) <= 0);
+  const adjusts = (data.logs || []).filter((l) => l.shopId === s.id && (ADJUST_TYPES.has(l.type) || String(l.type).startsWith("เปิดรอบขาย"))).length;
+  return {
+    shop: s,
+    stats,
+    adjusts,
+    status: commentStatus(data, s.id),
+    worry: stats.profit < 0 || stats.revenue <= 0 || soldOut,
+    members: s.members.map((id) => data.users.find((u) => u.id === id)?.name).filter(Boolean),
+    cls: data.classes.find((c) => c.id === s.classId),
+  };
+}
+
+export function TeacherShopsPage() {
+  const { data, user, account, classFocus, setClassFocus } = Q();
+  const classes = data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id);
+  const [classId, setClassId] = useState("all");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
+  const [selectedId, setSelectedId] = useState(null);
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
   }, [selectedId]);
+  // แจ้งเตือน "ร้าน X รับทราบคอมเมนต์แล้ว" → เปิดร้านนั้น
+  useEffect(() => {
+    if (!classFocus?.shopId) return;
+    setSelectedId(classFocus.shopId);
+    setClassFocus(null);
+  }, [classFocus]);
 
-  if (selected) return <ShopDetail shop={selected} onBack={controlled ? null : () => setSelectedId(null)} />;
+  const classIds = classId === "all" ? classes.map((c) => c.id) : [classId];
+  const rows = useMemo(() => data.shops.filter((s) => classIds.includes(s.classId)).map((s) => shopRow(data, s)), [data, classIds.join(",")]);
+  const selling = rows.filter((r) => r.stats.revenue > 0);
+  // ขายดี = ยอดขายอยู่กลุ่มบน 25% ของร้านที่ขายได้แล้ว
+  const hotCut = selling.length ? [...selling].sort((x, y) => y.stats.revenue - x.stats.revenue)[Math.max(0, Math.ceil(selling.length / 4) - 1)].stats.revenue : Infinity;
+  const tagOf = { all: () => true, worry: (r) => r.worry, waiting: (r) => r.status === "waiting", hot: (r) => r.stats.revenue > 0 && r.stats.revenue >= hotCut };
+  const q = query.trim().toLowerCase();
+  const shown = rows
+    .filter(tagOf[filter])
+    .filter((r) => !q || r.shop.name.toLowerCase().includes(q) || r.members.some((m) => m.toLowerCase().includes(q)))
+    .sort((x, y) => Number(y.status === "waiting") - Number(x.status === "waiting") || y.stats.revenue - x.stats.revenue);
+
+  const selected = data.shops.find((s) => s.id === selectedId && classes.some((c) => c.id === s.classId));
+  if (selected) return <ShopDetail shop={selected} onBack={() => setSelectedId(null)} />;
+
+  const total = rows.reduce((t, r) => t + r.stats.revenue, 0);
+  const avgProfit = rows.length ? rows.reduce((t, r) => t + r.stats.profit, 0) / rows.length : 0;
+  const adjusts = rows.reduce((t, r) => t + r.adjusts, 0);
 
   return (
-    <div className={"teacher-shops" + (embedded ? "" : " page-enter")}>
-      {!embedded && (
-        <div className="page-head">
-          <h1>ร้านนักเรียน</h1>
+    <div className="teacher-shops ts2 page-enter">
+      <div className="page-head">
+        <h1>ร้านนักเรียน</h1>
+      </div>
+
+      <div className="ts2-tools">
+        <select aria-label="เลือกห้องเรียน" className="class-picker" value={classId} onChange={(e) => setClassId(e.target.value)}>
+          <option value="all">ทุกห้องที่ดูแล</option>
+          {classes.map((c) => (
+            <option value={c.id} key={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        <label className="ts2-search">
+          <Icon name="search" size={18} />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาชื่อร้าน หรือชื่อนักเรียน" aria-label="ค้นหาชื่อร้าน หรือชื่อนักเรียน" />
+        </label>
+      </div>
+
+      {rows.length > 0 && (
+        <section className="ts2-snap tabular" aria-label="สรุปภาพรวมทั้งห้อง">
+          <div>
+            <small>ร้านที่ขายจริง</small>
+            <strong>
+              {selling.length}/{rows.length}
+            </strong>
+          </div>
+          <div>
+            <small>ยอดขายรวม</small>
+            <strong>{Nt(total)} บาท</strong>
+          </div>
+          <div>
+            <small>กำไรเฉลี่ยต่อร้าน</small>
+            <strong className={avgProfit < 0 ? "error" : ""}>{Nt(Math.round(avgProfit))} บาท</strong>
+          </div>
+          <div>
+            <small>ลองปรับแผนรวม</small>
+            <strong>{adjusts} ครั้ง</strong>
+          </div>
+        </section>
+      )}
+
+      {rows.length > 0 && (
+        <div className="ts2-pills" role="tablist" aria-label="ตัวกรองร้าน">
+          {FILTERS.map(([key, label, icon]) => (
+            <button type="button" role="tab" aria-selected={filter === key} className={"gc-pill ts2-pill-" + key + (filter === key ? " on" : "")} onClick={() => setFilter(key)} key={key}>
+              {icon && <Icon name={icon} size={15} />}
+              {label} <b className="tabular">{rows.filter(tagOf[key]).length}</b>
+            </button>
+          ))}
         </div>
       )}
-      <ShopReports shops={shops} />
-      {shops.length ? (
-        <div className="tshop-grid">
-          {shops.map((s) => {
-            const stats = na(data, s.id);
-            const pending = data.orders.filter((o) => o.shopId === s.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length;
-            const expCount = (data.experiments || []).filter((e) => e.shopId === s.id).length;
-            return (
-              <article className="tshop-card" key={s.id}>
-                <header className="tshop-head">
-                  <ShopLogo shop={s} size="small" />
-                  <div className="truncate">
-                    <h2 className="truncate">{s.name}</h2>
-                    <small className="truncate">
-                      {s.members
-                        .map((id) => data.users.find((u) => u.id === id)?.name)
-                        .filter(Boolean)
-                        .join(" · ")}
-                    </small>
-                  </div>
-                  <StatusChip color={s.members.length > 1 ? "violet" : "gray"}>{s.members.length > 1 ? "ร้านกลุ่ม" : "ร้านเดี่ยว"}</StatusChip>
-                </header>
-                <div className="tshop-stats">
-                  <div>
-                    <small>ยอดขาย</small>
-                    <strong className="tabular">{Nt(stats.revenue)} บาท</strong>
-                  </div>
-                  <div>
-                    <small>กำไร</small>
-                    <strong className={"tabular" + (stats.profit < 0 ? " error" : "")}>{Nt(stats.profit)} บาท</strong>
-                  </div>
-                  <div>
-                    <small>รีวิว</small>
-                    <strong className="tabular">★ {stats.rating.toFixed(1)}</strong>
-                  </div>
-                </div>
-                <small className="muted tshop-meta">
-                  <Icon name="pin" size={14} /> {s.boothLocation || "ยังไม่ระบุจุดนัดรับ"} · รอส่งมอบ {pending} · ลองปรับ {expCount} ครั้ง
-                </small>
-                <div className="tshop-actions">
-                  <Button variant="black small" onClick={() => setSelectedId(s.id)}>
-                    ดูข้อมูล
-                  </Button>
-                  <GradeButton shop={s} small />
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      ) : (
-        <EmptyState icon="store" hint="เมื่อนักเรียนในห้องเปิดร้านค้า ร้านทั้งหมดจะแสดงที่นี่เพื่อให้ครูติดตามและให้คะแนน">
+
+      {!rows.length ? (
+        <EmptyState icon="store" hint="เมื่อนักเรียนในห้องเปิดร้าน ร้านจะแสดงที่นี่">
           ยังไม่มีร้านค้าในห้องเรียน
         </EmptyState>
+      ) : !shown.length ? (
+        <EmptyState icon="search">ไม่มีร้านที่ตรงกับตัวกรองนี้</EmptyState>
+      ) : (
+        <div className="ts2-grid">
+          {shown.map((r) => (
+            <button
+              type="button"
+              className="ts2-card"
+              onClick={() => setSelectedId(r.shop.id)}
+              key={r.shop.id}
+              aria-label={`${r.shop.name} ${r.cls?.name || ""} ยอดขาย ${Nt(r.stats.revenue)} บาท กำไร ${Nt(r.stats.profit)} บาท ${COMMENT_LABEL[r.status]} แตะเพื่อดูรายละเอียด`}
+            >
+              <span className="ts2-card-h">
+                <ShopLogo shop={r.shop} size="small" />
+                <span className="ts2-card-t">
+                  <strong className="truncate">{r.shop.name}</strong>
+                  <small className="truncate">
+                    {[r.members.join(" · "), r.cls?.name].filter(Boolean).join(" · ")}
+                  </small>
+                </span>
+                <Icon name="chevronRight" size={20} />
+              </span>
+              <span className="ts2-stats tabular">
+                <span>
+                  <small>ยอดขาย</small>
+                  <b>{Nt(r.stats.revenue)} บาท</b>
+                </span>
+                <span>
+                  <small>กำไร</small>
+                  <b className={r.stats.profit < 0 ? "error" : ""}>{Nt(r.stats.profit)} บาท</b>
+                </span>
+                <span>
+                  <small>รีวิว</small>
+                  <b>{r.stats.reviewCount ? `★ ${r.stats.rating.toFixed(1)}` : "–"}</b>
+                </span>
+              </span>
+              <span className="ts2-card-f">
+                <StatusChip color={STATUS_COLOR[r.status]}>{COMMENT_LABEL[r.status]}</StatusChip>
+                {r.worry && <StatusChip color="red">น่าเป็นห่วง</StatusChip>}
+              </span>
+            </button>
+          ))}
+        </div>
       )}
     </div>
   );
 }
 
-/** ปุ่มให้คะแนน: ให้แล้ว = โชว์คะแนนที่ให้ไป กดเพื่อแก้ */
-function GradeButton({ shop, small = false }) {
-  const { data, user, setModal } = Q();
-  const g = gradeOf(data, shop.id, user.id);
-  const size = small ? " small" : "";
-  return g ? (
-    <Button variant={"outline grade-done" + size} icon="check" onClick={() => setModal({ type: "feedback", shopId: shop.id, edit: true })}>
-      ให้คะแนนแล้ว {g.score}/100
-    </Button>
-  ) : (
-    <Button variant={"outline" + size} onClick={() => setModal({ type: "feedback", shopId: shop.id })}>
-      ให้คะแนน
-    </Button>
-  );
-}
-
-/** v80: หน้าดูร้านของครู = หัวร้าน + ตัวเลขหลัก + คะแนนที่ครูให้ + Learning Loop แบบเดียวกับที่นักเรียนเห็น (ดูอย่างเดียว) */
+/** หน้าดูร้านของครู = หัวร้าน + ตัวเลขหลัก + Coaching Timeline + Learning Loop (ดูอย่างเดียว) */
 function ShopDetail({ shop, onBack }) {
-  const { data, user, setModal } = Q();
+  const { data } = Q();
   const stats = na(data, shop.id);
-  const g = gradeOf(data, shop.id, user.id);
   const logs = (data.logs || []).filter((l) => l.shopId === shop.id);
   return (
     <div className="teacher-shops tsd page-enter">
-      {onBack && (
-        <div className="page-head">
-          <Button variant="text" icon="back" onClick={onBack}>
-            ทั้งหมด
-          </Button>
-        </div>
-      )}
+      <div className="page-head">
+        <Button variant="text" icon="back" onClick={onBack}>
+          ร้านทั้งหมด
+        </Button>
+      </div>
 
       <ShopCard shop={shop} />
 
@@ -149,36 +218,7 @@ function ShopDetail({ shop, onBack }) {
         </div>
       </div>
 
-      {/* คะแนนที่ครูให้ร้านนี้ */}
-      <section className={"tsd-grade" + (g ? " is-done" : "")}>
-        {g ? (
-          <>
-            <div className="tsd-grade-score tabular">
-              <strong>{g.score}</strong>
-              <small>/100</small>
-            </div>
-            <div className="tsd-grade-body">
-              <span className="tsd-grade-tag">
-                <Icon name="check" size={14} /> ให้คะแนนแล้ว · {Pt(g.date)}
-              </span>
-              <p>{g.text}</p>
-            </div>
-            <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "feedback", shopId: shop.id, edit: true })}>
-              แก้คะแนน
-            </Button>
-          </>
-        ) : (
-          <>
-            <div className="tsd-grade-body">
-              <span className="tsd-grade-tag">ยังไม่ได้ให้คะแนน</span>
-              <p>ดูผล Learning Loop ด้านล่างแล้วให้คะแนนพร้อมความเห็นถึงทีมร้าน</p>
-            </div>
-            <Button variant="black small" onClick={() => setModal({ type: "feedback", shopId: shop.id })}>
-              ให้คะแนน
-            </Button>
-          </>
-        )}
-      </section>
+      <CoachingTimeline shop={shop} />
 
       <h2 className="section-h tsd-h">Learning Loop</h2>
       <div className="stack insights-tab">
@@ -212,5 +252,103 @@ function ShopDetail({ shop, onBack }) {
         <ShopReviewCard shop={shop} />
       </details>
     </div>
+  );
+}
+
+/** Coaching Timeline: ครูโพสต์คำแนะนำได้เรื่อย ๆ แก้/ลบของตัวเองได้ · เห็นว่าทีมร้านรับทราบแล้วหรือยัง */
+function CoachingTimeline({ shop }) {
+  const { data, user, dispatch, setModal, toast } = Q();
+  const list = commentsOf(data, shop.id);
+  const [text, setText] = useState("");
+  const [editId, setEditId] = useState(null);
+  const [editText, setEditText] = useState("");
+  const allowed = canCoach(data, user, shop);
+  const post = (e) => {
+    e.preventDefault();
+    if (!text.trim()) return;
+    dispatch({ type: "FEEDBACK", item: { id: St("f"), shopId: shop.id, teacherId: user.id, text: text.trim(), date: ct() } });
+    setText("");
+    toast("ส่งคอมเมนต์ถึงทีมร้านแล้ว");
+  };
+  const saveEdit = (f) => {
+    if (!editText.trim()) return;
+    dispatch({ type: "FEEDBACK", item: { id: f.id, shopId: shop.id, teacherId: user.id, text: editText.trim() } });
+    setEditId(null);
+    toast("แก้คอมเมนต์แล้ว");
+  };
+  const remove = (f) =>
+    setModal({
+      type: "confirm",
+      title: "ลบคอมเมนต์นี้?",
+      body: "ทีมร้านจะไม่เห็นคอมเมนต์นี้อีก",
+      confirmLabel: "ลบคอมเมนต์",
+      action: () => {
+        dispatch({ type: "FEEDBACK_DELETE", id: f.id, by: user.id });
+        toast("ลบคอมเมนต์แล้ว");
+      },
+    });
+  return (
+    <section className="card coach" aria-label="คอมเมนต์ถึงทีมร้าน">
+      <h2 className="section-h">คอมเมนต์ถึงทีมร้าน</h2>
+      {allowed ? (
+        <form className="coach-form" onSubmit={post}>
+          <textarea rows="3" value={text} onChange={(e) => setText(e.target.value)} placeholder="ดู Learning Loop ด้านล่างแล้วเขียนคำแนะนำให้ทีมร้าน" aria-label="เขียนคอมเมนต์" />
+          <div className="coach-form-f">
+            <small>ตัวเลขร้าน ณ วันนี้จะแนบไปกับคอมเมนต์</small>
+            <Button variant="black small" disabled={!text.trim()}>
+              ส่งคอมเมนต์
+            </Button>
+          </div>
+        </form>
+      ) : (
+        <p className="hint">คอมเมนต์ได้เฉพาะครูประจำห้องของร้านนี้</p>
+      )}
+      {list.length === 0 && <p className="hint">ยังไม่มีคอมเมนต์</p>}
+      <ol className="coach-list">
+        {list.map((f) => {
+          const mine = f.teacherId === user.id;
+          return (
+            <li className="coach-item" key={f.id}>
+              <div className="coach-meta">
+                <strong>{data.users.find((u) => u.id === f.teacherId)?.name || "ครู"}</strong>
+                <small>
+                  {Pt(f.date)}
+                  {f.editedAt ? " · แก้แล้ว" : ""}
+                </small>
+                <StatusChip color={f.readAt ? "green" : "gray"}>{f.readAt ? "นักเรียนอ่านแล้ว ✓" : "ยังไม่อ่าน"}</StatusChip>
+              </div>
+              {editId === f.id ? (
+                <div className="coach-edit">
+                  <textarea rows="3" value={editText} onChange={(e) => setEditText(e.target.value)} aria-label="แก้คอมเมนต์" />
+                  <div className="coach-acts">
+                    <Button variant="link small" onClick={() => setEditId(null)}>
+                      ยกเลิก
+                    </Button>
+                    <Button variant="black small" disabled={!editText.trim()} onClick={() => saveEdit(f)}>
+                      บันทึก
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <p className="pre-wrap">{f.text}</p>
+              )}
+              {f.snapshot && <small className="coach-snap tabular">{snapshotText(f.snapshot)}</small>}
+              {(mine || user.role === "admin") && editId !== f.id && (
+                <div className="coach-acts">
+                  {mine && (
+                    <Button variant="link small" icon="edit" onClick={() => (setEditId(f.id), setEditText(f.text))}>
+                      แก้ไข
+                    </Button>
+                  )}
+                  <Button variant="link small" icon="trash" onClick={() => remove(f)}>
+                    ลบ
+                  </Button>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }

@@ -6,6 +6,7 @@ import { cartTotals } from "../lib/pricing.js";
 import { canReviewShop, isShopOpen } from "../lib/shop-verify.js";
 import { isProductLive, reviewOf, stampPreorder } from "../lib/product-review.js";
 import { St, ct, nowMs, withActionContext } from "../utils/format.js";
+import { canCoach, shopSnapshot } from "../lib/coaching.js";
 
 /** การเปลี่ยนสถานะออเดอร์ที่อนุญาต: from -> { to: ใครกดได้ }
  *  v51: สั่งแล้วคือซื้อเลย ไม่มียกเลิก/คืนของ · ขั้นของร้าน รับออเดอร์ -> ทำเสร็จ -> ส่งมอบ */
@@ -213,20 +214,44 @@ function reduce(state, action) {
       break;
     }
     case "FEEDBACK": {
-      // v80: ส่ง id เดิมมา = ครูแก้คะแนน/ความเห็นที่ให้ไปแล้ว (ไม่เพิ่มรายการซ้ำ)
-      const at = a.feedback.findIndex((f) => f.id === action.item.id);
-      const edited = at >= 0;
-      if (edited) {
-        if (a.feedback[at].teacherId !== action.item.teacherId) return state;
-        a.feedback[at] = { ...a.feedback[at], ...action.item };
-      } else a.feedback.unshift(action.item);
-      shopById(action.item.shopId)?.members.forEach((m) =>
-        notify(m, edited ? "ครูแก้คะแนนร้านของเรา" : "ข้อเสนอแนะสำหรับร้านของเรา", `${action.item.score}/100 \xB7 ${action.item.text}`, "teacher", {
-          targetType: "shop",
-          shopId: action.item.shopId,
-          targetId: "insights",
-        }),
+      // v85: Coaching Timeline · id ใหม่ = โพสต์คอมเมนต์เพิ่ม (แนบตัวเลขร้าน ณ ตอนนี้) · id เดิม = แก้ข้อความของตัวเอง
+      const item = action.item || {};
+      const text = String(item.text || "").trim();
+      const shop = shopById(item.shopId);
+      const actor = a.users.find((u) => u.id === item.teacherId);
+      if (!text || !shop || !canCoach(a, actor, shop)) return state;
+      const at = a.feedback.findIndex((f) => f.id === item.id);
+      if (at >= 0) {
+        const f = a.feedback[at];
+        if (f.teacherId !== item.teacherId) return state;
+        a.feedback[at] = { ...f, text, editedAt: ct() };
+        break;
+      }
+      a.feedback.unshift({ id: item.id, shopId: shop.id, teacherId: item.teacherId, text, date: item.date || ct(), snapshot: shopSnapshot(a, shop.id), readAt: null, readBy: null });
+      shop.members.forEach((m) =>
+        notify(m, "ครูคอมเมนต์ร้านของเรา", text, "teacher", { targetType: "shop", shopId: shop.id, targetId: "insights" }),
       );
+      break;
+    }
+    case "FEEDBACK_DELETE": {
+      const f = a.feedback.find((x) => x.id === action.id);
+      const actor = a.users.find((u) => u.id === action.by);
+      if (!f || !actor || (f.teacherId !== actor.id && actor.role !== "admin")) return state;
+      a.feedback = a.feedback.filter((x) => x.id !== action.id);
+      tomb(a, "feedback", action.id);
+      break;
+    }
+    case "FEEDBACK_READ": {
+      // ทีมร้านกด "รับทราบแล้ว" = ทุกคอมเมนต์ของร้านที่ยังไม่อ่าน
+      const shop = shopById(action.shopId);
+      if (!shop || !shop.members.includes(action.user)) return state;
+      const unread = a.feedback.filter((f) => f.shopId === shop.id && !f.readAt);
+      if (!unread.length) return state;
+      const now = ct();
+      unread.forEach((f) => Object.assign(f, { readAt: now, readBy: action.user }));
+      const teachers = [...new Set(unread.map((f) => f.teacherId).filter(Boolean))];
+      const who = a.users.find((u) => u.id === action.user)?.name || "นักเรียน";
+      teachers.forEach((t) => notify(t, `${shop.name} รับทราบคอมเมนต์แล้ว`, `${who} กดรับทราบแล้ว`, "system", { targetType: "shop", shopId: shop.id }));
       break;
     }
 

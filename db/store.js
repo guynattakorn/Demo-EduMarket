@@ -22,7 +22,8 @@ const APPLIED_SHARE = 400; // ส่งรายการล่าสุดเ�
 const BLOCKED = new Set(['REPLACE_STATE']);
 
 // v79: ตรวจสิทธิ์ที่เซิร์ฟเวอร์ (เดิมใครส่ง action อะไรมาก็ได้ เช่น นักเรียนส่ง DELETE_USER ตรงไปที่ /api/action)
-const ADMIN_ONLY = new Set(['DELETE_USER', 'DELETE_CLASS', 'GRANT', 'MOCK', 'TEACHER_REVIEW', 'PRODUCT_REVIEW']);
+// v85: ครูโฟกัสการสอน ห้อง/นักเรียนในห้อง/อนุมัติร้าน เป็นงานของแอดมิน (รายชื่อห้องมาจากฐานข้อมูลโรงเรียน)
+const ADMIN_ONLY = new Set(['DELETE_USER', 'DELETE_CLASS', 'GRANT', 'MOCK', 'TEACHER_REVIEW', 'PRODUCT_REVIEW', 'CLASS', 'CLASS_REMOVE_STUDENT', 'SHOP_REVIEW', 'SHOP_REPORT_CLOSE']);
 // action ที่ field user คือ "คนที่ถูกกระทำ" ไม่ใช่คนกด
 const USER_IS_TARGET = new Set(['CLASS_REMOVE_STUDENT', 'GRANT']);
 
@@ -43,24 +44,13 @@ function guard(state, action, actor) {
       for (const k of ['role', 'classId', 'approval', 'setupPassed']) if (k in item && item[k] !== me[k]) return 'not-allowed';
       return null;
     }
-    case 'CLASS': {
-      if (admin) return null;
-      if (actor.role !== 'teacher') return 'not-allowed';
-      const existing = (state.classes || []).find((c) => c.id === item.id);
-      if (existing && existing.teacherId !== actor.id) return 'not-allowed';
-      if (item.teacherId && item.teacherId !== actor.id) return 'not-allowed';
-      return null;
-    }
-    case 'CLASS_REMOVE_STUDENT': {
-      const cls = (state.classes || []).find((c) => c.id === action.classId);
-      return admin || (cls && cls.teacherId === actor.id) ? null : 'not-allowed';
-    }
     case 'SHOP': {
       const shop = (state.shops || []).find((x) => x.id === item.id);
       return !shop || admin || (shop.members || []).includes(actor.id) ? null : 'not-allowed';
     }
     case 'DELETE_PRODUCT': {
-      if (admin || actor.role === 'teacher') return null;
+      // v85: ลบสินค้าได้เฉพาะแอดมิน หรือสมาชิกร้านเจ้าของสินค้า (ครูลบไม่ได้แล้ว)
+      if (admin) return null;
       const prod = (state.products || []).find((p) => p.id === action.id);
       if (!prod) return null;
       const shop = (state.shops || []).find((x) => x.id === prod.shopId);
@@ -70,9 +60,24 @@ function guard(state, action, actor) {
       return item.from && item.from !== actor.id ? 'not-allowed' : null;
     case 'REVIEW':
       return item.userId !== actor.id ? 'not-allowed' : null;
-    case 'FEEDBACK':
-      // คะแนนร้าน: ครู/แอดมินเท่านั้น และให้ในชื่อตัวเอง
-      return (actor.role === 'teacher' || admin) && item.teacherId === actor.id ? null : 'not-allowed';
+    case 'FEEDBACK': {
+      // v85: คอมเมนต์ร้าน (Coaching Timeline) = ครูประจำห้องของร้านนั้น หรือแอดมิน และในชื่อตัวเอง
+      if (item.teacherId !== actor.id) return 'not-allowed';
+      if (admin) return null;
+      const shop = (state.shops || []).find((x) => x.id === item.shopId);
+      const cls = shop && (state.classes || []).find((c) => c.id === shop.classId);
+      return actor.role === 'teacher' && cls && cls.teacherId === actor.id ? null : 'not-allowed';
+    }
+    case 'FEEDBACK_DELETE': {
+      if (action.by !== actor.id) return 'not-allowed';
+      const f = (state.feedback || []).find((x) => x.id === action.id);
+      return !f || admin || f.teacherId === actor.id ? null : 'not-allowed';
+    }
+    case 'FEEDBACK_READ': {
+      // รับทราบคอมเมนต์: สมาชิกของร้านนั้นเท่านั้น
+      const shop = (state.shops || []).find((x) => x.id === action.shopId);
+      return action.user === actor.id && shop && (shop.members || []).includes(actor.id) ? null : 'not-allowed';
+    }
     default:
       return null;
   }

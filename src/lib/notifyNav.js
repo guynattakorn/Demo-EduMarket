@@ -68,7 +68,10 @@ export function openNotification(ctx, n) {
         setShopTab(n.targetId === "insights" ? "insights" : n.targetId === "inventory" ? "inventory" : "orders");
         return setTab("shop");
       }
-      if (role === "teacher") return setTab("analytics");
+      if (role === "teacher") {
+        ctx.setClassFocus?.({ shopId: n.shopId });
+        return setTab("analytics");
+      }
       return setModal({ type: "store", id: n.shopId });
     default:
       break;

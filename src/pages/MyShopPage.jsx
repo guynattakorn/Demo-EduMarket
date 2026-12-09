@@ -10,7 +10,8 @@ import { ShopInsights } from "../components/ShopInsights.jsx";
 import { ShopProfile } from "../components/ShopProfile.jsx";
 import { SetupRoad } from "../components/SetupRoad.jsx";
 import { freshDraftForNewProduct } from "../lib/setup-flow.js";
-import { Button, Icon } from "../components/ui.jsx";
+import { Button, Icon, StatusChip } from "../components/ui.jsx";
+import { commentsOf, snapshotText } from "../lib/coaching.js";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
 import { na } from "../state/selectors.js";
@@ -62,6 +63,7 @@ export function MyShopPage() {
   const stats = na(data, shop.id);
   const products = data.products.filter((p) => p.shopId === shop.id);
   const pending = data.orders.filter((o) => o.shopId === shop.id && ACTIVE_ORDER_STATUSES.includes(o.status));
+  const unreadComments = commentsOf(data, shop.id).filter((f) => !f.readAt).length;
   const selectTab = (key) => setShopTab(key);
   const addProduct = () => (freshDraftForNewProduct(user.id), openNewProduct());
   const orderCount = {
@@ -137,7 +139,7 @@ export function MyShopPage() {
         {[
           { key: "orders", icon: "bag", label: "ออเดอร์", count: pending.length > 0 ? `${pending.length} รอส่ง` : `${orderCount.delivered} สำเร็จ`, badge: pending.length },
           { key: "inventory", icon: "box", label: "สินค้า & โปร", count: `${products.length} ชิ้น`, badge: 0 },
-          { key: "insights", icon: "chart", label: "สรุปผล", count: "Learning Loop", badge: 0 },
+          { key: "insights", icon: "chart", label: "สรุปผล", count: "Learning Loop", badge: unreadComments },
         ].map((item) => (
           <button
             type="button"
@@ -175,7 +177,7 @@ export function MyShopPage() {
         </div>
       )}
       {tab === "inventory" && <ProductsTab shop={shop} onAddProduct={addProduct} />}
-      {tab === "insights" && <InsightsTab shop={shop} />}
+      {tab === "insights" && <InsightsTab shop={shop} onGo={selectTab} />}
     </div>
   );
 }
@@ -247,28 +249,71 @@ function ShopAlerts({ shop }) {
   );
 }
 
-function InsightsTab({ shop }) {
-  const { data } = Q();
-  const feedback = data.feedback.filter((f) => f.shopId === shop.id);
+function InsightsTab({ shop, onGo }) {
   return (
     <div className="stack insights-tab">
+      <TeacherComments shop={shop} onGo={onGo} />
       <ShopLoopView shop={shop} />
-
-      {feedback.length > 0 && (
-        <section className="card teacher-feedback">
-          <h2 className="section-h">ความเห็นจากครู</h2>
-          {feedback.map((f) => (
-            <div className="review" key={f.id}>
-              <div>
-                <strong>
-                  {f.score}/100 · {Pt(f.date)}
-                </strong>
-                <p>{f.text}</p>
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
     </div>
+  );
+}
+
+/** v85: คอมเมนต์ล่าสุดจากครู (บนสุดของสรุปผล) + ปุ่มรับทราบ + ทางลัดไปปรับสินค้า · ดูประวัติทั้งหมดได้ */
+function TeacherComments({ shop, onGo }) {
+  const { data, user, dispatch, toast } = Q();
+  const list = commentsOf(data, shop.id);
+  const [all, setAll] = useState(false);
+  if (!list.length) return null;
+  const latest = list[0];
+  const unread = list.some((f) => !f.readAt);
+  const nameOf = (id) => data.users.find((u) => u.id === id)?.name || "ครู";
+  return (
+    <section className={"card tcm" + (unread ? " is-new" : "")} aria-label="คอมเมนต์จากครู">
+      <div className="tcm-h">
+        <h2 className="section-h">คอมเมนต์จากครู</h2>
+        {unread ? <StatusChip color="yellow">ใหม่</StatusChip> : <StatusChip color="green">รับทราบแล้ว</StatusChip>}
+      </div>
+      <p className="tcm-who">
+        <strong>{nameOf(latest.teacherId)}</strong> · {Pt(latest.date)}
+      </p>
+      <p className="pre-wrap tcm-text">{latest.text}</p>
+      {latest.snapshot && <small className="coach-snap tabular">ตอนครูคอมเมนต์: {snapshotText(latest.snapshot)}</small>}
+      <div className="tcm-acts">
+        {unread && (
+          <Button
+            variant="black small"
+            icon="check"
+            onClick={() => {
+              dispatch({ type: "FEEDBACK_READ", shopId: shop.id, user: user.id });
+              toast("รับทราบแล้ว ครูจะเห็นว่าทีมอ่านแล้ว");
+            }}
+          >
+            รับทราบแล้ว
+          </Button>
+        )}
+        <Button variant="outline small" icon="box" onClick={() => onGo("inventory")}>
+          ไปปรับสินค้า / โปรโมชัน
+        </Button>
+        {list.length > 1 && (
+          <Button variant="link small" onClick={() => setAll((v) => !v)}>
+            {all ? "ซ่อนประวัติ" : `ดูคอมเมนต์ทั้งหมด (${list.length})`}
+          </Button>
+        )}
+      </div>
+      {all && (
+        <ol className="coach-list">
+          {list.slice(1).map((f) => (
+            <li className="coach-item" key={f.id}>
+              <div className="coach-meta">
+                <strong>{nameOf(f.teacherId)}</strong>
+                <small>{Pt(f.date)}</small>
+              </div>
+              <p className="pre-wrap">{f.text}</p>
+              {f.snapshot && <small className="coach-snap tabular">{snapshotText(f.snapshot)}</small>}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
   );
 }

@@ -11,11 +11,9 @@ export const approvalOf = () => "approved";
 export const isShopOpen = (shop) => Boolean(shop);
 
 /** ครูประจำห้องของร้าน หรือแอดมิน เป็นคนอนุมัติได้ */
+// v85: อนุมัติร้านเป็นงานของแอดมินเท่านั้น (ครูโฟกัสการสอน)
 export function canReviewShop(data, user, shop) {
-  if (!user || !shop) return false;
-  if (user.role === "admin") return true;
-  if (user.role !== "teacher") return false;
-  return data.classes.some((c) => c.id === shop.classId && c.teacherId === user.id);
+  return Boolean(user && shop && user.role === "admin");
 }
 
 export const APPROVAL_LABEL = {

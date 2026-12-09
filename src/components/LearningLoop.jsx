@@ -199,9 +199,8 @@ function GeminiMark({ size = 18 }) {
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
       <defs>
         <linearGradient id="em-gemini-grad" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#4E86F7" />
-          <stop offset="55%" stopColor="#7B6EF6" />
-          <stop offset="100%" stopColor="#D96570" />
+          <stop offset="0%" stopColor="#4285F4" />
+          <stop offset="100%" stopColor="#9B72CB" />
         </linearGradient>
       </defs>
       <path
@@ -209,6 +208,18 @@ function GeminiMark({ size = 18 }) {
         fill="url(#em-gemini-grad)"
       />
     </svg>
+  );
+}
+
+/** v85: ป้าย "✦ วิเคราะห์โดย Gemini" ติดเฉพาะผลที่มาจาก Gemini API จริง (source === "gemini")
+ *  ผลจากสูตรคำนวณ/fallback ได้ป้ายวิเคราะห์อัตโนมัติธรรมดา */
+export function AiSourceBadge({ source, small = false }) {
+  return source === "gemini" ? (
+    <span className={"gm-badge" + (small ? " is-small" : "")}>
+      <GeminiMark size={small ? 11 : 13} /> วิเคราะห์โดย Gemini
+    </span>
+  ) : (
+    <span className={"ai-plain-badge" + (small ? " is-small" : "")}>วิเคราะห์อัตโนมัติ</span>
   );
 }
 
@@ -437,7 +448,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
       if (hasSavedRecord) {
         dispatch({ type: "ROUND_SAVE_AI_COACH", roundId: round.id, aiCoach: json });
       }
-      toast(json.source === "gemini" ? "วิเคราะห์ด้วย Gemini AI แล้ว" : "สรุปผลด้วยโค้ชอัตโนมัติแล้ว");
+      toast(json.source === "gemini" ? "วิเคราะห์ด้วย Gemini แล้ว" : "สรุปผลด้วยโค้ชอัตโนมัติแล้ว");
     } catch {
       toast("เชื่อมต่อ AI ไม่ได้ชั่วคราว");
     } finally {
@@ -460,9 +471,9 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
       });
       const json = await res.json();
       if (!res.ok || !json.ok || !json.reply) throw new Error("fail");
-      setChatHistory([...nextHistory, { role: "ai", text: json.reply }]);
+      setChatHistory([...nextHistory, { role: "ai", text: json.reply, source: json.source }]);
     } catch {
-      setChatHistory([...nextHistory, { role: "ai", text: "เชื่อมต่อ AI ไม่ได้ชั่วคราว ลองถามใหม่อีกครั้งนะครับ" }]);
+      setChatHistory([...nextHistory, { role: "ai", text: "เชื่อมต่อ AI ไม่ได้ชั่วคราว ลองถามใหม่อีกครั้งนะครับ", source: "error" }]);
     } finally {
       setChatBusy(false);
     }
@@ -595,7 +606,7 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
                   askGemini(`หลังปรับ ${changeText} ยอดสั่งเปลี่ยนจาก ${latestExp.baseline?.orderedQty || 0} เป็น ${m.orderedQty} ${m.unit} ควรทำอะไรต่อ?`)
                 }
               >
-                <GeminiMark size={12} /> ถาม AI
+                ถาม AI
               </button>}
             </div>
           );
@@ -731,16 +742,14 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
       {/* =====================================================================
           4. AI GEMINI COACH (Clean Soft-Indigo Surface + 1-Tap Prompts)
           ===================================================================== */}
-      {(!readOnly || cachedAi) && <section className="ll2-card ll2-ai" aria-label="โค้ช AI Gemini">
+      {(!readOnly || cachedAi) && <section className="ll2-card ll2-ai" aria-label="โค้ช AI">
         <div className="ll2-ai-head">
           <div className="ll2-ai-brand">
-            <span className="ll2-ai-orb" aria-hidden="true">
-              <GeminiMark size={19} />
-            </span>
             <div>
-              <h3>โค้ช AI Gemini</h3>
+              <h3>{readOnly ? "บทวิเคราะห์ล่าสุดของร้าน" : "โค้ช AI"}</h3>
               <small>วิเคราะห์จากตัวเลขจริงของ {product?.name}</small>
             </div>
+            {cachedAi && <AiSourceBadge source={cachedAi.source} />}
           </div>
           {!readOnly && <Button
             type="button"
@@ -798,16 +807,14 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
             {chatHistory.map((msg, idx) => (
               <div className={"ll2-chat-row " + (msg.role === "user" ? "is-user" : "is-ai")} key={idx}>
                 <div className="ll2-bubble">
-                  {msg.role === "ai" && (
-                    <span className="ll2-who"><GeminiMark size={11} /> Gemini</span>
-                  )}
+                  {msg.role === "ai" && msg.source !== "error" && <AiSourceBadge source={msg.source} small />}
                   <p>{msg.text}</p>
                 </div>
               </div>
             ))}
             {chatBusy && (
               <div className="ll2-chat-row is-ai">
-                <div className="ll2-bubble is-typing"><GeminiMark size={11} /> กำลังวิเคราะห์…</div>
+                <div className="ll2-bubble is-typing">กำลังวิเคราะห์…</div>
               </div>
             )}
             <div ref={chatEndRef} />
@@ -825,8 +832,8 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
             type="text"
             value={chatInput}
             onChange={(e) => setChatInput(e.target.value)}
-            placeholder="ถาม Gemini เกี่ยวกับยอดขายหรือราคา..."
-            aria-label="ถาม AI Gemini"
+            placeholder="ถามเกี่ยวกับยอดขายหรือราคา..."
+            aria-label="ถาม AI"
             disabled={chatBusy}
           />
           <Button type="submit" variant="black small" disabled={chatBusy || !chatInput.trim()}>

@@ -13,7 +13,6 @@ import { AssignmentPage } from "./AssignmentPage.jsx";
 import { CalculatorModal } from "./CalculatorModal.jsx";
 import { ClassFormModal } from "./ClassFormModal.jsx";
 import { ContentFormModal } from "./ContentFormModal.jsx";
-import { FeedbackModal } from "./FeedbackModal.jsx";
 import { GradeModal } from "./GradeModal.jsx";
 import { JoinClassModal } from "./JoinClassModal.jsx";
 import { MediaViewer } from "./MediaViewer.jsx";
@@ -144,10 +143,6 @@ export function ModalRouter({ modal }) {
     case "grade":
       title = "ตรวจงาน";
       body = <GradeModal {...modal} />;
-      break;
-    case "feedback":
-      title = modal.edit ? "แก้คะแนนร้าน" : "ให้คะแนนร้าน";
-      body = <FeedbackModal {...modal} />;
       break;
     case "join":
       title = "เข้าร่วมห้องเรียน";

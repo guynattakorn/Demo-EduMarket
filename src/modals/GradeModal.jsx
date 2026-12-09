@@ -1,61 +1,73 @@
 // modals/GradeModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+// v85: queue = ลำดับงานที่จะตรวจต่อกัน กด "บันทึกและไปคนถัดไป" ได้เลยไม่ต้องปิด-เปิดทีละคน
 import { useState } from "react";
 import { Button, Chip, Field } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
 import { Pt } from "../utils/format.js";
 import { FileCard } from "./AssignmentPage.jsx";
 
-/** ตรวจงานและให้คะแนน — เดิมชื่อ d1 */
-export function GradeModal({ id: t, back }) {
-  let { data: e, dispatch: a, setModal: l, toast: n } = Q(),
-    i = e.submissions.find((g) => g.id === t),
-    [c, u] = useState(i?.score ?? ""),
-    [o, d] = useState(i?.feedback || "");
+/** ตรวจงานการบ้านและให้คะแนน (งานการบ้านยังให้คะแนนได้ตามปกติ) */
+export function GradeModal({ id, back, queue = null }) {
+  const { data, dispatch, setModal, toast } = Q();
+  const sub = data.submissions.find((g) => g.id === id);
+  const [score, setScore] = useState(sub?.score ?? "");
+  const [text, setText] = useState(sub?.feedback || "");
+  if (!sub) return null;
+  const list = Array.isArray(queue) ? queue : [];
+  const at = list.indexOf(id);
+  const nextId = at >= 0 ? list[at + 1] : null;
+  const student = data.users.find((g) => g.id === sub.userId);
+  const save = (goNext) => {
+    dispatch({ type: "GRADE", id, score: Number(score), feedback: text.trim() });
+    toast(`ส่งคะแนนให้ ${student?.name || "นักเรียน"} แล้ว`);
+    setModal(goNext && nextId ? { type: "grade", id: nextId, queue: list } : back || null);
+  };
+  const ok = String(score).trim() !== "" && text.trim();
   return (
-    <>
-      <Chip color="lime">
-        {e.users.find((g) => g.id === i.userId)?.name}
-        {" \xB7 ส่ง "}
-        {Pt(i.date)}
-      </Chip>
-      <h3>{e.assignments.find((g) => g.id === i.assignmentId)?.title}</h3>
-      {(i.files || []).length > 0 && (
+    <div key={id}>
+      <div className="grade-top">
+        <Chip color="lime">
+          {student?.name} · ส่ง {Pt(sub.date)}
+        </Chip>
+        {at >= 0 && list.length > 1 && (
+          <small className="tabular grade-pos">
+            คนที่ {at + 1} จาก {list.length}
+          </small>
+        )}
+      </div>
+      <h3>{data.assignments.find((g) => g.id === sub.assignmentId)?.title}</h3>
+      {(sub.files || []).length > 0 && (
         <div className="wk-files">
-          {i.files.map((f) => (
+          {sub.files.map((f) => (
             <FileCard file={f} key={f.id} />
           ))}
         </div>
       )}
-      {i.text && <div className="submitted-work pre-wrap">{i.text}</div>}
+      {sub.text && <div className="submitted-work pre-wrap">{sub.text}</div>}
       <form
-        onSubmit={(g) => {
-          (g.preventDefault(),
-            a({
-              type: "GRADE",
-              id: t,
-              score: Number(c),
-              feedback: o.trim(),
-            }),
-            n("ส่งคะแนนและข้อเสนอแนะแล้ว"),
-            l(back || null));
+        onSubmit={(e) => {
+          e.preventDefault();
+          save(false);
         }}
       >
         <Field label="คะแนน (เต็ม 100)">
-          <input
-            type="number"
-            required={true}
-            min="0"
-            max="100"
-            value={c}
-            onChange={(g) => u(g.target.value)}
-          />
+          <input type="number" required min="0" max="100" value={score} onChange={(e) => setScore(e.target.value)} />
         </Field>
         <Field label="ความเห็น">
-          <textarea required={true} value={o} onChange={(g) => d(g.target.value)} />
+          <textarea required value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
-        <Button disabled={!o.trim()}>บันทึกผลประเมิน</Button>
+        <div className="grade-acts">
+          <Button variant={nextId ? "outline" : "black"} disabled={!ok}>
+            บันทึก
+          </Button>
+          {nextId && (
+            <Button type="button" variant="black" disabled={!ok} onClick={() => save(true)}>
+              บันทึกและไปคนถัดไป ›
+            </Button>
+          )}
+        </div>
       </form>
-    </>
+    </div>
   );
 }
