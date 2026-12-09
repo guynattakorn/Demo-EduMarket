@@ -6,3 +6,5 @@ data/uploads/
 backup-original/
 # Dependencies: run `npm install` (esbuild has a different binary per OS)
 node_modules/
+# Built static output for Vercel
+public/
