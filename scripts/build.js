@@ -7,6 +7,7 @@
  * Source of truth is src/ (JS in src/**, CSS in src/styles/). Never edit app.js, app.css or
  * db/seed-data.js by hand — they are overwritten.
  */
+const fs = require('fs');
 const path = require('path');
 const esbuild = require('esbuild');
 
@@ -80,6 +81,32 @@ async function main() {
     return;
   }
   await Promise.all([esbuild.build(appOptions), esbuild.build(cssOptions), esbuild.build(seedOptions), esbuild.build(sharedStateOptions)]);
+  syncPublicDir();
+}
+
+/** Copy public static assets into public/ for Vercel CDN (keeps local server.js unchanged). */
+function syncPublicDir() {
+  const pubDir = path.join(root, 'public');
+  fs.rmSync(pubDir, { recursive: true, force: true });
+  fs.mkdirSync(pubDir, { recursive: true });
+  const files = [
+    'index.html',
+    'app.js',
+    'app.css',
+    'sw.js',
+    'manifest.webmanifest',
+    'lesson-cost-break-even.html',
+    'market-demand.html',
+    'stock.html',
+  ];
+  for (const f of files) {
+    const src = path.join(root, f);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(pubDir, f));
+  }
+  for (const dir of ['assets', 'lessons']) {
+    const src = path.join(root, dir);
+    if (fs.existsSync(src)) fs.cpSync(src, path.join(pubDir, dir), { recursive: true });
+  }
 }
 
 main().catch((err) => {

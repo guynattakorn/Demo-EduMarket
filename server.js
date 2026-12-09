@@ -61,6 +61,25 @@ function httpError(statusCode, message) {
 // Collects raw Buffers (so multi-byte Thai characters split across chunks stay intact)
 // and stops reading once the limit is exceeded.
 function parseBody(req, maxBytes = 10 * 1024 * 1024) {
+  // Vercel serverless may pre-parse JSON into req.body
+  if (req.body !== undefined) {
+    if (typeof req.body === 'string') {
+      try {
+        return Promise.resolve(req.body ? JSON.parse(req.body) : {});
+      } catch (err) {
+        return Promise.reject(httpError(400, 'Invalid JSON body'));
+      }
+    }
+    if (Buffer.isBuffer(req.body)) {
+      const str = req.body.toString('utf8');
+      try {
+        return Promise.resolve(str ? JSON.parse(str) : {});
+      } catch (err) {
+        return Promise.reject(httpError(400, 'Invalid JSON body'));
+      }
+    }
+    return Promise.resolve(req.body || {});
+  }
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -95,7 +114,7 @@ function parseBody(req, maxBytes = 10 * 1024 * 1024) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   // CORS Preflight
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -219,26 +238,31 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Not found');
     }
-    return fs.stat(target.filePath, (statErr, stat) => {
-      if (statErr || !stat.isFile()) {
-        // Local copy missing (e.g. fresh deploy) -> fall back to the Supabase Storage copy if any.
-        const cloudUrl = uploads.cloudUrlFor(supabase, target.name);
-        if (cloudUrl) {
-          res.writeHead(302, { Location: cloudUrl });
-          return res.end();
-        }
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        return res.end('Not found');
+    let stat = null;
+    try {
+      stat = await fs.promises.stat(target.filePath);
+    } catch (e) {
+      stat = null;
+    }
+    if (!stat || !stat.isFile()) {
+      // Local copy missing (e.g. fresh deploy) -> fall back to the Supabase Storage copy if any.
+      const cloudUrl = uploads.cloudUrlFor(supabase, target.name);
+      if (cloudUrl) {
+        res.writeHead(302, { Location: cloudUrl });
+        return res.end();
       }
-      const ext = path.extname(target.filePath).toLowerCase();
-      res.writeHead(200, {
-        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Content-Length': stat.size,
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      fs.createReadStream(target.filePath).pipe(res);
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not found');
+    }
+    const ext = path.extname(target.filePath).toLowerCase();
+    const buf = await fs.promises.readFile(target.filePath);
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Content-Length': buf.length,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
     });
+    return res.end(buf);
   }
 
   // ----------------------------------------------------------------
@@ -261,25 +285,29 @@ const server = http.createServer(async (req, res) => {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Server Error: ' + err.message);
-      return;
-    }
+  try {
+    const content = await fs.promises.readFile(filePath);
     const noStore = ext === '.html' || ext === '.css' || ext === '.js';
     res.writeHead(200, {
       'Content-Type': contentType,
       ...(noStore ? { 'Cache-Control': 'no-store' } : {}),
     });
-    res.end(content);
-  });
-});
+    return res.end(content);
+  } catch (err) {
+    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Server Error: ' + err.message);
+  }
+}
 
-server.listen(PORT, () => {
-  console.log('====================================================');
-  console.log(`EduMarket is running at: http://localhost:${PORT}`);
-  console.log(`Database Mode: ${db.isCloudConfigured ? '🟢 Supabase Cloud' : '🟡 Local Storage (data/local-db.json)'}`);
-  console.log('API Endpoints available: /api/state, /api/action, /api/health, /api/auth/*, /api/upload');
-  console.log('====================================================');
-});
+if (require.main === module) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, () => {
+    console.log('====================================================');
+    console.log(`EduMarket is running at: http://localhost:${PORT}`);
+    console.log(`Database Mode: ${db.isCloudConfigured ? '🟢 Supabase Cloud' : '🟡 Local Storage (data/local-db.json)'}`);
+    console.log('API Endpoints available: /api/state, /api/action, /api/health, /api/auth/*, /api/upload');
+    console.log('====================================================');
+  });
+}
+
+module.exports = handleRequest;
