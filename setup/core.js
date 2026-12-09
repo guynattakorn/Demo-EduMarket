@@ -16,7 +16,7 @@ const BLANK = {
   name: '', who: [], whoX: [],
   mode: null, fit: { wait: null, left: null, cost: null },
   vc: [], fc: [], vcU: '', fcT: '', source: null, price: '', qtyR: '',
-  pickup: '', dPrep: '', qtyP: '',
+  pickup: '', dOpen: '', dPrep: '', qtyP: '',
   img: '', imgs: [], cat: null, catX: [], place: null, placeX: [], slots: [], slotsX: [], desc: '', published: null,
   productId: null, roundId: null,
 };
@@ -60,7 +60,7 @@ function summary() {
   const by = {};
   miss.forEach(([go]) => { by[go] = (by[go] || 0) + 1; });
   const d = S.d;
-  const started = !!(d.name.trim() || d.who.length || d.mode || d.vcU || d.fcT || d.price || d.qtyR || d.qtyP || d.img || d.desc.trim());
+  const started = !!(d.name.trim() || d.who.length || d.mode || d.vcU || d.fcT || d.price || d.qtyR || d.qtyP || d.dOpen || d.img || d.desc.trim());
   return { at: S.at, name: d.name.trim(), mode: d.mode, started, missing: by, total: miss.length, published: !!d.published, productId: d.productId || null };
 }
 function save() {
@@ -127,12 +127,14 @@ const outcome = (P, V, F, Q, D) => P * Math.min(Q, D) - V * Q - F;
 function plan() {
   const c = costs(), P = num(S.d.price);
   const be = beCalc(P, c.V, c.V != null ? c.F : null);
-  const pick = parseD(S.d.pickup);
-  /* ใช้เวลาเตรียมของ (ซื้อ ทำ แพ็ก รวมกัน) กี่วัน: ปิดรับจองวันก่อนเริ่มเตรียม */
+  /* v82: รับจองเปิดวันที่แอดมินอนุมัติ (= วันที่ 1) เปิดไว้ open วัน แล้วเตรียมของ days วัน วันถัดไปคือวันนัดรับ
+     วันจริงแอปคิดให้ตอนอนุมัติ ในปั้นร้านจึงพูดเป็น "วันที่ N นับจากวันที่อนุมัติ" */
+  const open = num(S.d.dOpen);
+  const openOk = open != null && open >= 1;
   const days = num(S.d.dPrep);
   const daysOk = days != null;
-  const close = pick && daysOk ? addD(pick, -(days + 1)) : null;
-  return { ...c, P, be, pick, close, days, daysOk, qR: num(S.d.qtyR), qP: num(S.d.qtyP) };
+  const pickDay = openOk && daysOk ? open + days + 1 : null;
+  return { ...c, P, be, open, openOk, days, daysOk, pickDay, qR: num(S.d.qtyR), qP: num(S.d.qtyP) };
 }
 
 /* ---------- วันที่ ---------- */

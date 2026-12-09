@@ -4,7 +4,7 @@ import { ACTIVE_ORDER_STATUSES, Ea, PICKUP_TYPES, dmThreadKey, leadDaysOf, ready
 import { cartTotals } from "../lib/pricing.js";
 
 import { canReviewShop, isShopOpen } from "../lib/shop-verify.js";
-import { isProductLive, reviewOf } from "../lib/product-review.js";
+import { isProductLive, reviewOf, stampPreorder } from "../lib/product-review.js";
 import { St, ct, nowMs, withActionContext } from "../utils/format.js";
 
 /** การเปลี่ยนสถานะออเดอร์ที่อนุญาต: from -> { to: ใครกดได้ }
@@ -874,6 +874,8 @@ function reduce(state, action) {
           const u = a.users.find((x) => x.id === id);
           if (u && u.role === "student" && !u.setupPassed) u.setupPassed = ct();
         });
+        // v82: รับจองเริ่มนับวันตั้งแต่วันที่อนุมัติ
+        (a.sellingRounds || []).filter((r) => r.productId === p.id && r.status === "active").forEach((r) => stampPreorder(r, nowMs()));
         members.forEach((m) => notify(m, "สินค้าขึ้นตลาดนัดแล้ว", `${p.name} ผ่านการตรวจแล้ว`, "system", { targetType: "shop", shopId: p.shopId, targetId: "inventory" }));
       } else {
         const reason = String(action.reason || "").trim();
@@ -915,11 +917,16 @@ function reduce(state, action) {
         log({ shopId: product.shopId, productId: product.id, type: "เปิดขาย", before: 0, after: product.stock, reason: "ลงขายจากปั้นร้าน", actor: action.user });
       }
       const r = a.sellingRounds.find((x) => x.id === round.id);
+      // v82: แก้แผนรับจองของรอบที่เปิดอยู่แล้ว = เก็บวันเปิดเดิม คิดวันปิด/นัดรับใหม่
+      const openDate = r?.preorderPlan?.openDate || null;
       if (r) {
         // แก้แผนของรอบเดิม: เก็บ snapshot ตั้งต้น ผลจริง และแผนรอบถัดไปที่บันทึกไว้
         const keep = { roundNo: r.roundNo, status: r.status, startedAt: r.startedAt, closedAt: r.closedAt, initialSnapshot: r.initialSnapshot, actuals: r.actuals, nextExperiment: r.nextExperiment, aiCoach: r.aiCoach, archivedOrders: r.archivedOrders };
         Object.assign(r, round, keep);
       } else a.sellingRounds.push(round);
+      const live = a.sellingRounds.find((x) => x.id === round.id);
+      if (live?.preorderPlan && openDate) live.preorderPlan.openDate = openDate;
+      if (reviewOf(a.products.find((x) => x.id === product.id)) === "approved") stampPreorder(live, nowMs());
       break;
     }
 
@@ -1057,6 +1064,8 @@ function reduce(state, action) {
           r.closedAt = r.closedAt || now;
         }
       a.sellingRounds.push(round);
+      if (round.preorderPlan) round.preorderPlan.openDate = null;
+      if (reviewOf(p) === "approved") stampPreorder(round, nowMs());
       log({ shopId: p.shopId, productId: p.id, type: `เปิดรอบขายที่ ${round.roundNo}`, before: `รอบ ${round.roundNo - 1}`, after: `รอบ ${round.roundNo} (${round.price} บาท)`, reason: "ขายอีกรอบ", actor: action.user });
       break;
     }

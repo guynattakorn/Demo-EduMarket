@@ -185,7 +185,7 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
     price,
     readyPlan: isPre ? null : { expectedDemand: null, demandReason: "", uncertaintyPct: null, preparedQty: qty },
     preorderPlan: isPre
-      ? { capacityQty: qty, bottleneck: "", bookingCap: qty, closeDate: plan.closeDate, prepDays: plan.prepDays }
+      ? { capacityQty: qty, bottleneck: "", bookingCap: qty, openDays: plan.openDays ?? null, prepDays: plan.prepDays, openDate: null, closeDate: plan.closeDate || null }
       : null,
     initialSnapshot: { capturedAt: now, price, preparedQty: isPre ? null : qty, bookingCap: isPre ? qty : null },
     actuals: { producedQty: null, leftoverQty: null, actualTotalCost: null, missedDemandCount: null, note: "", updatedAt: null },
@@ -202,7 +202,7 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
       fixedCost: Number(plan.fixedCost) || 0,
       breakEvenUnits: plan.breakEvenUnits ?? null,
       qty,
-      capChecks: plan.capChecks || [],
+      openDays: plan.openDays ?? null,
       category: plan.category,
       place: plan.place || "",
       slots: plan.slots || [],

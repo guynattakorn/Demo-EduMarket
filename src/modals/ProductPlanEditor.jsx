@@ -6,6 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../components/ui.jsx";
 import { CATEGORIES, DESC_MAX, MEETUP_POINTS, NAME_MAX, categoryOf } from "../config/constants.js";
+import { preorderDates } from "../lib/product-review.js";
 import { PLAN_SLOTS, breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
 import { Q } from "../state/context.js";
 import { ct } from "../utils/format.js";
@@ -37,7 +38,7 @@ function initialForm(data, p) {
     fcT,
     price: s(r?.price ?? p.price),
     qty: s(pre ? r?.preorderPlan?.bookingCap ?? p.stock : r?.readyPlan?.preparedQty ?? p.stock),
-    pickup: (pre && r?.pickupDate) || "",
+    open: s(r?.preorderPlan?.openDays ?? ""),
     prep: s(r?.preorderPlan?.prepDays ?? (pre ? p.leadDays : "")),
     images: p.images?.length ? p.images : p.image ? [p.image] : [],
     category: categoryOf(p),
@@ -114,17 +115,19 @@ export function ProductPlanEditor({ id, back = null }) {
   const P = n(f.price);
   const be = breakEven(P, V, V != null ? F : null);
   const pre = f.mode === "pre";
-  const pickD = f.pickup ? new Date(`${f.pickup}T00:00:00`) : null;
-  const closeD = pickD && n(f.prep) != null ? new Date(pickD.getTime() - (n(f.prep) + 1) * 864e5) : null;
-  const iso = (d) => (d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}` : null);
-  const thDate = (d) => d.toLocaleDateString("th-TH", { day: "numeric", month: "short" });
+  // v82: รับจองเปิดวันที่แอดมินอนุมัติ ตั้งแค่ เปิดกี่วัน · เตรียมกี่วัน · ผลิตกี่ชิ้น
+  const openN = n(f.open), prepN = n(f.prep);
+  const pickDay = openN >= 1 && prepN != null ? openN + prepN + 1 : null;
+  const openDate = round?.status === "active" ? round?.preorderPlan?.openDate : null;
+  const dates = openDate && pickDay ? preorderDates(openDate, openN, prepN) : null;
+  const thDate = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString("th-TH", { day: "numeric", month: "short" });
 
   const missing = [
     !f.name.trim() && "ชื่อสินค้า",
     !f.mode && "วิธีขาย",
     !(P > 0) && "ราคาขาย",
-    n(f.qty) == null && (pre ? "จำนวนที่รับจองได้" : "จำนวนที่จะทำ"),
-    pre && !f.pickup && "วันนัดรับ",
+    n(f.qty) == null && (pre ? "จำนวนที่จะผลิต" : "จำนวนที่จะทำ"),
+    pre && !(openN >= 1) && "วันที่เปิดรับจอง",
     pre && n(f.prep) == null && "วันที่ใช้เตรียมของ",
     !f.category && "หมวด",
     !String(f.place || "").trim() && "จุดนัดรับ",
@@ -173,10 +176,10 @@ export function ProductPlanEditor({ id, back = null }) {
       price: P,
       breakEvenUnits: be && !be.none ? be.units : null,
       qty: n(f.qty),
-      pickupDate: pre ? f.pickup : null,
-      closeDate: pre ? iso(closeD) : null,
-      prepDays: pre ? n(f.prep) : null,
-      capChecks: round?.setup?.capChecks || [],
+      pickupDate: null,
+      closeDate: null,
+      openDays: pre ? openN : null,
+      prepDays: pre ? prepN : null,
       category: f.category,
       place: f.place,
       slots: f.slots,
@@ -345,8 +348,8 @@ export function ProductPlanEditor({ id, back = null }) {
             <>
               <div className="pe-two">
                 <label className="pe-field">
-                  <span className="pe-l">วันนัดรับ</span>
-                  <input className="pe-text" type="date" value={f.pickup} onChange={(e) => set("pickup")(e.target.value)} />
+                  <span className="pe-l">เปิดรับจอง</span>
+                  <NumBox value={f.open} onChange={set("open")} unit="วัน" label="เปิดรับจองกี่วัน" />
                 </label>
                 <label className="pe-field">
                   <span className="pe-l">ใช้เวลาเตรียมของ</span>
@@ -354,14 +357,25 @@ export function ProductPlanEditor({ id, back = null }) {
                 </label>
               </div>
               <label className="pe-field">
-                <span className="pe-l">รับจองได้</span>
-                <NumBox value={f.qty} onChange={set("qty")} unit="ชิ้น" label="รับจองได้กี่ชิ้น" />
+                <span className="pe-l">จะผลิตกี่ชิ้น</span>
+                <NumBox value={f.qty} onChange={set("qty")} unit="ชิ้น" label="จะผลิตกี่ชิ้น" />
               </label>
-              {closeD && (
+              {pickDay && (
                 <div className="pe-calc">
-                  <span>
-                    ปิดรับจอง <b>{thDate(closeD)}</b>
-                  </span>
+                  {dates ? (
+                    <>
+                      <span>
+                        ปิดรับจอง <b>{thDate(dates.closeDate)}</b>
+                      </span>
+                      <span>
+                        นัดรับ <b>{thDate(dates.pickupDate)}</b>
+                      </span>
+                    </>
+                  ) : (
+                    <span>
+                      ปิดรับจองวันที่ <b>{openN}</b> นัดรับวันที่ <b>{pickDay}</b> นับจากวันที่แอดมินอนุมัติ
+                    </span>
+                  )}
                 </div>
               )}
             </>

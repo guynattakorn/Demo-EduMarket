@@ -238,6 +238,23 @@ function canReviewShop(data, user, shop) {
 // src/lib/product-review.js
 var reviewOf = (product) => product?.review || "approved";
 var isProductLive = (product) => Boolean(product) && product.active !== false && reviewOf(product) === "approved";
+var isoDay = (ms) => new Date(ms + 7 * 36e5).toISOString().slice(0, 10);
+var plusDays = (iso, n) => new Date(Date.parse(`${iso}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10);
+function preorderDates(openDate, openDays, prepDays) {
+  const o = Number(openDays), d = Math.max(0, Number(prepDays) || 0);
+  if (!openDate || !(o >= 1)) return { closeDate: null, pickupDate: null };
+  const closeDate = plusDays(openDate, o - 1);
+  return { closeDate, pickupDate: plusDays(closeDate, d + 1) };
+}
+function stampPreorder(round, nowMs2) {
+  if (!round || round.saleMode !== "preorder" || !round.preorderPlan) return;
+  const pp = round.preorderPlan;
+  if (!(Number(pp.openDays) >= 1)) return;
+  pp.openDate = pp.openDate || isoDay(nowMs2);
+  const { closeDate, pickupDate } = preorderDates(pp.openDate, pp.openDays, pp.prepDays);
+  pp.closeDate = closeDate;
+  round.pickupDate = pickupDate;
+}
 
 // src/utils/format.js
 var actionCtx = null;
@@ -1042,6 +1059,7 @@ function reduce(state, action) {
           const u = a.users.find((x) => x.id === id);
           if (u && u.role === "student" && !u.setupPassed) u.setupPassed = ct();
         });
+        (a.sellingRounds || []).filter((r) => r.productId === p.id && r.status === "active").forEach((r) => stampPreorder(r, nowMs()));
         members.forEach((m) => notify(m, "สินค้าขึ้นตลาดนัดแล้ว", `${p.name} ผ่านการตรวจแล้ว`, "system", { targetType: "shop", shopId: p.shopId, targetId: "inventory" }));
       } else {
         const reason = String(action.reason || "").trim();
@@ -1079,10 +1097,14 @@ function reduce(state, action) {
         log({ shopId: product.shopId, productId: product.id, type: "เปิดขาย", before: 0, after: product.stock, reason: "ลงขายจากปั้นร้าน", actor: action.user });
       }
       const r = a.sellingRounds.find((x) => x.id === round.id);
+      const openDate = r?.preorderPlan?.openDate || null;
       if (r) {
         const keep = { roundNo: r.roundNo, status: r.status, startedAt: r.startedAt, closedAt: r.closedAt, initialSnapshot: r.initialSnapshot, actuals: r.actuals, nextExperiment: r.nextExperiment, aiCoach: r.aiCoach, archivedOrders: r.archivedOrders };
         Object.assign(r, round, keep);
       } else a.sellingRounds.push(round);
+      const live = a.sellingRounds.find((x) => x.id === round.id);
+      if (live?.preorderPlan && openDate) live.preorderPlan.openDate = openDate;
+      if (reviewOf(a.products.find((x) => x.id === product.id)) === "approved") stampPreorder(live, nowMs());
       break;
     }
     // ---------------------------------------------------------------- learning loop rounds
@@ -1205,6 +1227,8 @@ function reduce(state, action) {
           r.closedAt = r.closedAt || now;
         }
       a.sellingRounds.push(round);
+      if (round.preorderPlan) round.preorderPlan.openDate = null;
+      if (reviewOf(p) === "approved") stampPreorder(round, nowMs());
       log({ shopId: p.shopId, productId: p.id, type: `เปิดรอบขายที่ ${round.roundNo}`, before: `รอบ ${round.roundNo - 1}`, after: `รอบ ${round.roundNo} (${round.price} บาท)`, reason: "ขายอีกรอบ", actor: action.user });
       break;
     }

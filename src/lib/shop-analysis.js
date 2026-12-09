@@ -457,7 +457,7 @@ export function analyzeProduct(state, shop, product) {
           : seenFull,
       plan: [
         ...(hasValue(planned) ? [{ label: isPre ? "รับจองสูงสุดที่ตั้งไว้" : "จำนวนที่ตั้งใจทำ", value: `${fmt(planned, 0)} ${unit}` }] : []),
-        ...(isPre && setup?.capChecks ? [{ label: "เรื่องที่คิดตอนประเมินว่าทำไหว", value: `${setup.capChecks.length} จาก 4 เรื่อง` }] : []),
+        ...(isPre && setup?.capChecks?.length ? [{ label: "เรื่องที่คิดตอนประเมินว่าทำไหว", value: `${setup.capChecks.length} จาก 4 เรื่อง` }] : []),
       ],
       causes: missedPos
         ? [

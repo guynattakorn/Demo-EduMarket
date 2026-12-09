@@ -89,16 +89,19 @@ function render(top) {
   save();
 }
 /* วาดเฉพาะส่วนที่เปลี่ยน เพื่อให้ช่องที่กำลังพิมพ์และแถบที่กำลังลากไม่สะดุด */
+let sliding = null;
 function refresh() {
   const tmp = document.createElement('div');
   tmp.innerHTML = shell();
   app.querySelectorAll('[data-part]').forEach((el) => {
     const n = tmp.querySelector(`[data-part="${el.dataset.part}"]`);
     if (el.contains(document.activeElement) && document.activeElement.matches('input, textarea')) return;
+    /* v82: แถบเลื่อนที่กำลังลากอยู่ (มือถือไม่ focus แถบเลื่อน) ห้ามวาดทับ ไม่อย่างนั้นลากไม่ได้ กดได้อย่างเดียว */
+    if (sliding && el.contains(sliding)) return;
     if (n && n.innerHTML !== el.innerHTML) el.innerHTML = n.innerHTML;
   });
   app.querySelectorAll('[data-k]').forEach((inp) => {
-    if (inp === document.activeElement) return;
+    if (inp === document.activeElement || inp === sliding) return;
     const v = get(inp.dataset.k);
     if (inp.type === 'range' && v == null) return;
     const s = v == null ? '' : String(v);
@@ -265,6 +268,13 @@ function dragTo(e) {
   const v = clamp(Math.round(Number(d.min) + ((vx - Number(d.x0)) / (Number(d.x1) - Number(d.x0))) * (Number(d.max) - Number(d.min))), Number(d.min), Number(d.max));
   if (get(d.drag) !== v) { set(d.drag, v); refresh(); }
 }
+/* v82: จำแถบเลื่อนที่กำลังลาก ปล่อยนิ้วแล้วค่อยวาดส่วนนั้นใหม่ */
+const slideOn = (e) => { const t = e.target; if (t && t.matches && t.matches('input[type=range]')) sliding = t; };
+const slideOff = () => { if (!sliding) return; sliding = null; refresh(); };
+app.addEventListener('pointerdown', slideOn, true);
+app.addEventListener('touchstart', slideOn, { capture: true, passive: true });
+['pointerup', 'pointercancel', 'touchend', 'touchcancel'].forEach((t) => window.addEventListener(t, slideOff, true));
+app.addEventListener('change', (e) => { if (e.target === sliding) slideOff(); }, true);
 app.addEventListener('pointerdown', (e) => { const w = e.target.closest('[data-drag]'); if (!w) return; drag = w; try { w.setPointerCapture(e.pointerId); } catch (x) { /* */ } dragTo(e); });
 app.addEventListener('pointermove', (e) => { if (drag) dragTo(e); });
 ['pointerup', 'pointercancel'].forEach((t) => app.addEventListener(t, () => { drag = null; }));
