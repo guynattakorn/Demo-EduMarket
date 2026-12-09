@@ -63,7 +63,7 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
     return (
       <div className="lp-page">
         <PageBar title="คอมเมนต์จากครู" onBack={() => setPage(null)} />
-        <CommentsPage shop={shop} />
+        <CommentsPage shop={shop} onDone={() => setPage(null)} />
       </div>
     );
 
@@ -178,7 +178,7 @@ function ShopResult({ shop, money }) {
 }
 
 /** กลุ่ม "คอมเมนต์จากครู": ข้อความทั้งหมดพร้อมวันที่ (ไม่มีคะแนน) */
-function CommentsPage({ shop }) {
+function CommentsPage({ shop, onDone }) {
   const { data, user, dispatch, toast } = Q();
   const list = commentsOf(data, shop.id);
   const unread = list.some((f) => !f.readAt);
@@ -197,6 +197,7 @@ function CommentsPage({ shop }) {
             onClick={() => {
               dispatch({ type: "FEEDBACK_READ", shopId: shop.id, user: user.id });
               toast("รับทราบแล้ว ครูจะเห็นว่าทีมอ่านแล้ว");
+              onDone?.();
             }}
           >
             รับทราบแล้ว

@@ -137,23 +137,25 @@ export function OrderCard({ order, compact = false }) {
       )}
       {order.status === "awaiting" && !compact && !qrWaiting && <p className="order-waiting">รอร้านค้ายืนยันคำสั่งซื้อ</p>}
 
-      {/* ร้าน: ดูสลิป แล้วกดยืนยันว่าเงินเข้าแล้ว */}
+      {/* ร้าน: ดูสลิป แล้วกดยืนยันว่าเงินเข้าแล้ว · v110 ตามภาพของกัส */}
       {side === "shop" && qrWaiting && !compact && (
         <div className="pay-check">
           {pay.slipUrl && (
-            <button type="button" className="pay-slip" onClick={showSlip}>
+            <div className="pay-done-slip pay-check-slip">
               <img src={pay.slipUrl} alt="สลิปโอนเงิน" />
-              <span>ดูสลิป</span>
-            </button>
+              <button type="button" onClick={showSlip}>
+                ตรวจสอบสลิป
+              </button>
+            </div>
           )}
           <div className="pay-check-main">
-            <strong>{pay.status === "not_received" ? "แจ้งผู้ซื้อแล้วว่าเงินยังไม่เข้า" : "ตรวจสลิปและยอดเงิน"}</strong>
+            <strong>{pay.status === "not_received" ? "แจ้งผู้ซื้อแล้วว่าเงินยังไม่เข้า" : "ตรวจยอดก่อนรับออเดอร์"}</strong>
             <p>
-              ดูสลิป แล้วเช็กในแอปธนาคารว่าเงินเข้า <b className="tabular">{Nt(pay.amount ?? total)} บาท</b>
+              ตรวจสอบสลิปและยอดในแอปธนาคาร แล้วกดยืนยันเมื่อเงินเข้า <b className="tabular">{Nt(pay.amount ?? total)} บาท</b> จริง
             </p>
             <div className="pay-check-btns">
               <Button variant="black small" onClick={() => (dispatch({ type: "PAY_CHECK", id: order.id, user: user.id, received: true }), toast("ยืนยันยอดเงินแล้ว แจ้งผู้ซื้อแล้ว"))}>
-                <Icon name="check" size={15} /> ตรวจสอบยอดเงินเรียบร้อย
+                ยืนยันยอดเงินเข้า
               </Button>
               {pay.status !== "not_received" && (
                 <Button variant="outline small" onClick={() => (dispatch({ type: "PAY_CHECK", id: order.id, user: user.id, received: false }), toast("แจ้งผู้ซื้อให้เช็กการโอนแล้ว"))}>

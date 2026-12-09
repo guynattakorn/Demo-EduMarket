@@ -26,13 +26,6 @@ function getDynamicQuickQuestions(tag) {
       "สรุปแผนจัดการสต็อก 3 ข้อ",
     ];
   }
-  if (tag === "เร่งจุดคุ้มทุน") {
-    return [
-      "ทำยังไงให้ขายผ่านจุดคุ้มทุนไวขึ้น?",
-      "ควรจัดโปรลดราคาหรือแถมดีกว่า?",
-      "ต้นทุนจุดไหนที่ควรลดก่อน?",
-    ];
-  }
   if (tag === "ดันยอดสั่งซื้อ") {
     return [
       "คนดูเยอะแต่ยังไม่สั่ง ควรลดราคาหรือเปลี่ยนรูปดี?",
@@ -42,7 +35,7 @@ function getDynamicQuickQuestions(tag) {
   }
   return [
     "กลุ่มผู้ซื้อตอนนี้เป็นใคร ควรโปรโมตกลุ่มไหนเพิ่ม?",
-    "ถ้าปรับราคาหรือเพิ่มโปร กำไรจะเปลี่ยนยังไง?",
+    "ถ้าปรับราคา กำไรจะเปลี่ยนยังไง?",
     "สรุปแนวทางพัฒนา 3 ข้อจากยอดขายจริง",
   ];
 }
@@ -281,7 +274,7 @@ export function moneyHeadline(m) {
   };
 }
 
-/** หน้า "สรุปรอบนี้": รอบนี้เป็นยังไง · ทำอะไรต่อดี · ลูกค้า · สรุปผลโดย AI */
+/** หน้า "สรุปรอบนี้": รอบนี้เป็นยังไง · ลูกค้า · สรุปผลโดย AI */
 export function RoundSummaryPage({ shop, product, readOnly = false }) {
   const { data, dispatch, toast, setModal } = Q();
   const d = useRoundData(shop, product);
@@ -424,29 +417,6 @@ export function RoundSummaryPage({ shop, product, readOnly = false }) {
             </span>
             <strong className="tabular">{fmtUnit(m.soldQty, m.unit)}</strong>
           </div>
-        </div>
-      </section>
-
-      <section className="lp-group">
-        <LoopHead icon="flag" title="ทำอะไรต่อดี" sub={diagnosis.hint} />
-        <div className="lp-card">
-          <div className="lp-next">
-            <Art name={diagnosis.art} tint={diagnosis.tint} size="sm" />
-            <div>
-              <small>{diagnosis.tag}</small>
-              <strong>{diagnosis.title}</strong>
-            </div>
-          </div>
-          {!readOnly && (
-            <div className="lp-acts">
-              <Button variant="black small" icon="edit" onClick={() => setModal({ type: "productForm", shopId: shop.id, id: product.id })}>
-                ปรับราคา / สต็อก
-              </Button>
-              <Button variant="outline small" icon="tag" onClick={() => setModal({ type: "promoForm", shopId: shop.id })}>
-                สร้างโปรโมชัน
-              </Button>
-            </div>
-          )}
         </div>
       </section>
 

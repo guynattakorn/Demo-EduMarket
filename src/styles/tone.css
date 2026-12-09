@@ -2984,3 +2984,20 @@ body.lp-plain::after { background: none; }
 .sys-card-list { list-style: none; margin: 0; padding: 0 18px 12px 70px; display: grid; gap: 2px; }
 .sys-card-list button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--surface-2); font: inherit; font-size: 13.5px; color: var(--ink); text-align: left; cursor: pointer; }
 .sys-card-list small { flex: none; color: var(--muted); }
+
+/* v110: ร้านตรวจสลิปก่อนรับออเดอร์ (ตามภาพ กัส(2)) */
+.pay-check { gap: 16px; padding: 14px; align-items: stretch; }
+.pay-check-slip { width: 140px; padding: 8px; border: 1px solid rgb(17 19 21 / 0.08); align-content: start; }
+.pay-check-slip img { height: 138px; }
+.pay-check-slip button { padding: 9px 4px; font-size: 14px; }
+.pay-check-main { gap: 10px; align-content: start; padding-top: 4px; }
+.pay-check-main strong { font-size: 17px; }
+.pay-check-main p { font-size: 14.5px; line-height: 1.6; }
+.pay-check-main p b { color: var(--ink); }
+.pay-check-btns { gap: 10px; margin-top: 6px; }
+.pay-check-btns .btn { min-height: 52px; padding: 0 18px; font-size: 14.5px; font-weight: 700; }
+@media (max-width: 520px) {
+  .pay-check-slip { width: 104px; }
+  .pay-check-slip img { height: 110px; }
+  .pay-check-btns .btn { min-height: 44px; padding: 0 14px; }
+}
