@@ -14,6 +14,19 @@ const CH = {
 };
 
 /* ===== 1. สินค้าและวิธีขาย ===== */
+/* v81: เนื้อหาเต็มของขั้นที่ 1 (การ์ดไอคอน 2 รูปแบบ + 3 เรื่องที่ใช้เลือก) ขึ้นใน "ทวนเนื้อหา" ตอนลงขายรอบสอง */
+const WAYS = {
+  ready: { t: 'ทำของไว้ก่อน', sub: 'พร้อมส่ง', flow: [['bake', 't-tan', 'ทำของ'], ['phone', 't-sky', 'ลงขาย']], up: 'คนซื้อได้ของทันที', dn: 'ของอาจเหลือ', fit: 'ของเก็บได้นาน ราคาไม่แพง' },
+  pre: { t: 'รับจองก่อน', sub: 'พรีออเดอร์', flow: [['clip', 't-vio', 'รับจอง'], ['bake', 't-tan', 'ทำของ']], up: 'ไม่มีของเหลือ', dn: 'คนซื้อต้องรอ', fit: 'ของแพง ทำนาน เก็บไม่ได้' },
+};
+function wayCard(m) {
+  const w = WAYS[m];
+  const flow = w.flow.map(([k, t, l]) => `<span class="way-s">${art(k, t)}<small>${l}</small></span>`).join(`<span class="way-ar">${I('arrow', 18, 2.4)}</span>`);
+  return `<div class="way"><div class="way-f">${flow}</div><p class="way-t">${w.t}<small>${w.sub}</small></p>
+    <ul class="pts"><li class="up">${I('check', 14, 3)}<span>${w.up}</span></li><li class="dn">${I('alert', 14, 2.4)}<span>${w.dn}</span></li></ul>
+    <p class="way-fit"><span>เหมาะกับ</span>${w.fit}</p></div>`;
+}
+const FITK = [['wait', 't-amb', 'คนซื้อรอได้ไหม', 'อยากได้เลย เหมาะกับทำไว้ก่อน รอได้ เหมาะกับรับจอง'], ['box', 't-amb', 'ของเก็บได้นานไหม', 'เก็บได้ ถ้าเหลือก็ขายวันอื่น เก็บไม่ได้ ควรรับจอง'], ['coin', 't-tan', 'วัตถุดิบแพงไหม', 'แพง ถ้าทำเกินจะเสียเงินมาก จึงควรรับจอง']];
 /* v81: ทำเอง หรือซื้อมาขายต่อ (เปลี่ยนคำอธิบายเรื่องต้นทุนและการรับจอง) */
 const SRC = [['make', 'ทำเอง'], ['buy', 'ซื้อมาขายต่อ']];
 /* v81: ขั้นที่ 1 เหลือคำอธิบาย 2 รูปแบบ แล้วกรอกเลย (ไม่มีคำถามช่วยเลือก แถบแนะนำ และตัวอย่างใต้ตัวเลือก) */
@@ -24,7 +37,11 @@ function sProd() {
       <div class="card defs2">
         <div class="d2"><span class="num">1</span><div><p class="d2-t">ทำของไว้ก่อน แล้วค่อยขาย</p><p>ทำของให้เสร็จก่อน แล้วลงประกาศแบบ "พร้อมส่ง" ใครกดสั่ง นัดรับได้เลย เหมือนมีของวางรอไว้แล้ว</p></div></div>
         <div class="d2"><span class="num">2</span><div><p class="d2-t">รับจองก่อน แล้วค่อยทำ</p><p>ลงประกาศแบบ "พรีออเดอร์" ให้คนจองไว้ก่อน พอปิดรับจองก็รู้จำนวนแน่นอน แล้วค่อยซื้อของมาทำตามจำนวนนั้น</p></div></div>
-      </div>`)}
+      </div>${FOLD() ? `
+      <p class="sub">สองแบบใช้ขั้นตอนเหมือนกัน แค่สลับลำดับ</p>
+      <div class="ways">${wayCard('ready')}${wayCard('pre')}</div>
+      <p class="sub">เลือกแบบไหนดี ให้ดู 3 เรื่องนี้</p>
+      <div class="card krows">${FITK.map(([k, t, h, s]) => `<div class="krow">${art(k, t, 'sm2')}<div><p class="kr-t">${h}</p><p>${s}</p></div></div>`).join('')}</div>` : ''}`)}
     ${mine('สินค้าของเรา', `<div class="card">${field('d.name', 'ขายอะไร', { type: 'text', ph: 'ชื่อสินค้า', max: 36 })}</div>
       <p class="mh">เลือกวิธีขาย</p><div class="ropts">${pick('ready')}${pick('pre')}</div>
       <p class="mh">ของชิ้นนี้ได้มาจากไหน</p><div class="ropts" data-anchor="source">${SRC.map(([k, t]) => one(k, t)).join('')}</div>`)}</div>`;
