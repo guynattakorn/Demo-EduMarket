@@ -2627,8 +2627,8 @@ a.wk-att { text-decoration: none; }
 /* ===== v91: หมวดใหม่ · สินค้าตามหมวด · คนสั่งเยอะ · ปุ่มรายงานร้าน ===== */
 .m-icon-cat { flex: 0 0 82px; }
 .m-icon-label { white-space: normal; text-align: center; font-size: 11.5px; line-height: 1.25; max-width: 82px; }
-.m-cat-grid { padding: 0 12px 24px; }
-@media (min-width: 768px) { .m-cat-grid { padding: 0 24px 32px; } }
+.m-cat-grid { padding: 14px 12px 24px; }
+@media (min-width: 768px) { .m-cat-grid { padding: 16px 24px 32px; } }
 .pcard-media { position: relative; }
 .pcard-hot { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px 3px 7px; border-radius: 999px; background: #fff1f0; color: #c2410c; font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
 .sp-report-btn { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 36px; padding: 0 12px; border: 1px solid #f3b4b4; border-radius: 10px; background: #fff5f5; color: #b42318; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
@@ -2639,3 +2639,7 @@ a.wk-att { text-decoration: none; }
 .pp-more-row { scroll-padding-inline: 16px; }
 @media (min-width: 768px) { .market-shop-products { scroll-padding-inline: 24px; } }
 @media (min-width: 1024px) { .market-shop-products { scroll-padding-inline: 32px; } }
+/* v98: สถานะเงิน + ปุ่มดูสลิปย้อนหลัง */
+.pay-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.pay-line-slip { margin-left: auto; padding: 3px 10px; border: 1px solid rgb(17 19 21 / 0.14); border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.pay-check-btns .btn { display: inline-flex; align-items: center; gap: 6px; }

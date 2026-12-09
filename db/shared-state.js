@@ -828,7 +828,7 @@ ${action.item.detail}` : ""}`;
         order.status = "confirmed";
         order.updatedAt = ct();
         (order.history ||= []).push({ status: "confirmed", by: action.user, date: ct(), note: "ได้รับเงินแล้ว" });
-        notify(order.buyer, "ร้านได้รับเงินแล้ว รับออเดอร์แล้ว", `${shop.name} · ${pickupText(order)}`, "order", target);
+        notify(order.buyer, "ร้านตรวจสอบยอดเงินเรียบร้อย รับออเดอร์แล้ว", `${shop.name} · ${pickupText(order)}`, "order", target);
       } else {
         order.payment.status = "not_received";
         order.payment.checkedBy = action.user;

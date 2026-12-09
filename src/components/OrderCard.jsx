@@ -40,14 +40,24 @@ export function OrderProgress({ status }) {
 const PAY_TEXT = {
   slip_sent: ["ส่งสลิปแล้ว รอร้านตรวจยอด", "yellow"],
   not_received: ["ร้านยังไม่เห็นเงินเข้า", "red"],
-  paid: ["ร้านได้รับเงินแล้ว", "green"],
+  paid: ["ตรวจสอบยอดเงินเรียบร้อย", "green"],
 };
 
-/** บรรทัดบอกวิธีจ่าย / สถานะเงิน */
-function PaymentLine({ pay }) {
+/** บรรทัดบอกวิธีจ่าย / สถานะเงิน · v98: ตรวจแล้วยังกดดูสลิปย้อนหลังได้ */
+function PaymentLine({ pay, onSlip }) {
   if (pay.method !== "promptpay") return <p className="pay-line">เงินสดตอนรับของ (ออเดอร์เก่า)</p>;
   const [text, tone] = PAY_TEXT[pay.status] || PAY_TEXT.slip_sent;
-  return <p className={"pay-line is-" + tone}>พร้อมเพย์ · {text}</p>;
+  return (
+    <p className={"pay-line is-" + tone}>
+      {pay.status === "paid" && <Icon name="check" size={14} />}
+      พร้อมเพย์ · {text}
+      {onSlip && pay.slipUrl && (
+        <button type="button" className="pay-line-slip" onClick={onSlip}>
+          ดูสลิป
+        </button>
+      )}
+    </p>
+  );
 }
 
 /** การ์ดคำสั่งซื้อ (Timeline 4 ขั้น + ปุ่มตามบทบาท) ใช้ทั้งฝั่งผู้ซื้อและร้านค้า */
@@ -72,6 +82,7 @@ export function OrderCard({ order, compact = false }) {
   const threadKey = shopThreadKey(order.shopId, order.buyer);
   const unread = (data.notifications || []).some((n) => n.to === user.id && !n.read && n.type === "message" && n.threadKey === threadKey);
   const buyerCanConfirm = side === "buyer" && canChangeOrder(order, "delivered", "buyer");
+  const showSlip = () => setModal({ type: "media", mediaType: "image", url: pay.slipUrl, title: `สลิปจาก ${buyer?.name || "ผู้ซื้อ"}` });
 
   return (
     <article className={"order-card2 status-" + order.status}>
@@ -94,7 +105,7 @@ export function OrderCard({ order, compact = false }) {
 
       <p className="order-card2-items">{order.items.map((it) => `${it.name} × ${it.qty}`).join(", ")}</p>
 
-      {order.payment && <PaymentLine pay={pay} />}
+      {order.payment && <PaymentLine pay={pay} onSlip={side !== "viewer" && !(side === "shop" && qrWaiting && !compact) ? showSlip : null} />}
 
       {order.status !== "awaiting" && !compact && <OrderProgress status={order.status} />}
       {order.status === "awaiting" && !compact && !qrWaiting && <p className="order-waiting">รอร้านค้ายืนยันคำสั่งซื้อ</p>}
@@ -103,19 +114,19 @@ export function OrderCard({ order, compact = false }) {
       {side === "shop" && qrWaiting && !compact && (
         <div className="pay-check">
           {pay.slipUrl && (
-            <button type="button" className="pay-slip" onClick={() => setModal({ type: "media", mediaType: "image", url: pay.slipUrl, title: `สลิปจาก ${buyer?.name || "ผู้ซื้อ"}` })}>
+            <button type="button" className="pay-slip" onClick={showSlip}>
               <img src={pay.slipUrl} alt="สลิปโอนเงิน" />
               <span>ดูสลิป</span>
             </button>
           )}
           <div className="pay-check-main">
-            <strong>{pay.status === "not_received" ? "แจ้งผู้ซื้อแล้วว่าเงินยังไม่เข้า" : "ตรวจยอดก่อนรับออเดอร์"}</strong>
+            <strong>{pay.status === "not_received" ? "แจ้งผู้ซื้อแล้วว่าเงินยังไม่เข้า" : "ตรวจสลิปและยอดเงิน"}</strong>
             <p>
-              เปิดแอปธนาคาร ดูว่ามีเงินเข้า <b className="tabular">{Nt(pay.amount ?? total)} บาท</b> จริง แล้วค่อยกด
+              ดูสลิป แล้วเช็กในแอปธนาคารว่าเงินเข้า <b className="tabular">{Nt(pay.amount ?? total)} บาท</b>
             </p>
             <div className="pay-check-btns">
-              <Button variant="black small" onClick={() => (dispatch({ type: "PAY_CHECK", id: order.id, user: user.id, received: true }), toast("รับออเดอร์แล้ว แจ้งผู้ซื้อแล้ว"))}>
-                เงินเข้าแล้ว รับออเดอร์
+              <Button variant="black small" onClick={() => (dispatch({ type: "PAY_CHECK", id: order.id, user: user.id, received: true }), toast("ยืนยันยอดเงินแล้ว แจ้งผู้ซื้อแล้ว"))}>
+                <Icon name="check" size={15} /> ตรวจสอบยอดเงินเรียบร้อย
               </Button>
               {pay.status !== "not_received" && (
                 <Button variant="outline small" onClick={() => (dispatch({ type: "PAY_CHECK", id: order.id, user: user.id, received: false }), toast("แจ้งผู้ซื้อให้เช็กการโอนแล้ว"))}>

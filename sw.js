@@ -1,6 +1,6 @@
 // EduMarket service worker — offline app shell + image cache.
 // Data never comes from here: /api/* always goes to the network (src/lib/sync.js keeps unsent actions in a queue).
-const VERSION = 'edumarket-v20';
+const VERSION = 'edumarket-v25';
 const SHELL_CACHE = VERSION + '-shell';
 const MEDIA_CACHE = VERSION + '-media';
 const SHELL = [

@@ -202,7 +202,6 @@ export function MarketPage() {
 
       {byCategory ? (
         <>
-          <div className="market-shop-count">{catProducts.length} รายการ</div>
           {catProducts.length ? (
             <div className="pgrid m-cat-grid" role="list" aria-label={`สินค้าหมวด ${category}`}>
               {catProducts.map((p) => (
@@ -222,7 +221,6 @@ export function MarketPage() {
         </>
       ) : (
       <>
-      <div className="market-shop-count">{shops.length} ร้าน</div>
       <div className="market-shop-sections" aria-label="ร้านค้าในตลาด">
         {shops.length ? (
           shops.map(({ shop, products, members }) => (

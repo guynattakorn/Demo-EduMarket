@@ -260,8 +260,8 @@ export function ProductPlanEditor({ id, back = null }) {
             <span className="pe-l">วิธีขาย</span>
             <div className="pe-seg" role="radiogroup" aria-label="วิธีขาย">
               {[
-                ["ready", "ทำไว้ก่อน", "ทำของไว้แล้วขาย"],
-                ["pre", "รับจองก่อน", "รับจองแล้วค่อยทำ"],
+                ["pre", "พรีออเดอร์", "รับจองแล้วค่อยทำ"],
+                ["ready", "ทำของเตรียมไว้ขาย", "ทำเสร็จก่อนแล้วขาย"],
               ].map(([k, t, sub]) => (
                 <button type="button" role="radio" aria-checked={f.mode === k} className={f.mode === k ? "is-on" : ""} onClick={() => set("mode")(k)} key={k}>
                   <strong>{t}</strong>
