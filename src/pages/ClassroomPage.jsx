@@ -4,8 +4,6 @@ import { useEffect, useRef, useState } from "react";
 import { AttachmentList } from "../components/Attachments.jsx";
 import { HubBlocks, HubHead } from "../components/HubBlocks.jsx";
 import { TeacherShopsPage } from "./TeacherShopsPage.jsx";
-import { approvalOf } from "../lib/shop-verify.js";
-import { ShopApprovals } from "../components/ShopApprovals.jsx";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { Ea, completedLessons } from "../config/constants.js";
@@ -13,11 +11,12 @@ import { articleOf, dueLabel } from "../data/teacher-articles.js";
 import { Q } from "../state/context.js";
 import { Pt, timeAgo } from "../utils/format.js";
 
-// v73: หน้าแรก = 4 บล็อก กดแล้วค่อยเปิดรายละเอียด · บล็อกมอบหมายงานมี "บทเรียนที่โพสต์" ด้วย
-const SECTIONS = { approve: "อนุมัติร้าน", students: "นักเรียน", shops: "ร้านค้า", review: "งานรอตรวจ", assign: "มอบหมายงาน" };
+// v73: หน้าแรก = 4 บล็อก กดแล้วค่อยเปิดรายละเอียด · บล็อกมอบหมายงานมี "การบ้านที่โพสต์" ด้วย
+// v81: ไม่มีบล็อกอนุมัติร้านแล้ว (ร้านเปิดได้เลย สินค้าให้แอดมินตรวจ)
+const SECTIONS = { students: "นักเรียน", shops: "ร้านค้า", review: "งานรอตรวจ", assign: "มอบหมายงาน" };
 const ASSIGN_TABS = [
   ["assignments", "งาน"],
-  ["content", "บทเรียนที่โพสต์"],
+  ["content", "การบ้านที่โพสต์"],
 ];
 const LESSON_SHORT = { "profit-cost": "ต้นทุน", "stock-plan": "สต็อก" };
 
@@ -53,7 +52,8 @@ export function ClassroomPage() {
   useEffect(() => {
     if (!classFocus) return;
     if (classFocus.classId && classes.some((c) => c.id === classFocus.classId)) setClassId(classFocus.classId);
-    setSection(classFocus.section || null);
+    // แจ้งเตือนเก่า "อนุมัติร้าน" (ก่อน v81) เปิดบล็อกร้านค้าแทน
+    setSection(SECTIONS[classFocus.section] ? classFocus.section : classFocus.section === "approve" ? "shops" : null);
     setClassFocus(null);
   }, [classFocus]);
   const cls = classes.find((c) => c.id === classId) || classes[0];
@@ -64,9 +64,7 @@ export function ClassroomPage() {
   const toReview = classSubs.filter((s) => s.score === undefined);
   const reviewed = classSubs.filter((s) => s.score !== undefined);
   const pendingReview = toReview.length;
-  const waitingShops = shops.filter((s) => approvalOf(s) === "pending").length;
   // v78: ร้านที่เพิ่งเปิด ยังไม่ได้ส่งข้อมูลยืนยันตัวตน (ยังขายไม่ได้) ให้ครูเห็นว่ามีร้านนี้อยู่
-  const unsentShops = shops.filter((s) => approvalOf(s) === "none");
   const shopAlerts = (data.shopReports || []).filter((r) => r.status === "open" && shops.some((s) => s.id === r.shopId)).length;
   const removeStudent = (s) =>
     setModal({
@@ -152,7 +150,6 @@ export function ClassroomPage() {
             <HubBlocks
               onOpen={setSection}
               items={[
-                { key: "approve", label: "อนุมัติร้าน", value: waitingShops ? `รอ ${waitingShops} ร้าน` : "ไม่มีร้านรอ", art: "flag", tint: "t-red", badge: waitingShops, wide: true },
                 { key: "students", label: "นักเรียน", value: `${students.length} คน`, art: "team", tint: "t-amb" },
                 { key: "shops", label: "ร้านค้า", value: `${shops.length} ร้าน`, art: "name", tint: "t-lime", badge: shopAlerts },
                 { key: "review", label: "งานรอตรวจ", value: `${pendingReview} งาน`, art: "clip", tint: "t-sky", badge: pendingReview },
@@ -185,7 +182,7 @@ export function ClassroomPage() {
               action={
                 section === "assign"
                     ? tab === "content"
-                      ? { label: "โพสต์บทเรียน", onClick: () => setModal({ type: "contentForm", classId: cls.id }) }
+                      ? { label: "โพสต์การบ้าน", onClick: () => setModal({ type: "contentForm", classId: cls.id }) }
                       : { label: "มอบหมายงาน", onClick: () => setModal({ type: "assignForm", classId: cls.id }) }
                     : null
               }
@@ -203,33 +200,6 @@ export function ClassroomPage() {
           )}
 
           {section === "shops" && <TeacherShopsPage onlyClassIds={[cls.id]} embedded hideApprovals selectedId={shopId} onSelect={setShopId} />}
-
-          {section === "approve" && (
-            <>
-              {waitingShops ? <ShopApprovals shops={shops} /> : <EmptyState icon="store">ไม่มีร้านรออนุมัติ</EmptyState>}
-              {unsentShops.length > 0 && (
-                <section className="sa" aria-label="ร้านที่ยังไม่ส่งข้อมูล">
-                  <h2 className="sa-title">
-                    ยังไม่ส่งข้อมูลยืนยันตัวตน <span>{unsentShops.length}</span>
-                  </h2>
-                  <div className="card admin-list">
-                    {unsentShops.map((s) => (
-                      <div className="admin-row2" key={s.id}>
-                        <div className="admin-row2-main person">
-                          <ShopLogo shop={s} size="small" />
-                          <div className="truncate">
-                            <strong>{s.name}</strong>
-                            <small>{s.members.map((m) => data.users.find((u) => u.id === m)?.name || "นักเรียน").join(" · ")}</small>
-                          </div>
-                        </div>
-                        <StatusChip color="gray">รอนักเรียนส่งข้อมูล</StatusChip>
-                      </div>
-                    ))}
-                  </div>
-                </section>
-              )}
-            </>
-          )}
 
           {section === "review" && (
             <div className="stack">
@@ -356,15 +326,15 @@ export function ClassroomPage() {
               <p className="post-note">
                 <Icon name="info" size={16} />
                 <span>
-                  โพสต์ในแท็บนี้จะขึ้นที่หน้า <b>บทเรียน</b> ของนักเรียนทุกคนในห้อง ในส่วน <b>บทเรียนจากอาจารย์</b> บทเรียนล่าสุดอยู่บนสุด
+                  โพสต์ในแท็บนี้จะขึ้นที่หน้า <b>การบ้าน</b> ของนักเรียนทุกคนในห้อง ในส่วน <b>การบ้านจากอาจารย์</b> การบ้านล่าสุดอยู่บนสุด
                 </span>
               </p>
               {posts.length === 0 && (
                 <EmptyState
                   icon="book"
-                  hint="กดโพสต์บทเรียนด้านบน เขียนเรื่องที่อยากให้นักเรียนอ่านเพิ่ม หรือแนบไฟล์ PDF และลิงก์ Canva"
+                  hint="กดโพสต์การบ้านด้านบน เขียนเรื่องที่อยากให้นักเรียนอ่านเพิ่ม หรือแนบไฟล์ PDF และลิงก์ Canva"
                 >
-                  ยังไม่มีบทเรียนในห้องนี้
+                  ยังไม่มีการบ้านในห้องนี้
                 </EmptyState>
               )}
               {posts.map((c) => (
@@ -399,12 +369,12 @@ export function ClassroomPage() {
                       onClick={() =>
                         setModal({
                           type: "confirm",
-                          title: "ลบบทเรียนนี้",
-                          confirmLabel: "ลบบทเรียน",
-                          body: `"${c.title}" จะหายจากหน้าบทเรียนของนักเรียนทุกคนในห้อง`,
+                          title: "ลบการบ้านนี้",
+                          confirmLabel: "ลบการบ้าน",
+                          body: `"${c.title}" จะหายจากหน้าการบ้านของนักเรียนทุกคนในห้อง`,
                           action: () => {
                             dispatch({ type: "CONTENT_DELETE", id: c.id });
-                            toast("ลบบทเรียนแล้ว");
+                            toast("ลบการบ้านแล้ว");
                           },
                         })
                       }

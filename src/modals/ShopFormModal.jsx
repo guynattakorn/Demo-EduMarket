@@ -5,7 +5,7 @@
 import { useEffect, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
-import { ClassCodeForm } from "../components/ClassGate.jsx";
+import { freshDraftForNewProduct } from "../lib/setup-flow.js";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -143,7 +143,7 @@ function JoinBox({ initial }) {
 
 /** ตั้งค่าร้านค้า / เปิดร้านใหม่ — เดิมชื่อ s1 */
 export function ShopFormModal({ id, invite, fresh }) {
-  const { data, user, dispatch, setModal, toast, setActiveShopId } = Q();
+  const { data, user, dispatch, setModal, toast, setActiveShopId, openNewProduct } = Q();
   const shop = data.shops.find((s) => s.id === id);
   const [form, setForm] = useState({
     name: shop?.name || "",
@@ -154,14 +154,7 @@ export function ShopFormModal({ id, invite, fresh }) {
   });
   const [busy, setBusy] = useState(false);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
-  // v55: นักเรียนที่ยังไม่มีห้องเรียน เปิดร้าน / เข้าร่วมร้านเพื่อนไม่ได้ ต้องใส่รหัสห้องก่อน
-  if (!shop && user.role === "student" && !user.classId)
-    return (
-      <div className="stack">
-        <p className="cg-why">เปิดร้านได้เมื่อเข้าห้องเรียนแล้ว ใส่รหัสห้องจากครูก่อน</p>
-        <ClassCodeForm />
-      </div>
-    );
+  // v81: ไม่ต้องมีห้องเรียนก็เปิดร้านได้ (เดิม v55 ต้องใส่รหัสห้องก่อน)
 
   const pickLogo = async (file) => {
     if (!file) return;
@@ -180,9 +173,17 @@ export function ShopFormModal({ id, invite, fresh }) {
     return (
       <div className="stack">
         <InviteBox shop={shop} fresh />
-        <p className="sv-next">ขั้นต่อไป: ยืนยันตัวตนกับครู ร้านจะเปิดขายได้เมื่อครูอนุมัติ</p>
-        <Button variant="black full" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
-          ยืนยันตัวตนเพื่อเปิดร้าน
+        {/* v81: ไม่ต้องรอครูอนุมัติร้าน ลงขายได้เลย สินค้าแต่ละชิ้นแอดมินตรวจก่อนขึ้นตลาดนัด */}
+        <p className="sv-next">ขั้นต่อไป: ปั้นร้านและลงขายสินค้าชิ้นแรก แอดมินจะตรวจก่อนสินค้าขึ้นตลาดนัด</p>
+        <Button
+          variant="black full"
+          onClick={() => {
+            setModal(null);
+            freshDraftForNewProduct(user.id);
+            openNewProduct();
+          }}
+        >
+          ลงขายสินค้าชิ้นแรก
         </Button>
         <Button variant="text full" onClick={() => setModal(null)}>
           ไว้ทีหลัง
@@ -268,6 +269,12 @@ export function ShopFormModal({ id, invite, fresh }) {
         <Field label="สโลแกน">
           <input value={form.tagline} onChange={set("tagline")} maxLength={80} placeholder="ไม่บังคับ" />
         </Field>
+        {/* v81: เปลี่ยนเลขบัญชี / รูป QR พร้อมเพย์ได้จากตั้งค่าร้าน */}
+        {shop && shop.members.includes(user.id) && (
+          <Button type="button" variant="outline full" icon="coin" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
+            {shop.verify?.promptpay ? "บัญชีรับเงิน (เลขบัญชีและรูป QR)" : "ใส่บัญชีรับเงิน"}
+          </Button>
+        )}
         <Button variant="black full" disabled={!form.name.trim() || busy}>
           {shop ? "บันทึก" : "เปิดร้าน"}
         </Button>

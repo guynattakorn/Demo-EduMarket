@@ -2,6 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // หน้าสินค้าแบบเต็มจอ (แนวเดียวกับแอป SASOM): แถบบนมีปุ่มย้อนกลับ · รูปหลายรูปเลื่อนดูได้ + แถวรูปย่อ ·
 // ชื่อ · ราคา/ขายแล้ว สองช่อง · รายละเอียดแบบพับได้ · แถวเมนู › · การ์ดร้าน · สินค้าอื่น · แถบล่าง หัวใจ | ใส่ตะกร้า | ซื้อเลย
+import { isProductLive } from "../lib/product-review.js";
 import { isShopOpen } from "../lib/shop-verify.js";
 import { useEffect, useRef, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
@@ -214,7 +215,7 @@ export function ProductDetailModal({ id }) {
     });
   // v53: หน้าสินค้าทุกอันมีช่องทักผู้ขาย + ปุ่มซื้อเหมือนกัน · สินค้าร้านตัวเองเห็นหน้าตาเดียวกันแต่กดไม่ได้ (ซื้อของร้านตัวเองไม่ได้)
   const showBuy = role === "student";
-  const unavailable = product.active === false || product.stock < 1;
+  const unavailable = !isProductLive(product) || product.stock < 1;
   const inCart = cart.find((c) => c.productId === id)?.qty || 0;
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
   const wished = product.wishedBy.includes(user.id);
@@ -223,7 +224,7 @@ export function ProductDetailModal({ id }) {
   const toggle = (key) => setOpen((o) => ({ ...o, [key]: !o[key] }));
 
   // สินค้าอื่น: ร้านเดียวกันก่อน แล้วตามด้วยหมวดเดียวกัน
-  const others = data.products.filter((p) => p.id !== product.id && p.active !== false && p.stock > 0 && isShopOpen(data.shops.find((s) => s.id === p.shopId)));
+  const others = data.products.filter((p) => p.id !== product.id && isProductLive(p) && p.stock > 0 && isShopOpen(data.shops.find((s) => s.id === p.shopId)));
   const similar = [...others.filter((p) => p.shopId === shop.id), ...others.filter((p) => p.shopId !== shop.id && categoryOf(p) === categoryOf(product))].slice(0, 8);
 
   const share = async () => {

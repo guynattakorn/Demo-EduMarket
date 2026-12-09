@@ -21,17 +21,18 @@ const fmtPromptpay = (id) => {
 export function ShopVerifyInfo({ shop }) {
   const { data } = Q();
   const v = shop.verify;
-  if (!v) return <p className="sa-empty">ร้านนี้ยังไม่ได้ส่งข้อมูลยืนยันตัวตน</p>;
+  if (!v) return <p className="sa-empty">ร้านนี้ยังไม่ได้ใส่บัญชีรับเงิน (ลูกค้าจ่ายเงินสด)</p>;
   const name = (id) => data.users.find((u) => u.id === id)?.name || "-";
+  // v81: เก็บแค่เลขบัญชี + รูป QR (ข้อมูลเก่ามีชื่อ/ชั้นก็ยังแสดง)
   const rows = [
-    ["ชื่อ-นามสกุลจริง", v.realName],
-    ["ชั้น / ห้อง", v.room + (v.studentNo ? ` · เลขที่ ${v.studentNo}` : "")],
+    v.realName ? ["ชื่อ-นามสกุลจริง", v.realName] : null,
+    v.room ? ["ชั้น / ห้อง", v.room + (v.studentNo ? ` · เลขที่ ${v.studentNo}` : "")] : null,
     ["บัญชีที่ส่งข้อมูล", name(v.submittedBy)],
     ["เจ้าของร้านในแอป", shop.members.map(name).join(", ")],
-    ["พร้อมเพย์รับเงิน", fmtPromptpay(v.promptpay)],
-    ["ชื่อบัญชี", `${v.payName} (${PAY_OWNER[v.payOwner] || PAY_OWNER.self})`],
+    ["เลขบัญชี", fmtPromptpay(v.promptpay)],
+    v.payName ? ["ชื่อบัญชี", v.payName] : null,
     ["ส่งข้อมูลเมื่อ", `${Pt(v.submittedAt)} ${fmtTime(v.submittedAt)}`],
-  ];
+  ].filter(Boolean);
   if (v.reviewedBy) rows.push([approvalOf(shop) === "approved" ? "อนุมัติโดย" : "ตรวจโดย", `${name(v.reviewedBy)} · ${Pt(v.reviewedAt)}`]);
   return (
     <dl className="sa-info">
@@ -41,6 +42,14 @@ export function ShopVerifyInfo({ shop }) {
           <dd>{val}</dd>
         </div>
       ))}
+      {v.qrImage && (
+        <div>
+          <dt>รูป QR</dt>
+          <dd>
+            <img className="sv-qr-view" src={v.qrImage} alt="QR พร้อมเพย์ของร้าน" />
+          </dd>
+        </div>
+      )}
       {approvalOf(shop) === "rejected" && v.reason && (
         <div className="sa-reason">
           <dt>ที่ขอให้แก้</dt>
@@ -73,7 +82,6 @@ export function ShopReviewCard({ shop }) {
           <strong className="truncate">{shop.name}</strong>
           <small>{cls ? cls.name : "ไม่มีห้องเรียน"}</small>
         </div>
-        <StatusChip color={CHIP[state]}>{APPROVAL_LABEL[state]}</StatusChip>
       </header>
       <ShopVerifyInfo shop={shop} />
       {can && state !== "approved" && !asking && (

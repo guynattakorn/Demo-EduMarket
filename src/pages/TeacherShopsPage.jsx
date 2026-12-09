@@ -4,8 +4,7 @@ import { ShopReports } from "../components/ShopReports.jsx";
 import { useEffect, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
 import { ShopCard } from "../components/ShopCard.jsx";
-import { ShopApprovals, ShopReviewCard } from "../components/ShopApprovals.jsx";
-import { APPROVAL_LABEL, approvalOf } from "../lib/shop-verify.js";
+import { ShopReviewCard } from "../components/ShopApprovals.jsx";
 import { ShopLoopView } from "../components/ShopLoopView.jsx";
 import { gradeOf } from "../lib/grades.js";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
@@ -40,7 +39,6 @@ export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideAp
         </div>
       )}
       <ShopReports shops={shops} />
-      {!hideApprovals && <ShopApprovals shops={shops} />}
       {shops.length ? (
         <div className="tshop-grid">
           {shops.map((s) => {
@@ -60,11 +58,7 @@ export function TeacherShopsPage({ onlyClassIds = null, embedded = false, hideAp
                         .join(" · ")}
                     </small>
                   </div>
-                  {approvalOf(s) === "approved" ? (
-                    <StatusChip color={s.members.length > 1 ? "violet" : "gray"}>{s.members.length > 1 ? "ร้านกลุ่ม" : "ร้านเดี่ยว"}</StatusChip>
-                  ) : (
-                    <StatusChip color={approvalOf(s) === "pending" ? "yellow" : "red"}>{APPROVAL_LABEL[approvalOf(s)]}</StatusChip>
-                  )}
+                  <StatusChip color={s.members.length > 1 ? "violet" : "gray"}>{s.members.length > 1 ? "ร้านกลุ่ม" : "ร้านเดี่ยว"}</StatusChip>
                 </header>
                 <div className="tshop-stats">
                   <div>
@@ -214,7 +208,7 @@ function ShopDetail({ shop, onBack }) {
       )}
 
       <details className="tsd-verify">
-        <summary>ข้อมูลยืนยันตัวตนและบัญชีรับเงิน</summary>
+        <summary>ข้อมูลเจ้าของร้านและบัญชีรับเงิน</summary>
         <ShopReviewCard shop={shop} />
       </details>
     </div>

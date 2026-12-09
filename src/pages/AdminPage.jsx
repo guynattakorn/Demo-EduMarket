@@ -1,19 +1,20 @@
 // pages/AdminPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { ShopReports } from "../components/ShopReports.jsx";
-import { ShopApprovals } from "../components/ShopApprovals.jsx";
+import { ProductReviews } from "../components/ProductReviews.jsx";
+import { reviewOf } from "../lib/product-review.js";
 import { useEffect, useState } from "react";
 import { Avatar } from "../components/Avatar.jsx";
 import { HubBlocks, HubHead } from "../components/HubBlocks.jsx";
 import { ShopLogo } from "../components/Avatar.jsx";
-import { APPROVAL_LABEL, approvalOf } from "../lib/shop-verify.js";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { teacherApprovalOf } from "../lib/accounts.js";
 import { Q } from "../state/context.js";
 import { Pt, timeAgo } from "../utils/format.js";
 
 // v73: หน้าแรก = 4 บล็อก (ไม่มีเครื่องมือสาธิต · อนุมัติร้านย้ายไปหน้าครู)
-const SECTIONS = { classes: "ห้องเรียน", teachers: "คุณครู", students: "นักเรียน", shops: "ร้านค้า" };
+// v81: เพิ่มบล็อก "ตรวจสินค้า" (สินค้าที่ลงใหม่ต้องผ่านแอดมินก่อนขึ้นตลาดนัด)
+const SECTIONS = { posts: "ตรวจสินค้า", classes: "ห้องเรียน", teachers: "คุณครู", students: "นักเรียน", shops: "ร้านค้า" };
 
 // v74: ปุ่ม Refresh / ป้าย DB เอาออก ใช้ลากลงเพื่อรีเฟรช (ทุกบทบาท) แทน
 
@@ -24,13 +25,12 @@ export function AdminPage() {
   const waitingTeachers = data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) !== "approved");
   const pendingCount = waitingTeachers.filter((u) => teacherApprovalOf(u) === "pending").length;
   const openReports = (data.shopReports || []).filter((r) => r.status === "open").length;
-  // v79: ร้านที่รออนุมัติแต่ไม่มีครูประจำห้องตรวจให้ (ไม่มีห้อง / ห้องไม่มีครู) แอดมินอนุมัติแทน
-  const orphanShops = data.shops.filter((s) => approvalOf(s) === "pending" && !data.classes.some((c) => c.id === s.classId && c.teacherId && data.users.some((u) => u.id === c.teacherId)));
+  const waitingPosts = data.products.filter((p) => reviewOf(p) === "pending").length;
   const [tab, setTab] = useState(null); // null = หน้า 4 บล็อก
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
   }, [tab]);
-  // กดแจ้งเตือน "ร้านขออนุมัติ" → เปิดหน้าร้านค้า
+  // กดแจ้งเตือน "สินค้ารอตรวจ" → เปิดบล็อกตรวจสินค้า
   useEffect(() => {
     if (!classFocus) return;
     if (SECTIONS[classFocus.section]) setTab(classFocus.section);
@@ -52,10 +52,11 @@ export function AdminPage() {
         <HubBlocks
           onOpen={setTab}
           items={[
+            { key: "posts", label: "ตรวจสินค้า", value: waitingPosts ? `รอ ${waitingPosts} ชิ้น` : "ไม่มีสินค้ารอ", art: "clip", tint: "t-red", badge: waitingPosts, wide: true },
             { key: "classes", label: "ห้องเรียน", value: data.classes.length, art: "flag", tint: "t-vio" },
             { key: "teachers", label: "คุณครู", value: data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) === "approved").length, art: "people", tint: "t-sky", badge: pendingCount },
             { key: "students", label: "นักเรียน", value: data.users.filter((u) => u.role === "student").length, art: "team", tint: "t-amb" },
-            { key: "shops", label: "ร้านค้า", value: data.shops.length, art: "name", tint: "t-lime", badge: openReports + orphanShops.length },
+            { key: "shops", label: "ร้านค้า", value: data.shops.length, art: "name", tint: "t-lime", badge: openReports },
           ]}
         />
       )}
@@ -66,7 +67,7 @@ export function AdminPage() {
           onBack={() => setTab(null)}
           action={
             // v77: นักเรียนเข้าระบบทางลิงก์ชวนเท่านั้น จึงไม่มีปุ่มเพิ่มนักเรียน (แอดมินยังแก้/ลบได้)
-            tab === "shops" || tab === "students"
+            tab === "shops" || tab === "students" || tab === "posts"
               ? null
               : {
                   label: tab === "classes" ? "เพิ่มห้องเรียน" : "เพิ่มครู",
@@ -77,12 +78,11 @@ export function AdminPage() {
       )}
 
       <section className="admin-list">
-        {tab === "shops" && <ShopApprovals shops={orphanShops} />}
+        {tab === "posts" && <ProductReviews />}
         {tab === "shops" && <ShopReports shops={data.shops} />}
         {tab === "shops" &&
           (data.shops.length ? (
             data.shops.map((s) => {
-              const state = approvalOf(s);
               return (
                 <div className="admin-row2" key={s.id}>
                   <div className="admin-row2-main person">
@@ -94,7 +94,6 @@ export function AdminPage() {
                       </small>
                     </div>
                   </div>
-                  <StatusChip color={state === "approved" ? "green" : state === "pending" ? "yellow" : "red"}>{APPROVAL_LABEL[state] || state}</StatusChip>
                 </div>
               );
             })

@@ -10,7 +10,7 @@ import { St, ct } from "../utils/format.js";
 
 const CATEGORIES = ["แนวคิดธุรกิจ", "การตลาด", "ภาพ & โปสเตอร์", "วิเคราะห์ & สะท้อนผล"];
 
-/** ฟอร์มโพสต์บทเรียนจากอาจารย์ (contentForm) + แนบ PDF/Canva; ส่ง id มาด้วย = แก้ไขโพสต์เดิม — เดิมชื่อ o1 */
+/** ฟอร์มโพสต์การบ้านจากอาจารย์ (contentForm) + แนบ PDF/Canva; ส่ง id มาด้วย = แก้ไขโพสต์เดิม — เดิมชื่อ o1 */
 export function ContentFormModal({ classId, id }) {
   const { data, user, dispatch, setModal, toast } = Q();
   const editing = id ? data.contents.find((c) => c.id === id) : null;
@@ -60,8 +60,8 @@ export function ContentFormModal({ classId, id }) {
         setModal(null);
       }}
     >
-      <p className="hint">นักเรียนในห้องจะเห็นบทเรียนนี้ในหน้า "ปั้นร้าน" ส่วน "บทเรียนจากอาจารย์"</p>
-      <Field label="ชื่อบทเรียน">
+      <p className="hint">นักเรียนจะเห็นการบ้านนี้ในแท็บ "การบ้าน"</p>
+      <Field label="ชื่อการบ้าน">
         <input required value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
       </Field>
       <Field label="หมวดหมู่">

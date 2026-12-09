@@ -18,7 +18,7 @@ export const SETUP_STEPS = [
     tint: "t-lime",
     title: "สินค้าและวิธีขาย",
     learn: "การขายในแอปมี 2 รูปแบบ ทำของไว้ก่อน กับ รับจองก่อน ต่างกันอย่างไร",
-    decide: "ชื่อสินค้า ใครจะเป็นคนสั่ง และวิธีขายที่เหมาะกับของเรา",
+    decide: "ชื่อสินค้า วิธีขาย และกลุ่มลูกค้า",
   },
   {
     id: "s-cost",
@@ -197,6 +197,7 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
       who: plan.who || [],
       fit: plan.fit || {},
       mode: plan.mode,
+      source: plan.source || null, // v81: ทำเอง (make) หรือซื้อมาขาย (buy)
       variablePerUnit: cost,
       fixedCost: Number(plan.fixedCost) || 0,
       breakEvenUnits: plan.breakEvenUnits ?? null,
@@ -213,10 +214,8 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
 }
 
 /* ---------- หน้าแก้ไขสินค้า (ProductPlanEditor): ปรับได้ทุกค่าเหมือนตอนปั้นร้านครั้งแรก ----------
-   ตัวเลือกชุดเดียวกับ setup/lessons.js (WHO, VCATS, FCATS, SLOTS) — ถ้าแก้ที่นั่นให้แก้ที่นี่ด้วย */
+   ตัวเลือกชุดเดียวกับ setup/lessons.js (WHO, SLOTS) — ถ้าแก้ที่นั่นให้แก้ที่นี่ด้วย */
 export const PLAN_WHO = ["เพื่อนในห้อง", "เพื่อนต่างห้องหรือต่างชั้น", "ครูและบุคลากร", "ผู้ปกครอง"];
-export const PLAN_VCATS = { raw: "ค่าวัตถุดิบ", pkg: "ค่าบรรจุภัณฑ์", vo: "ค่าอื่น ๆ ต่อชิ้น" };
-export const PLAN_FCATS = { tool: "ค่าอุปกรณ์", trip: "ค่าเดินทางไปซื้อของ", fo: "ค่าอื่น ๆ ครั้งเดียว" };
 export const PLAN_SLOTS = ["ก่อนเข้าเรียน", "พักเช้า", "พักเที่ยง", "หลังเลิกเรียน"];
 
 /** รอบล่าสุดของสินค้า (ไม่มีบันทึกรอบ = null) */

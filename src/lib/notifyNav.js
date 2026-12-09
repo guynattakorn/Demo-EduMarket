@@ -32,6 +32,10 @@ export function openNotification(ctx, n) {
       if (role === "admin") return ctx.setClassFocus?.({ section: "shops" });
       ctx.setClassFocus?.({ classId: n.classId || data.shops.find((s) => s.id === n.shopId)?.classId, section: "approve" });
       return setTab("classroom");
+    case "productReview":
+      // v81: แอดมินเปิดบล็อก "ตรวจสินค้า"
+      if (role === "admin") return ctx.setClassFocus?.({ section: "posts" });
+      break;
     case "classroom":
       // v79: นักเรียนเข้าห้องใหม่ → ครูเปิดบล็อกนักเรียนของห้องนั้น
       if (role !== "teacher") break;
@@ -61,7 +65,7 @@ export function openNotification(ctx, n) {
     case "shop":
       if (myShop(n.shopId)) {
         setActiveShopId(n.shopId);
-        setShopTab(n.targetId === "insights" ? "insights" : "orders");
+        setShopTab(n.targetId === "insights" ? "insights" : n.targetId === "inventory" ? "inventory" : "orders");
         return setTab("shop");
       }
       if (role === "teacher") return setTab("analytics");

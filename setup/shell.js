@@ -136,6 +136,8 @@ function afterSet(k) {
 
 /* ---------- เหตุการณ์ ---------- */
 /* พิมพ์ภาษาไทย: ระหว่างที่ระบบพิมพ์ยังประกอบตัวอักษรอยู่ (composition) ห้ามวาดหน้าจอใหม่ ไม่อย่างนั้นสระและวรรณยุกต์จะหลุดหรือซ้ำ */
+/* จำว่าเปิดเนื้อหาที่พับไว้ของหน้าไหนอยู่ (วาดหน้าใหม่แล้วยังเปิดค้าง) */
+app.addEventListener('toggle', (e) => { const t = e.target; if (t && t.matches && t.matches('details[data-fold]')) UI.fold[t.dataset.fold] = t.open; }, true);
 let composing = false;
 function onField(t) {
   const k = t.dataset && t.dataset.k;
@@ -179,7 +181,7 @@ app.addEventListener('keydown', (e) => {
 app.addEventListener('change', (e) => {
   const t = e.target;
   /* จำนวนที่จะทำเปลี่ยน: ช่วงของแถบ "มีคนอยากซื้อจริง" เปลี่ยนตาม จึงวาดใหม่ทั้งหน้า */
-  if (t.dataset && (t.dataset.k === 'd.qtyR' || t.dataset.k === 'd.price')) { render(); return; }
+  if (t.dataset && (t.dataset.k === 'd.qtyR' || t.dataset.k === 'd.price' || t.dataset.k === 'd.vcU')) { render(); return; }
   if (t.matches('[data-img]') && t.files && t.files.length) {
     /* เลือกได้หลายรูปพร้อมกัน ย่อทีละรูปแล้วต่อท้าย (รูปแรกคือรูปหลัก) */
     const files = Array.from(t.files).slice(0, Math.max(0, MAXIMG - S.d.imgs.length));
@@ -235,8 +237,6 @@ app.addEventListener('click', (e) => {
     if (single === '1') set(p, v); else { const a = get(p) || []; if (!a.includes(v)) set(p, [...a, v]); }
     return render();
   }
-  if (ds.addcost) { const [l, cat] = ds.addcost.split('|'); S.d[l].push(l === 'vc' ? { cat, what: '', paid: '', makes: '' } : { cat, what: '', paid: '' }); return render(); }
-  if (ds.delrow) { const [l, i] = ds.delrow.split('|'); S.d[l].splice(Number(i), 1); return render(); }
   if (ds.use) { const [p, v] = ds.use.split('|'); set(p, v); return render(); }
   if ('exit' in ds) { save(); if (HOST && HOST.exit) HOST.exit(); return; }
   if ('openshop' in ds) { save(); if (HOST && HOST.openShop) HOST.openShop(); return; }
@@ -247,7 +247,7 @@ app.addEventListener('click', (e) => {
       el.disabled = true; el.textContent = 'กำลังลงขาย…';
       Promise.resolve().then(() => HOST.publish(exportPlan())).then((res) => {
         S.d.productId = (res && res.productId) || S.d.productId; S.d.roundId = (res && res.roundId) || S.d.roundId;
-        S.d.published = { at: Date.now() }; render(true);
+        S.d.published = { at: Date.now(), review: (res && res.review) || 'approved' }; render(true);
       }).catch((err) => { render(); window.alert((err && err.message) || 'ลงขายไม่สำเร็จ ลองอีกครั้ง'); });
       return;
     }

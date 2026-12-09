@@ -2,8 +2,9 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { ACTIVE_ORDER_STATUSES, Ea, PICKUP_TYPES, dmThreadKey, leadDaysOf, readyByDate, shopThreadKey, timeLabel, vl } from "../config/constants.js";
 import { cartTotals } from "../lib/pricing.js";
-import { promptpayKind } from "../lib/promptpay.js";
+
 import { canReviewShop, isShopOpen } from "../lib/shop-verify.js";
+import { isProductLive, reviewOf } from "../lib/product-review.js";
 import { St, ct, nowMs, withActionContext } from "../utils/format.js";
 
 /** การเปลี่ยนสถานะออเดอร์ที่อนุญาต: from -> { to: ใครกดได้ }
@@ -41,6 +42,11 @@ function reduce(state, action) {
   const a = structuredClone(state);
 
   /** สร้างแจ้งเตือน: target = { targetType, targetId, shopId, buyerId, threadKey, peerId } */
+  // v81: สินค้าใหม่รอแอดมินตรวจ
+  const askAdmins = (p) =>
+    a.users
+      .filter((u) => u.role === "admin")
+      .forEach((u) => notify(u.id, `สินค้ารอตรวจ: ${p.name}`, shopById(p.shopId)?.name || "", "system", { targetType: "productReview", productId: p.id }));
   const notify = (to, title, text, type = "teacher", target = {}) => {
     if (!to) return;
     a.notifications.unshift({ id: St("n"), to, title, text, type, date: ct(), read: false, ...target });
@@ -107,7 +113,7 @@ function reduce(state, action) {
 
     // ---------------------------------------------------------------- classroom
     case "CONTENT": {
-      // โพสต์เดิม = แก้ไข (ไม่แจ้งซ้ำ) / โพสต์ใหม่ = ขึ้นบนสุดของ "บทเรียนจากอาจารย์" ในหน้าปั้นร้านของนักเรียนทั้งห้อง
+      // โพสต์เดิม = แก้ไข (ไม่แจ้งซ้ำ) / โพสต์ใหม่ = ขึ้นบนสุดของ "การบ้านจากอาจารย์" ในหน้าปั้นร้านของนักเรียนทั้งห้อง
       const existing = a.contents.find((x) => x.id === action.item.id);
       if (existing) {
         Object.assign(existing, action.item);
@@ -115,12 +121,12 @@ function reduce(state, action) {
       }
       a.contents.unshift({ attachments: [], ...action.item });
       studentsOf(action.item.classId).forEach((s) =>
-        notify(s.id, "บทเรียนจากอาจารย์ มีโพสต์ใหม่", action.item.title, "teacher", { targetType: "content", targetId: action.item.id }),
+        notify(s.id, "การบ้านจากอาจารย์ มีโพสต์ใหม่", action.item.title, "teacher", { targetType: "content", targetId: action.item.id }),
       );
       break;
     }
     case "HOMEWORK_SAVE": {
-      // การบ้านท้ายบทเรียน: หนึ่งคนต่อหนึ่งบทเรียน ส่งซ้ำ = แก้คำตอบเดิม
+      // การบ้านท้ายการบ้าน: หนึ่งคนต่อหนึ่งการบ้าน ส่งซ้ำ = แก้คำตอบเดิม
       if (!Array.isArray(a.homework)) a.homework = [];
       const it = action.item;
       const old = a.homework.find((h) => h.contentId === it.contentId && h.userId === it.userId);
@@ -226,6 +232,11 @@ function reduce(state, action) {
 
     // ---------------------------------------------------------------- products
     case "PRODUCT": {
+      // v81: สถานะตรวจสินค้าแก้ผ่าน PRODUCT_REVIEW ของแอดมินเท่านั้น
+      {
+        const { review, reviewReason, reviewedBy, reviewedAt, ...item } = action.item;
+        action = { ...action, item };
+      }
       untomb(a, "products", action.item.id);
       const p = a.products.find((x) => x.id === action.item.id);
       if (p) {
@@ -284,8 +295,15 @@ function reduce(state, action) {
           });
         }
         Object.assign(p, action.item);
+        // v81: แก้สินค้าที่แอดมินขอให้แก้ → ส่งตรวจใหม่
+        if (reviewOf(p) === "rejected") {
+          p.review = "pending";
+          p.submittedAt = ct();
+          askAdmins(p);
+        }
       } else {
-        a.products.unshift({ active: true, ...action.item, views: 0, wishBase: 0, wishedBy: [] });
+        a.products.unshift({ active: true, ...action.item, review: "pending", submittedAt: ct(), views: 0, wishBase: 0, wishedBy: [] });
+        askAdmins(action.item);
         log({
           shopId: action.item.shopId,
           productId: action.item.id,
@@ -302,7 +320,7 @@ function reduce(state, action) {
       // Inline edit from My Shop (no reason required — logged automatically).
       const p = a.products.find((x) => x.id === action.id);
       if (!p) return state;
-      const patch = action.patch || {};
+      const { review, reviewReason, reviewedBy, reviewedAt, ...patch } = action.patch || {}; // v81: สถานะตรวจแก้ผ่าน PRODUCT_REVIEW เท่านั้น
       if (patch.stock !== undefined) patch.stock = Math.max(0, Math.round(Number(patch.stock) || 0));
       if (patch.price !== undefined) patch.price = Math.max(0, Number(patch.price) || 0);
       for (const [field, label] of [
@@ -335,7 +353,8 @@ function reduce(state, action) {
       else {
         const members = action.item.members?.length ? action.item.members : [action.user].filter(Boolean);
         // v78: ร้านใหม่ยังเปิดขายไม่ได้จนกว่าครูประจำห้องอนุมัติ (approval "none" = ยังไม่ส่งข้อมูลยืนยันตัวตน)
-        a.shops.push({ ownerId: action.user || members[0] || null, boothLocation: "", openHours: "", ...action.item, members, approval: "none" });
+        // v81: เปิดร้านได้เลย ไม่ต้องรอครู (สินค้าแต่ละชิ้นให้แอดมินตรวจแทน)
+        a.shops.push({ ownerId: action.user || members[0] || null, boothLocation: "", openHours: "", ...action.item, members, approval: "approved" });
       }
       break;
     }
@@ -345,23 +364,17 @@ function reduce(state, action) {
       const v = action.verify || {};
       if (!shop || !shop.members.includes(action.user)) return state;
       const promptpay = String(v.promptpay || "").replace(/\D/g, "");
-      if (!String(v.realName || "").trim() || !String(v.room || "").trim() || !String(v.payName || "").trim() || !promptpayKind(promptpay)) return state;
+      // v81: เลขบัญชี (10–15 หลัก) + รูป QR พร้อมเพย์ เท่านั้น ชื่อ/ชั้น/เลขที่ มีในระบบโรงเรียนแล้ว
+      const qrImage = String(v.qrImage || "");
+      if (!/^\d{10,15}$/.test(promptpay) || !qrImage) return state;
       shop.verify = {
-        realName: v.realName.trim(),
-        room: v.room.trim(),
-        studentNo: String(v.studentNo || "").trim(),
-        payName: v.payName.trim(),
-        payOwner: v.payOwner === "parent" ? "parent" : "self",
         promptpay,
+        qrImage,
         submittedBy: action.user,
         submittedAt: ct(),
       };
-      shop.approval = "pending";
-      const cls = a.classes.find((c) => c.id === shop.classId);
-      // v74: อนุมัติร้านเป็นงานของครูประจำห้อง แจ้งในแชท "แจ้งเตือนจากระบบ" ของครู
-      if (cls?.teacherId) notify(cls.teacherId, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ${shop.verify.room}`, "system", { targetType: "shopApproval", shopId: shop.id, classId: cls.id });
-      // v79: ร้านที่ไม่มีครูประจำห้อง (เช่น เจ้าของถูกนำออกจากห้อง) แอดมินเป็นคนอนุมัติแทน
-      else a.users.filter((u) => u.role === "admin").forEach((u) => notify(u.id, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ยังไม่มีครูประจำห้อง`, "system", { targetType: "shopApproval", shopId: shop.id }));
+      // v81: ข้อมูลนี้ใช้รับเงินผ่านพร้อมเพย์เท่านั้น ร้านไม่ต้องรอครูอนุมัติแล้ว
+      shop.approval = "approved";
       break;
     }
     case "SHOP_REVIEW": {
@@ -460,7 +473,7 @@ function reduce(state, action) {
         for (const it of g.items) {
           if (!Number.isInteger(it.qty) || it.qty < 1) return state;
           const p = a.products.find((x) => x.id === it.productId);
-          if (!p || p.shopId !== g.shopId || p.active === false) return state;
+          if (!p || p.shopId !== g.shopId || !isProductLive(p)) return state;
           need.set(p.id, (need.get(p.id) || 0) + it.qty);
         }
       }
@@ -495,7 +508,7 @@ function reduce(state, action) {
           total: totals.total,
           payment:
             g.payment?.method === "promptpay"
-              ? { method: "promptpay", status: "slip_sent", slipUrl: g.payment.slipUrl, amount: totals.total, payTo: payShop.verify.promptpay, payName: payShop.verify.payName, slipAt: ct() }
+              ? { method: "promptpay", status: "slip_sent", slipUrl: g.payment.slipUrl, amount: totals.total, payTo: payShop.verify.promptpay, payName: payShop.verify.payName || "", payQr: payShop.verify.qrImage || "", slipAt: ct() }
               : { method: "cash", status: "cash" },
           date: ct(),
           history: [{ status: "awaiting", by: action.user, date: ct() }],
@@ -770,9 +783,6 @@ function reduce(state, action) {
       // v79: ครูประจำห้องรู้ว่ามีนักเรียนเข้าห้อง (นำออกได้ถ้าเข้าผิดห้อง) และเห็นร้านที่รออนุมัติซึ่งย้ายมาด้วย
       if (cls.teacherId) {
         notify(cls.teacherId, `${user.name} เข้าห้อง ${cls.name}`, "ถ้าเข้าห้องผิด นำออกได้ที่บล็อกนักเรียน", "system", { targetType: "classroom", classId: cls.id, section: "students" });
-        moved
-          .filter((s) => s.approval === "pending")
-          .forEach((s) => notify(cls.teacherId, `ร้าน ${s.name} ขออนุมัติเปิดร้าน`, `${s.verify?.realName || user.name} · ${s.verify?.room || cls.name}`, "system", { targetType: "shopApproval", shopId: s.id, classId: cls.id }));
       }
       break;
     }
@@ -848,12 +858,41 @@ function reduce(state, action) {
     }
 
     // ---------------------------------------------------------------- ปั้นร้าน -> สินค้า + รอบขาย
+    case "PRODUCT_REVIEW": {
+      // v81: แอดมินตรวจสินค้าที่ลงใหม่ อนุมัติ = ขึ้นตลาดนัด · ไม่อนุมัติต้องบอกว่าให้แก้อะไร
+      const p = a.products.find((x) => x.id === action.productId);
+      const admin = a.users.find((u) => u.id === action.user);
+      if (!p || admin?.role !== "admin" || reviewOf(p) !== "pending") return state;
+      const shop = shopById(p.shopId);
+      const members = shop?.members || [];
+      if (action.approve) {
+        p.review = "approved";
+        p.reviewReason = "";
+        // ผ่านบททดสอบ: คนที่ลงขายสินค้านี้จากปั้นร้าน ได้ผ่านครั้งแรก
+        const by = (a.sellingRounds || []).find((r) => r.productId === p.id)?.setup?.by;
+        (by ? [by] : members).forEach((id) => {
+          const u = a.users.find((x) => x.id === id);
+          if (u && u.role === "student" && !u.setupPassed) u.setupPassed = ct();
+        });
+        members.forEach((m) => notify(m, "สินค้าขึ้นตลาดนัดแล้ว", `${p.name} ผ่านการตรวจแล้ว`, "system", { targetType: "shop", shopId: p.shopId, targetId: "inventory" }));
+      } else {
+        const reason = String(action.reason || "").trim();
+        if (!reason) return state;
+        p.review = "rejected";
+        p.reviewReason = reason;
+        members.forEach((m) => notify(m, `แอดมินขอให้แก้ ${p.name}`, reason, "system", { targetType: "shop", shopId: p.shopId, targetId: "inventory" }));
+      }
+      p.reviewedBy = action.user;
+      p.reviewedAt = ct();
+      break;
+    }
     case "SETUP_PUBLISH": {
       // กด "ลงขาย" จากปั้นร้าน: สร้าง (หรืออัปเดต) สินค้าและรอบขายพร้อมกัน
       // รอบขายเก็บแผนและการตัดสินใจทุกข้อไว้ใน round.setup เพื่อให้ Learning Loop ย้อนกลับมาเทียบกับผลขายจริงได้
       if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
-      const { product, round } = action;
-      if (!product || !round) return state;
+      const { round } = action;
+      if (!action.product || !round) return state;
+      const { review, reviewReason, reviewedBy, reviewedAt, ...product } = action.product;
       const p = a.products.find((x) => x.id === product.id);
       if (p) {
         for (const [field, label] of [
@@ -863,8 +902,16 @@ function reduce(state, action) {
           if (p[field] !== product[field])
             log({ shopId: p.shopId, productId: p.id, type: label, before: p[field], after: product[field], reason: "แก้แผนจากปั้นร้าน", actor: action.user });
         Object.assign(p, product);
+        // แอดมินเคยขอให้แก้ → แก้แล้วส่งตรวจใหม่
+        if (reviewOf(p) === "rejected") {
+          p.review = "pending";
+          p.submittedAt = ct();
+          askAdmins(p);
+        }
       } else {
-        a.products.unshift({ active: true, views: 0, wishBase: 0, wishedBy: [], ...product });
+        // v81: ลงขายใหม่ = รอแอดมินตรวจก่อนขึ้นตลาดนัด
+        a.products.unshift({ active: true, views: 0, wishBase: 0, wishedBy: [], ...product, review: "pending", submittedAt: ct() });
+        askAdmins(product);
         log({ shopId: product.shopId, productId: product.id, type: "เปิดขาย", before: 0, after: product.stock, reason: "ลงขายจากปั้นร้าน", actor: action.user });
       }
       const r = a.sellingRounds.find((x) => x.id === round.id);

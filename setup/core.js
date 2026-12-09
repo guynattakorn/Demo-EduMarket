@@ -15,7 +15,7 @@ if (HOST) document.documentElement.classList.add('in-app'); /* พื้นห�
 const BLANK = {
   name: '', who: [], whoX: [],
   mode: null, fit: { wait: null, left: null, cost: null },
-  vc: [], fc: [], price: '', qtyR: '',
+  vc: [], fc: [], vcU: '', fcT: '', source: null, price: '', qtyR: '',
   pickup: '', dPrep: '', qtyP: '',
   img: '', imgs: [], cat: null, catX: [], place: null, placeX: [], slots: [], slotsX: [], desc: '', published: null,
   productId: null, roundId: null,
@@ -37,20 +37,30 @@ function load() {
       const d = { ...clone(BLANK), ...s.d, fit: { ...BLANK.fit, ...(s.d.fit || {}) } };
       if (!Array.isArray(d.imgs) || !d.imgs.length) d.imgs = d.img ? [d.img] : []; /* แผนเก่ามีรูปเดียว */
       d.img = d.imgs[0] || '';
+      /* v81: ต้นทุนเหลือช่องเดียวต่อแบบ แผนเก่าที่ใส่หลายรายการ รวมเป็นตัวเลขเดียวให้ */
+      const num = (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
+      const r2 = (n) => Math.round(n * 100) / 100;
+      if (d.vcU === '' && d.vc.length) {
+        const v = d.vc.map((r) => { const p = num(r.paid), m = num(r.makes); return p != null && m > 0 ? p / m : null; }).filter((x) => x != null);
+        if (v.length) d.vcU = String(r2(v.reduce((a, x) => a + x, 0)));
+      }
+      if (d.fcT === '' && d.fc.length) { const f = d.fc.reduce((a, r) => a + (num(r.paid) || 0), 0); if (f) d.fcT = String(r2(f)); }
       return { at: s.at || null, d, lab: { ...clone(LAB0), ...(s.lab || {}) }, ans: s.ans || {} };
     }
   } catch (e) { /* ignore */ }
   return { at: null, d: clone(BLANK), lab: clone(LAB0), ans: {} };
 }
 let S = load();
-const UI = { toc: false };
+const UI = { toc: false, fold: {} };
+/* v81: นักเรียนที่ผ่านการลงขายครั้งแรกแล้ว: เนื้อหาเรียนรู้พับเก็บไว้ (กดเปิดทวนได้) เหลือแค่ช่องกรอกและตัวช่วยคำนวณ */
+const FOLD = () => !!(HOST && HOST.returning);
 /* สรุปความคืบหน้า: หน้าภาพรวมของแอปอ่านค่านี้ไปแสดงสถานะของแต่ละขั้น */
 function summary() {
   const miss = typeof missing === 'function' ? missing() : [];
   const by = {};
   miss.forEach(([go]) => { by[go] = (by[go] || 0) + 1; });
   const d = S.d;
-  const started = !!(d.name.trim() || d.who.length || d.mode || d.vc.length || d.fc.length || d.price || d.qtyR || d.qtyP || d.img || d.desc.trim());
+  const started = !!(d.name.trim() || d.who.length || d.mode || d.vcU || d.fcT || d.price || d.qtyR || d.qtyP || d.img || d.desc.trim());
   return { at: S.at, name: d.name.trim(), mode: d.mode, started, missing: by, total: miss.length, published: !!d.published, productId: d.productId || null };
 }
 function save() {
@@ -91,11 +101,11 @@ const MODE = { ready: 'ทำของไว้ก่อน แล้วค่�
 const MODE_SUB = { ready: 'ของพร้อมส่ง', pre: 'พรีออเดอร์' };
 
 /* ---------- คณิตของแผน ---------- */
+/* v81: นักเรียนคิดรวมเอง แล้วใส่ช่องเดียวต่อแบบ (ต้นทุนต่อชิ้น / ต้นทุนครั้งเดียว) */
 function costs() {
-  const v = S.d.vc.map((r) => { const p = num(r.paid), m = num(r.makes); return p != null && m > 0 ? p / m : null; });
-  const V = v.some((x) => x != null) ? v.reduce((a, x) => a + (x || 0), 0) : null;
-  const F = S.d.fc.reduce((a, r) => a + (num(r.paid) || 0), 0);
-  return { v, V, F };
+  const V = num(S.d.vcU);
+  const F = num(S.d.fcT) || 0;
+  return { V, F };
 }
 /* จุดคุ้มทุน: ต้องขายกี่ชิ้นจึงได้เงินที่จ่ายไปคืน */
 function beCalc(P, V, F) {
@@ -230,7 +240,9 @@ const stat = (l, v, cls = '') => `<div class="stat ${cls}"><span>${l}</span><b>$
 function learn(title, inner) {
   const m = inner.match(/^\s*((?:<p class="lead">[\s\S]*?<\/p>\s*)+)/);
   const intro = m ? m[1] : '', rest = m ? inner.slice(m[0].length) : inner;
-  return `<section class="learn"><div class="intro"><span class="pill pl">${I('book', 13)}เรียนรู้</span><h2>${title}</h2>${intro}</div>${rest}</section>`;
+  const body = `<section class="learn"><div class="intro"><span class="pill pl">${I('book', 13)}เรียนรู้</span><h2>${title}</h2>${intro}</div>${rest}</section>`;
+  if (!FOLD()) return body;
+  return `<details class="learn-fold" data-fold="${esc(S.at)}" ${UI.fold[S.at] ? 'open' : ''}><summary>${I('book', 16)}<span>ทวนเนื้อหา: ${title}</span>${I('chev', 18)}</summary>${body}</details>`;
 }
 const mine = (title, inner) => `<section class="mine"><div class="sh"><span class="pill po">${I('pen', 13)}ของเรา</span><h2>${title}</h2></div>${inner}</section>`;
 const exBox = (title, inner, sub = 'ตัวเลขสมมติ ลองเลื่อนดูได้ ไม่ใช่ข้อมูลของเรา') => `<div class="ex"><div class="ex-h"><span class="pill pe">ตัวอย่าง</span><span class="ex-t">${title}</span></div><p class="ex-s">${sub}</p>${inner}</div>`;

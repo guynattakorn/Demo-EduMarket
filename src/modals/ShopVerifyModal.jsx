@@ -1,81 +1,66 @@
 // modals/ShopVerifyModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// v52: นักเรียนยืนยันตัวตน + ใส่พร้อมเพย์ที่รับเงิน แล้วส่งให้ครูอนุมัติ (ร้านเปิดขายได้เมื่อครูหรือแอดมินอนุมัติ)
+// v81: บัญชีรับเงินของร้าน = เลขบัญชี + รูป QR พร้อมเพย์ เท่านั้น
+// (ชื่อ ชั้น เลขที่ มีในระบบของโรงเรียนอยู่แล้ว ไม่ต้องกรอก · ไม่มีตัวเลือกบัญชีผู้ปกครอง)
 import { useState } from "react";
-import { Button, Field } from "../components/ui.jsx";
-import { PAY_OWNER, approvalOf } from "../lib/shop-verify.js";
-import { promptpayKind } from "../lib/promptpay.js";
+import { Button, Field, Icon } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
+import { uploadImage } from "../utils/upload.js";
+
+/** เลขบัญชีธนาคาร / เบอร์พร้อมเพย์ / e-Wallet: ตัวเลข 10–15 หลัก */
+export const validPayNo = (digits) => /^\d{10,15}$/.test(digits);
 
 export function ShopVerifyModal({ shopId }) {
   const { data, user, dispatch, setModal, toast } = Q();
   const shop = data.shops.find((s) => s.id === shopId);
   const v = shop?.verify || {};
-  const cls = data.classes.find((c) => c.id === (shop?.classId || user.classId));
-  const [form, setForm] = useState({
-    realName: v.realName || "",
-    room: v.room || cls?.name || "",
-    studentNo: v.studentNo || "",
-    promptpay: v.promptpay || "",
-    payName: v.payName || "",
-    payOwner: v.payOwner || "self",
-  });
-  const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
+  const [no, setNo] = useState(v.promptpay || "");
+  const [qr, setQr] = useState(v.qrImage || "");
+  const [busy, setBusy] = useState(false);
   if (!shop) return null;
 
-  const digits = form.promptpay.replace(/\D/g, "");
-  const kind = promptpayKind(digits);
-  const wasOpen = approvalOf(shop) === "approved";
-  const ready = form.realName.trim() && form.room.trim() && form.payName.trim() && kind;
+  const digits = no.replace(/\D/g, "");
+  const ready = validPayNo(digits) && qr && !busy;
+
+  const pick = async (file) => {
+    if (!file) return;
+    setBusy(true);
+    try {
+      const res = await uploadImage(file, { maxSide: 1000, maxBytes: 300 * 1024 });
+      if (res?.url) setQr(res.url);
+    } catch (err) {
+      toast(err?.message || "อัปโหลดรูปไม่สำเร็จ");
+    }
+    setBusy(false);
+  };
 
   const submit = (e) => {
     e.preventDefault();
     if (!ready) return;
-    dispatch({ type: "SHOP_VERIFY", shopId: shop.id, user: user.id, verify: { ...form, promptpay: digits } });
-    toast("ส่งให้ครูแล้ว ร้านจะเปิดขายได้เมื่อครูอนุมัติ");
+    dispatch({ type: "SHOP_VERIFY", shopId: shop.id, user: user.id, verify: { promptpay: digits, qrImage: qr } });
+    toast("บันทึกบัญชีรับเงินแล้ว");
     setModal(null);
   };
 
   return (
     <form className="stack sv-form" onSubmit={submit}>
-      <p className="sv-lead">ครูจะเห็นข้อมูลนี้เพื่อยืนยันว่าใครเป็นคนรับเงินของร้าน ลูกค้าจะเห็นแค่ชื่อบัญชีตอนสแกนจ่าย</p>
+      <Field label="เลขบัญชี">
+        <input required value={no} onChange={(e) => setNo(e.target.value)} inputMode="numeric" maxLength={20} placeholder="เลขบัญชีธนาคาร หรือเบอร์พร้อมเพย์" />
+      </Field>
+      {digits && !validPayNo(digits) && <small className="error">ตัวเลข 10–15 หลัก</small>}
 
-      <fieldset className="sv-group">
-        <legend>เราคือใคร</legend>
-        <Field label="ชื่อ-นามสกุลจริง">
-          <input required value={form.realName} onChange={set("realName")} maxLength={80} autoComplete="name" />
-        </Field>
-        <div className="two-col">
-          <Field label="ชั้น / ห้อง">
-            <input required value={form.room} onChange={set("room")} maxLength={20} placeholder="เช่น ม.4/1" />
-          </Field>
-          <Field label="เลขที่ (ถ้ามี)">
-            <input value={form.studentNo} onChange={set("studentNo")} maxLength={6} inputMode="numeric" />
-          </Field>
-        </div>
-      </fieldset>
+      <div className="sv-qr">
+        <span className="sv-qr-l">รูป QR พร้อมเพย์</span>
+        {qr && <img src={qr} alt="QR พร้อมเพย์ของร้าน" />}
+        <label className={"slip-btn" + (qr ? " is-line" : "") + (busy ? " is-busy" : "")}>
+          <Icon name={qr ? "refresh" : "image"} size={17} />
+          {busy ? "กำลังอัปโหลด…" : qr ? "เปลี่ยนรูป" : "ใส่รูป QR"}
+          <input type="file" accept="image/*" hidden onChange={(e) => pick(e.target.files?.[0])} />
+        </label>
+      </div>
 
-      <fieldset className="sv-group">
-        <legend>รับเงินเข้าพร้อมเพย์ไหน</legend>
-        <Field label="เบอร์มือถือที่ผูกพร้อมเพย์ (หรือเลข e-Wallet 15 หลัก)">
-          <input required value={form.promptpay} onChange={set("promptpay")} inputMode="numeric" maxLength={18} placeholder="08xxxxxxxx" />
-        </Field>
-        {digits && !kind && <small className="error">เบอร์มือถือ 10 หลัก หรือเลข e-Wallet 15 หลัก (ไม่ใช้เลขบัตรประชาชน)</small>}
-        <Field label="ชื่อบัญชี (ชื่อที่ขึ้นตอนโอน)">
-          <input required value={form.payName} onChange={set("payName")} maxLength={80} />
-        </Field>
-        <div className="sv-owner" role="radiogroup" aria-label="บัญชีของใคร">
-          {Object.entries(PAY_OWNER).map(([key, label]) => (
-            <button type="button" role="radio" aria-checked={form.payOwner === key} className={form.payOwner === key ? "is-on" : ""} onClick={() => setForm((f) => ({ ...f, payOwner: key }))} key={key}>
-              {label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-
-      {wasOpen && <p className="sv-warn">ร้านจะปิดขายชั่วคราวจนกว่าครูจะอนุมัติข้อมูลใหม่</p>}
       <Button variant="black full" disabled={!ready}>
-        ส่งให้ครูอนุมัติ
+        บันทึก
       </Button>
     </form>
   );

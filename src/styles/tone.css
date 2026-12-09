@@ -2483,3 +2483,31 @@ a.wk-att { text-decoration: none; }
   background: #f0fdfa;
   color: #0f766e;
 }
+
+/* v81: แก้แผนสินค้า — ต้นทุนช่องเดียว */
+.pe-hint { display: block; margin-top: 4px; color: var(--muted); font-size: 12px; }
+.pt-review { display: inline-block; margin-top: 4px; padding: 2px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: normal; }
+.pt-review.is-pending { background: var(--t-amb); color: var(--t-amb-ink); }
+.pt-review.is-rejected { background: var(--t-red); color: #991b1b; }
+
+/* v81: ป๊อปอัปผ่านบททดสอบ */
+.passed { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; padding: 4px 4px 0; }
+.passed h2 { margin: 6px 0 0; font-size: 22px; }
+.passed p { margin: 0; max-width: 34ch; }
+.passed .muted { font-size: 14px; }
+.passed-actions { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 10px; }
+/* แอดมินตรวจสินค้า */
+.pr-head { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 10px; align-items: center; }
+.pr-thumb { width: 56px; height: 56px; border-radius: 12px; overflow: hidden; background: var(--surface-2); display: grid; place-items: center; }
+.pr-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.pr-head small { display: block; color: var(--muted); }
+.pr-imgs { display: flex; gap: 6px; overflow-x: auto; }
+.pr-imgs img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; flex: none; }
+.pr-desc { margin: 0; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; }
+/* v81: บัญชีรับเงิน = เลขบัญชี + รูป QR */
+.sv-qr { display: grid; gap: 8px; justify-items: start; }
+.sv-qr-l { font-weight: 700; font-size: 14.5px; }
+.sv-qr img { width: 180px; max-width: 100%; border-radius: 12px; border: 1px solid rgb(17 19 21 / 0.12); background: #fff; }
+.ppq-photo { width: 220px; max-width: 100%; border-radius: 10px; background: #fff; }
+.sv-qr .slip-btn { padding: 0 18px; }
+.sv-qr-view { width: 140px; border-radius: 10px; border: 1px solid rgb(17 19 21 / 0.12); }

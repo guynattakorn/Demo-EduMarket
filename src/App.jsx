@@ -1,7 +1,8 @@
 // App.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { ClassGate, dropJoinParam } from "./components/ClassGate.jsx";
-import { classCodeOf, needsClass } from "./lib/accounts.js";
+import { isProductLive } from "./lib/product-review.js";
+import { dropJoinParam } from "./components/ClassGate.jsx";
+import { classCodeOf } from "./lib/accounts.js";
 import { isShopOpen } from "./lib/shop-verify.js";
 import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Avatar } from "./components/Avatar.jsx";
@@ -33,7 +34,7 @@ const ACTIVE_SHOP_KEY = "edumarket_active_shop";
 const NAV = {
   student: [
     ["market", "ตลาดนัด", "cart"],
-    ["lessons", "บทเรียน", "book"],
+    ["lessons", "การบ้าน", "book"],
     ["messages", "ข้อความ", "chat"],
     ["shop", "ร้านของฉัน", "store"],
   ],
@@ -218,6 +219,12 @@ export function App() {
         data.users.find((u) => u.role === adminView)
       : data.users.find((u) => u.id === account?.id)) || account;
 
+  // v81: สินค้าชิ้นแรกผ่านการตรวจของแอดมิน → ป๊อปอัป "คุณผ่านบททดสอบแล้ว" (ครั้งเดียว ไม่ขึ้นทับปั้นร้านหรือหน้าต่างอื่น)
+  useEffect(() => {
+    if (account?.role !== "student" || !user?.setupPassed || user.setupCongratsSeen || modal || setup) return;
+    setModalRaw({ type: "passed" });
+  }, [account?.role, user?.setupPassed, user?.setupCongratsSeen, modal, setup]);
+
   // Remember the last shop the user managed.
   useEffect(() => {
     if (!user?.id) return;
@@ -386,12 +393,12 @@ export function App() {
   const addToCart = useCallback(
     (productId, deltaQty = 1, { silent = false } = {}) => {
       const product = data.products.find((p) => p.id === productId);
-      if (!product || product.active === false || product.stock < 1) {
+      if (!product || !isProductLive(product) || product.stock < 1) {
         toast("สินค้านี้ไม่พร้อมจำหน่ายแล้ว");
         return false;
       }
       if (!isShopOpen(data.shops.find((s) => s.id === product.shopId))) {
-        toast("ร้านนี้ยังไม่เปิดขาย รอครูอนุมัติ");
+        toast("ร้านนี้ยังไม่เปิดขาย");
         return false;
       }
       const existing = cart.find((c) => c.productId === productId);
@@ -421,12 +428,12 @@ export function App() {
   const buyNow = useCallback(
     (productId) => {
       const product = data.products.find((p) => p.id === productId);
-      if (!product || product.active === false || product.stock < 1) {
+      if (!product || !isProductLive(product) || product.stock < 1) {
         toast("สินค้านี้ไม่พร้อมจำหน่ายแล้ว");
         return false;
       }
       if (!isShopOpen(data.shops.find((s) => s.id === product.shopId))) {
-        toast("ร้านนี้ยังไม่เปิดขาย รอครูอนุมัติ");
+        toast("ร้านนี้ยังไม่เปิดขาย");
         return false;
       }
       setModalRaw(null);
@@ -501,9 +508,7 @@ export function App() {
       <AdminPage />
     ) : tab === "market" ? (
       <MarketPage />
-    ) : (tab === "lessons" || tab === "shop") && needsClass(user, role) ? (
-      <ClassGate kind={tab} />
-    ) : tab === "lessons" ? (
+    ) : tab === "lessons" ? ( // v81: ไม่ต้องมีรหัสห้องแล้ว นักเรียนเข้าการบ้านและร้านของฉันได้เลย
       lesson ? <LessonViewer moduleId={lesson} /> : <LearnPage />
     ) : tab === "classroom" ? (
       <ClassroomPage />

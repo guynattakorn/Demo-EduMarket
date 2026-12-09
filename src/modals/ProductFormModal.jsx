@@ -84,7 +84,7 @@ export function ProductFormModal({ id, shopId }) {
             cost: form.cost === "" || form.cost === null ? null : Number(form.cost),
           },
         });
-        toast(id ? "บันทึกสินค้าแล้ว" : "เพิ่มสินค้าแล้ว");
+        toast(id ? "บันทึกสินค้าแล้ว" : "ส่งให้แอดมินตรวจแล้ว สินค้าจะขึ้นตลาดนัดเมื่ออนุมัติ");
         setModal(null);
       }}
     >

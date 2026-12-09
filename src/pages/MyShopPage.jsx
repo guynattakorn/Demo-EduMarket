@@ -10,7 +10,6 @@ import { ShopInsights } from "../components/ShopInsights.jsx";
 import { ShopProfile } from "../components/ShopProfile.jsx";
 import { SetupRoad } from "../components/SetupRoad.jsx";
 import { freshDraftForNewProduct } from "../lib/setup-flow.js";
-import { approvalOf } from "../lib/shop-verify.js";
 import { Button, Icon } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
@@ -182,32 +181,19 @@ export function MyShopPage() {
 }
 
 
-/** แถบสถานะการอนุมัติร้าน (ไม่ขึ้นเมื่ออนุมัติแล้ว) */
+/** v81: ร้านเปิดได้เลยไม่ต้องรอครู แถบนี้ขึ้นเฉพาะเมื่อยังไม่ได้ใส่บัญชีพร้อมเพย์ (ไม่ใส่ก็ขายได้ ลูกค้าจ่ายเงินสด) */
 function ApprovalBanner({ shop }) {
   const { setModal } = Q();
-  const state = approvalOf(shop);
-  if (state === "approved") return null;
-  const open = () => setModal({ type: "shopVerify", shopId: shop.id });
-  const text = {
-    none: ["ร้านยังไม่เปิดขาย", "ยืนยันตัวตนกับครูก่อน ลูกค้าถึงจะเห็นร้านและสั่งซื้อได้"],
-    pending: ["รอครูอนุมัติ", "ส่งข้อมูลแล้ว ร้านจะเปิดขายได้เมื่อครูหรือแอดมินกดอนุมัติ ระหว่างนี้เพิ่มสินค้าเตรียมไว้ได้"],
-    rejected: ["ครูขอให้แก้ข้อมูล", shop.verify?.reason || "แก้ข้อมูลแล้วส่งใหม่"],
-  }[state];
+  if (shop.verify?.promptpay) return null;
   return (
-    <section className={"ab ab-" + state} role="status">
+    <section className="ab ab-none" role="status">
       <div>
-        <strong>{text[0]}</strong>
-        <p>{text[1]}</p>
+        <strong>ยังรับเงินผ่านพร้อมเพย์ไม่ได้</strong>
+        <p>ใส่เลขบัญชีและรูป QR พร้อมเพย์ของร้าน ลูกค้าจะสแกนจ่ายได้ ถ้ายังไม่ใส่ ลูกค้าจ่ายเงินสดตอนรับของ</p>
       </div>
-      {state !== "pending" ? (
-        <Button variant="black small" onClick={open}>
-          {state === "none" ? "ยืนยันตัวตน" : "แก้ข้อมูล"}
-        </Button>
-      ) : (
-        <Button variant="outline small" onClick={open}>
-          ดูข้อมูลที่ส่ง
-        </Button>
-      )}
+      <Button variant="black small" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
+        ใส่บัญชีรับเงิน
+      </Button>
     </section>
   );
 }

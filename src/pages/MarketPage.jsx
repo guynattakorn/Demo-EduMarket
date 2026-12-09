@@ -1,5 +1,6 @@
 // pages/MarketPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { isProductLive } from "../lib/product-review.js";
 import { voucherText } from "../lib/deals.js";
 import { isShopOpen } from "../lib/shop-verify.js";
 import { Art } from "../components/Art.jsx";
@@ -47,7 +48,7 @@ export function MarketPage() {
 
   const products = useMemo(() => {
     const list = data.products.filter((p) => {
-      if (p.active === false || !isShopOpen(shopOf(p))) return false; // v52: ร้านที่ครูยังไม่อนุมัติไม่ขึ้นในตลาด
+      if (!isProductLive(p) || !isShopOpen(shopOf(p))) return false; // v52: ร้านที่ครูยังไม่อนุมัติไม่ขึ้นในตลาด
       if (category !== ALL && categoryOf(p) !== category) return false;
       const shop = shopOf(p);
       if (q && !`${p.name} ${shop?.name || ""} ${p.pickupPlace || shop?.boothLocation || ""}`.toLowerCase().includes(q)) return false;
@@ -84,7 +85,7 @@ export function MarketPage() {
   const showInGridPoster = false; // เจ้าของสั่งเอาการ์ดไฮไลต์ (ดีลเด็ดวันนี้) ออกจากฟีด
 
   const posters = useMemo(() => {
-    const active = data.products.filter((p) => p.active !== false && p.stock > 0 && isShopOpen(shopOf(p)));
+    const active = data.products.filter((p) => isProductLive(p) && p.stock > 0 && isShopOpen(shopOf(p)));
     const saleItems = active.map((p) => ({ p, pr: productPricing(data, p) })).filter((x) => x.pr.discount > 0);
     const readyItems = active.filter((p) => leadDaysOf(p) === 0);
     const voucherPromo = (data.promotions || []).find((pr) => !pr.deleted && pr.active !== false && pr.type === "voucher");

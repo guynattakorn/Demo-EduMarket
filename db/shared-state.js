@@ -226,23 +226,18 @@ function cartTotals(data, groups, now = Date.now()) {
   return out;
 }
 
-// src/lib/promptpay.js
-function promptpayKind(id) {
-  const d = String(id || "").replace(/\D/g, "");
-  if (/^0\d{9}$/.test(d)) return "phone";
-  if (/^\d{15}$/.test(d)) return "ewallet";
-  return null;
-}
-
 // src/lib/shop-verify.js
-var approvalOf = (shop) => shop?.approval || "approved";
-var isShopOpen = (shop) => Boolean(shop) && approvalOf(shop) === "approved";
+var isShopOpen = (shop) => Boolean(shop);
 function canReviewShop(data, user, shop) {
   if (!user || !shop) return false;
   if (user.role === "admin") return true;
   if (user.role !== "teacher") return false;
   return data.classes.some((c) => c.id === shop.classId && c.teacherId === user.id);
 }
+
+// src/lib/product-review.js
+var reviewOf = (product) => product?.review || "approved";
+var isProductLive = (product) => Boolean(product) && product.active !== false && reviewOf(product) === "approved";
 
 // src/utils/format.js
 var actionCtx = null;
@@ -280,6 +275,7 @@ function Up(state, action) {
 }
 function reduce(state, action) {
   const a = structuredClone(state);
+  const askAdmins = (p) => a.users.filter((u) => u.role === "admin").forEach((u) => notify(u.id, `สินค้ารอตรวจ: ${p.name}`, shopById(p.shopId)?.name || "", "system", { targetType: "productReview", productId: p.id }));
   const notify = (to, title, text, type = "teacher", target = {}) => {
     if (!to) return;
     a.notifications.unshift({ id: St("n"), to, title, text, type, date: ct(), read: false, ...target });
@@ -348,7 +344,7 @@ function reduce(state, action) {
       }
       a.contents.unshift({ attachments: [], ...action.item });
       studentsOf(action.item.classId).forEach(
-        (s) => notify(s.id, "บทเรียนจากอาจารย์ มีโพสต์ใหม่", action.item.title, "teacher", { targetType: "content", targetId: action.item.id })
+        (s) => notify(s.id, "การบ้านจากอาจารย์ มีโพสต์ใหม่", action.item.title, "teacher", { targetType: "content", targetId: action.item.id })
       );
       break;
     }
@@ -455,6 +451,10 @@ function reduce(state, action) {
     }
     // ---------------------------------------------------------------- products
     case "PRODUCT": {
+      {
+        const { review, reviewReason, reviewedBy, reviewedAt, ...item } = action.item;
+        action = { ...action, item };
+      }
       untomb(a, "products", action.item.id);
       const p = a.products.find((x) => x.id === action.item.id);
       if (p) {
@@ -513,8 +513,14 @@ function reduce(state, action) {
           });
         }
         Object.assign(p, action.item);
+        if (reviewOf(p) === "rejected") {
+          p.review = "pending";
+          p.submittedAt = ct();
+          askAdmins(p);
+        }
       } else {
-        a.products.unshift({ active: true, ...action.item, views: 0, wishBase: 0, wishedBy: [] });
+        a.products.unshift({ active: true, ...action.item, review: "pending", submittedAt: ct(), views: 0, wishBase: 0, wishedBy: [] });
+        askAdmins(action.item);
         log({
           shopId: action.item.shopId,
           productId: action.item.id,
@@ -530,7 +536,7 @@ function reduce(state, action) {
     case "PRODUCT_QUICK": {
       const p = a.products.find((x) => x.id === action.id);
       if (!p) return state;
-      const patch = action.patch || {};
+      const { review, reviewReason, reviewedBy, reviewedAt, ...patch } = action.patch || {};
       if (patch.stock !== void 0) patch.stock = Math.max(0, Math.round(Number(patch.stock) || 0));
       if (patch.price !== void 0) patch.price = Math.max(0, Number(patch.price) || 0);
       for (const [field, label] of [
@@ -560,7 +566,7 @@ function reduce(state, action) {
       if (shop) Object.assign(shop, action.item);
       else {
         const members = action.item.members?.length ? action.item.members : [action.user].filter(Boolean);
-        a.shops.push({ ownerId: action.user || members[0] || null, boothLocation: "", openHours: "", ...action.item, members, approval: "none" });
+        a.shops.push({ ownerId: action.user || members[0] || null, boothLocation: "", openHours: "", ...action.item, members, approval: "approved" });
       }
       break;
     }
@@ -569,21 +575,15 @@ function reduce(state, action) {
       const v = action.verify || {};
       if (!shop || !shop.members.includes(action.user)) return state;
       const promptpay = String(v.promptpay || "").replace(/\D/g, "");
-      if (!String(v.realName || "").trim() || !String(v.room || "").trim() || !String(v.payName || "").trim() || !promptpayKind(promptpay)) return state;
+      const qrImage = String(v.qrImage || "");
+      if (!/^\d{10,15}$/.test(promptpay) || !qrImage) return state;
       shop.verify = {
-        realName: v.realName.trim(),
-        room: v.room.trim(),
-        studentNo: String(v.studentNo || "").trim(),
-        payName: v.payName.trim(),
-        payOwner: v.payOwner === "parent" ? "parent" : "self",
         promptpay,
+        qrImage,
         submittedBy: action.user,
         submittedAt: ct()
       };
-      shop.approval = "pending";
-      const cls = a.classes.find((c) => c.id === shop.classId);
-      if (cls?.teacherId) notify(cls.teacherId, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ${shop.verify.room}`, "system", { targetType: "shopApproval", shopId: shop.id, classId: cls.id });
-      else a.users.filter((u) => u.role === "admin").forEach((u) => notify(u.id, `ร้าน ${shop.name} ขออนุมัติเปิดร้าน`, `${shop.verify.realName} · ยังไม่มีครูประจำห้อง`, "system", { targetType: "shopApproval", shopId: shop.id }));
+      shop.approval = "approved";
       break;
     }
     case "SHOP_REVIEW": {
@@ -671,7 +671,7 @@ function reduce(state, action) {
         for (const it of g.items) {
           if (!Number.isInteger(it.qty) || it.qty < 1) return state;
           const p = a.products.find((x) => x.id === it.productId);
-          if (!p || p.shopId !== g.shopId || p.active === false) return state;
+          if (!p || p.shopId !== g.shopId || !isProductLive(p)) return state;
           need.set(p.id, (need.get(p.id) || 0) + it.qty);
         }
       }
@@ -702,7 +702,7 @@ function reduce(state, action) {
           voucherId: totals.voucher?.id || null,
           promoCode: totals.codePromo?.code || null,
           total: totals.total,
-          payment: g.payment?.method === "promptpay" ? { method: "promptpay", status: "slip_sent", slipUrl: g.payment.slipUrl, amount: totals.total, payTo: payShop.verify.promptpay, payName: payShop.verify.payName, slipAt: ct() } : { method: "cash", status: "cash" },
+          payment: g.payment?.method === "promptpay" ? { method: "promptpay", status: "slip_sent", slipUrl: g.payment.slipUrl, amount: totals.total, payTo: payShop.verify.promptpay, payName: payShop.verify.payName || "", payQr: payShop.verify.qrImage || "", slipAt: ct() } : { method: "cash", status: "cash" },
           date: ct(),
           history: [{ status: "awaiting", by: action.user, date: ct() }]
         };
@@ -955,7 +955,6 @@ function reduce(state, action) {
       notify(user.id, "เข้าร่วมห้องเรียนแล้ว", cls.name, "system", { targetType: "lessons" });
       if (cls.teacherId) {
         notify(cls.teacherId, `${user.name} เข้าห้อง ${cls.name}`, "ถ้าเข้าห้องผิด นำออกได้ที่บล็อกนักเรียน", "system", { targetType: "classroom", classId: cls.id, section: "students" });
-        moved.filter((s) => s.approval === "pending").forEach((s) => notify(cls.teacherId, `ร้าน ${s.name} ขออนุมัติเปิดร้าน`, `${s.verify?.realName || user.name} · ${s.verify?.room || cls.name}`, "system", { targetType: "shopApproval", shopId: s.id, classId: cls.id }));
       }
       break;
     }
@@ -1029,10 +1028,37 @@ function reduce(state, action) {
       break;
     }
     // ---------------------------------------------------------------- ปั้นร้าน -> สินค้า + รอบขาย
+    case "PRODUCT_REVIEW": {
+      const p = a.products.find((x) => x.id === action.productId);
+      const admin = a.users.find((u) => u.id === action.user);
+      if (!p || admin?.role !== "admin" || reviewOf(p) !== "pending") return state;
+      const shop = shopById(p.shopId);
+      const members = shop?.members || [];
+      if (action.approve) {
+        p.review = "approved";
+        p.reviewReason = "";
+        const by = (a.sellingRounds || []).find((r) => r.productId === p.id)?.setup?.by;
+        (by ? [by] : members).forEach((id) => {
+          const u = a.users.find((x) => x.id === id);
+          if (u && u.role === "student" && !u.setupPassed) u.setupPassed = ct();
+        });
+        members.forEach((m) => notify(m, "สินค้าขึ้นตลาดนัดแล้ว", `${p.name} ผ่านการตรวจแล้ว`, "system", { targetType: "shop", shopId: p.shopId, targetId: "inventory" }));
+      } else {
+        const reason = String(action.reason || "").trim();
+        if (!reason) return state;
+        p.review = "rejected";
+        p.reviewReason = reason;
+        members.forEach((m) => notify(m, `แอดมินขอให้แก้ ${p.name}`, reason, "system", { targetType: "shop", shopId: p.shopId, targetId: "inventory" }));
+      }
+      p.reviewedBy = action.user;
+      p.reviewedAt = ct();
+      break;
+    }
     case "SETUP_PUBLISH": {
       if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
-      const { product, round } = action;
-      if (!product || !round) return state;
+      const { round } = action;
+      if (!action.product || !round) return state;
+      const { review, reviewReason, reviewedBy, reviewedAt, ...product } = action.product;
       const p = a.products.find((x) => x.id === product.id);
       if (p) {
         for (const [field, label] of [
@@ -1042,8 +1068,14 @@ function reduce(state, action) {
           if (p[field] !== product[field])
             log({ shopId: p.shopId, productId: p.id, type: label, before: p[field], after: product[field], reason: "แก้แผนจากปั้นร้าน", actor: action.user });
         Object.assign(p, product);
+        if (reviewOf(p) === "rejected") {
+          p.review = "pending";
+          p.submittedAt = ct();
+          askAdmins(p);
+        }
       } else {
-        a.products.unshift({ active: true, views: 0, wishBase: 0, wishedBy: [], ...product });
+        a.products.unshift({ active: true, views: 0, wishBase: 0, wishedBy: [], ...product, review: "pending", submittedAt: ct() });
+        askAdmins(product);
         log({ shopId: product.shopId, productId: product.id, type: "เปิดขาย", before: 0, after: product.stock, reason: "ลงขายจากปั้นร้าน", actor: action.user });
       }
       const r = a.sellingRounds.find((x) => x.id === round.id);

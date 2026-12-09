@@ -9,7 +9,8 @@ import { uploadImage } from "../utils/upload.js";
 import { Icon } from "./ui.jsx";
 
 /** QR พร้อมเพย์ (SVG) */
-export function PromptPayQr({ id, amount, name, shopName }) {
+/** v81: ร้านใส่รูป QR ของตัวเอง (image) → แสดงรูปนั้น ไม่มีรูปค่อยสร้าง QR จากเบอร์พร้อมเพย์ */
+export function PromptPayQr({ id, amount, name, shopName, image }) {
   const qr = useMemo(() => {
     try {
       return qrSvg(promptpayPayload(id, amount));
@@ -17,6 +18,19 @@ export function PromptPayQr({ id, amount, name, shopName }) {
       return null;
     }
   }, [id, amount]);
+  const amt = Number(amount).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (image)
+    return (
+      <div className="ppq">
+        <div className="ppq-card">
+          <span className="ppq-brand">พร้อมเพย์</span>
+          <img className="ppq-photo" src={image} alt={`QR พร้อมเพย์ของร้าน ${shopName || ""}`} />
+          <strong className="ppq-amt tabular">{amt} บาท</strong>
+          <small className="ppq-to">{[name, maskPromptpay(id)].filter(Boolean).join(" · ")}</small>
+        </div>
+        <p className="ppq-demo">ใส่ยอด {amt} บาท เองตอนโอน</p>
+      </div>
+    );
   if (!qr) return <p className="error">ร้านนี้ยังไม่มีพร้อมเพย์ที่ใช้ได้</p>;
   const demo = isDemoPromptpay(id);
 
@@ -47,7 +61,7 @@ export function PromptPayQr({ id, amount, name, shopName }) {
         </svg>
         <strong className="ppq-amt tabular">{Number(amount).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} บาท</strong>
         <small className="ppq-to">
-          {name} · {maskPromptpay(id)}
+          {[name, maskPromptpay(id)].filter(Boolean).join(" · ")}
         </small>
       </div>
       {demo && <p className="ppq-demo">ร้านตัวอย่าง: เบอร์นี้ไม่มีบัญชีจริง ห้ามโอนจริง ใช้ลองระบบเท่านั้น</p>}

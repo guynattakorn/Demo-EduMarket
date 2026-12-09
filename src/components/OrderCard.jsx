@@ -130,7 +130,7 @@ export function OrderCard({ order, compact = false }) {
       {side === "buyer" && qrWaiting && !compact && pay.status === "not_received" && (
         <div className="pay-again">
           <p>ร้านยังไม่เห็นเงินเข้า เช็กการโอนอีกครั้ง ถ้ายังไม่ได้โอนให้สแกนจ่าย แล้วแนบสลิปใหม่</p>
-          <PromptPayQr id={pay.payTo} amount={pay.amount ?? total} name={pay.payName} shopName={shop?.name} />
+          <PromptPayQr id={pay.payTo} amount={pay.amount ?? total} name={pay.payName} image={pay.payQr} shopName={shop?.name} />
           <SlipPicker label="แนบสลิปใหม่" toast={toast} onDone={(url) => (dispatch({ type: "PAY_SLIP", id: order.id, user: user.id, slipUrl: url }), toast("ส่งสลิปใหม่ให้ร้านแล้ว"))} />
         </div>
       )}

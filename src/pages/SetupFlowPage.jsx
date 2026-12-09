@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { CATEGORIES, MEETUP_POINTS } from "../config/constants.js";
 import { draftKey, planToRecords } from "../lib/setup-flow.js";
+import { hasPassedSetup, reviewOf } from "../lib/product-review.js";
 import { Q } from "../state/context.js";
 import { uploadDataUrl } from "../utils/upload.js";
 
@@ -26,6 +27,8 @@ export function SetupFlowPage({ startAt = null }) {
       categories: CATEGORIES,
       places: MEETUP_POINTS,
       shopName: shop?.name || "",
+      // v81: ผ่านการลงขายครั้งแรกแล้ว = พับเนื้อหาเรียนรู้เก็บไว้ เหลือช่องกรอกและตัวช่วยคำนวณ
+      returning: hasPassedSetup(data, user),
       exit: () => latest.current.closeSetup(),
       openShop: () => {
         const c = latest.current;
@@ -52,8 +55,11 @@ export function SetupFlowPage({ startAt = null }) {
         const image = images[0] || "";
         const { product, round } = planToRecords(plan, { data: c.data, shop: c.shop, user: c.user, image, images });
         c.dispatch({ type: "SETUP_PUBLISH", product, round, user: c.user.id });
-        c.toast(plan.productId ? "บันทึกแผนและอัปเดตสินค้าแล้ว" : "ลงขายแล้ว สินค้าขึ้นตลาดนัดแล้ว");
-        return { productId: product.id, roundId: round.id };
+        // v81: สินค้าใหม่ (หรือที่แอดมินขอให้แก้) รอแอดมินตรวจก่อนขึ้นตลาดนัด
+        const before = plan.productId ? c.data.products.find((p) => p.id === plan.productId) : null;
+        const review = before && reviewOf(before) === "approved" ? "approved" : "pending";
+        c.toast(review === "pending" ? "ส่งให้แอดมินตรวจแล้ว สินค้าจะขึ้นตลาดนัดเมื่ออนุมัติ" : "บันทึกแผนและอัปเดตสินค้าแล้ว");
+        return { productId: product.id, roundId: round.id, review };
       },
     };
     setReady(true);

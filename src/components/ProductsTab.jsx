@@ -10,6 +10,7 @@ import { ProductImage } from "./ProductImage.jsx";
 import { promoValueText } from "./PromoChips.jsx";
 import { voucherNeedText } from "../lib/deals.js";
 import { Icon } from "./ui.jsx";
+import { REVIEW_LABEL, reviewOf } from "../lib/product-review.js";
 
 // v60: ไม่มีโค้ดส่วนลดแล้ว (ปุ่มสร้างโค้ดซ่อนไว้ แถว "code" เก็บไว้ให้ข้อมูลเก่าแสดงไอคอนได้)
 // v61: โปรโมชันมี 2 แบบ ไม่มีโค้ดส่วนลด · "ซื้อครบลด" ลดให้เองตอนสั่ง ไม่ใช่คูปองให้เก็บ
@@ -48,6 +49,13 @@ function ProductRow({ product }) {
             {pricing.discount > 0 && <s className="tabular">{Nt(pricing.originalPrice)}</s>}
             <span className={product.stock <= 0 ? "is-out" : ""}>· {stockText}</span>
           </span>
+          {/* v81: สินค้าที่ลงใหม่รอแอดมินตรวจก่อนขึ้นตลาดนัด */}
+          {reviewOf(product) !== "approved" && (
+            <span className={"pt-review is-" + reviewOf(product)}>
+              {REVIEW_LABEL[reviewOf(product)]}
+              {reviewOf(product) === "rejected" && product.reviewReason ? `: ${product.reviewReason}` : ""}
+            </span>
+          )}
           {promos.length > 0 && (
             <span className="pt-promos">
               {promos.map((p) => (

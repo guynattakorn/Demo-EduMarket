@@ -4,9 +4,11 @@
 // shop.approval: "pending" (ส่งข้อมูลแล้ว รอตรวจ) | "approved" | "rejected" · ไม่มีค่า = ยังไม่ได้ส่งข้อมูล
 // shop.verify: { realName, room, studentNo, payName, promptpay, payOwner, submittedBy, submittedAt, reviewedBy, reviewedAt, reason }
 
-export const approvalOf = (shop) => shop?.approval || "approved";
+// v81: เลิกใช้การอนุมัติร้านแล้ว ทุกร้านถือว่าเปิดได้ (ค่า shop.approval เก่ายังอยู่ในข้อมูล แต่ไม่มีผล)
+export const approvalOf = () => "approved";
 // ร้านเก่าที่ไม่มีค่า approval = อนุมัติแล้ว (ข้อมูลก่อน v52) · v78: ร้านที่สร้างใหม่ได้ "none" จนกว่าจะส่งข้อมูลและครูอนุมัติ
-export const isShopOpen = (shop) => Boolean(shop) && approvalOf(shop) === "approved";
+// v81: ร้านเปิดได้เลยโดยไม่ต้องรอครู (สินค้าแต่ละชิ้นให้แอดมินตรวจแทน · lib/product-review.js)
+export const isShopOpen = (shop) => Boolean(shop);
 
 /** ครูประจำห้องของร้าน หรือแอดมิน เป็นคนอนุมัติได้ */
 export function canReviewShop(data, user, shop) {

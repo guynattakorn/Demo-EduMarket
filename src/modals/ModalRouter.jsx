@@ -1,5 +1,6 @@
 // modals/ModalRouter.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { PassedModal } from "./PassedModal.jsx";
 import { createPortal } from "react-dom";
 import { ArticleView } from "../components/ArticleView.jsx";
 import { OrderList } from "../components/OrderList.jsx";
@@ -65,14 +66,14 @@ export function ModalRouter({ modal }) {
       body = <OrderDetailModal id={modal.id} />;
       break;
     case "assignment":
-      // หน้างานเต็มจอแบบ Google Classroom (เปิดจากบทเรียน / แจ้งเตือน / ห้องเรียน) กดย้อนกลับแล้วกลับไปหน้าที่เปิดมา
+      // หน้างานเต็มจอแบบ Google Classroom (เปิดจากการบ้าน / แจ้งเตือน / ห้องเรียน) กดย้อนกลับแล้วกลับไปหน้าที่เปิดมา
       return createPortal(<AssignmentPage id={modal.id} back={modal.back || null} />, document.body);
 
     case "content": {
       const content = data.contents.find((c) => c.id === modal.id);
-      title = content?.title || "บทเรียนจากอาจารย์";
+      title = content?.title || "การบ้านจากอาจารย์";
       wide = true;
-      body = content ? <ArticleView content={content} /> : <p>ไม่พบบทเรียนนี้ อาจารย์อาจลบไปแล้ว</p>;
+      body = content ? <ArticleView content={content} /> : <p>ไม่พบการบ้านนี้ อาจารย์อาจลบไปแล้ว</p>;
       break;
     }
     case "media":
@@ -101,7 +102,7 @@ export function ModalRouter({ modal }) {
     case "relist":
       return createPortal(<ProductPlanEditor id={modal.productId} back={modal.back || null} />, document.body);
     case "shopVerify":
-      title = "ยืนยันตัวตนเพื่อเปิดร้าน";
+      title = "บัญชีรับเงินของร้าน";
       body = <ShopVerifyModal shopId={modal.shopId} />;
       break;
     case "shopForm":
@@ -133,7 +134,7 @@ export function ModalRouter({ modal }) {
       body = <UserFormModal {...modal} />;
       break;
     case "contentForm":
-      title = modal.id ? "แก้ไขบทเรียน" : "โพสต์บทเรียนให้นักเรียน";
+      title = modal.id ? "แก้ไขการบ้าน" : "โพสต์การบ้านให้นักเรียน";
       body = <ContentFormModal {...modal} />;
       break;
     case "assignForm":
@@ -155,6 +156,10 @@ export function ModalRouter({ modal }) {
     case "invite":
       title = "ลิงก์เชิญ";
       body = <input aria-label="ลิงก์เชิญ" readOnly value={modal.link} onFocus={(e) => e.target.select()} />;
+      break;
+    case "passed":
+      title = "ยินดีด้วย";
+      body = <PassedModal />;
       break;
     case "confirm":
       title = modal.title;

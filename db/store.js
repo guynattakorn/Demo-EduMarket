@@ -22,7 +22,7 @@ const APPLIED_SHARE = 400; // ส่งรายการล่าสุดเ�
 const BLOCKED = new Set(['REPLACE_STATE']);
 
 // v79: ตรวจสิทธิ์ที่เซิร์ฟเวอร์ (เดิมใครส่ง action อะไรมาก็ได้ เช่น นักเรียนส่ง DELETE_USER ตรงไปที่ /api/action)
-const ADMIN_ONLY = new Set(['DELETE_USER', 'DELETE_CLASS', 'GRANT', 'MOCK', 'TEACHER_REVIEW']);
+const ADMIN_ONLY = new Set(['DELETE_USER', 'DELETE_CLASS', 'GRANT', 'MOCK', 'TEACHER_REVIEW', 'PRODUCT_REVIEW']);
 // action ที่ field user คือ "คนที่ถูกกระทำ" ไม่ใช่คนกด
 const USER_IS_TARGET = new Set(['CLASS_REMOVE_STUDENT', 'GRANT']);
 
@@ -40,7 +40,7 @@ function guard(state, action, actor) {
       if (admin) return null;
       const me = (state.users || []).find((u) => u.id === actor.id) || {};
       if (item.id !== actor.id) return 'not-allowed';
-      for (const k of ['role', 'classId', 'approval']) if (k in item && item[k] !== me[k]) return 'not-allowed';
+      for (const k of ['role', 'classId', 'approval', 'setupPassed']) if (k in item && item[k] !== me[k]) return 'not-allowed';
       return null;
     }
     case 'CLASS': {

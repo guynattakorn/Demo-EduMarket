@@ -2,6 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // หัวโปรไฟล์ร้านแบบหน้าโปรไฟล์เฟซบุ๊ก (ภาพปก · โลโก้ใหญ่ทับขอบปก · ชื่อ · ตัวเลขสั้น ๆ · ปุ่ม · ข้อมูลร้าน · เจ้าของร้าน)
 // ใช้ร่วมกันสองที่: "ร้านของฉัน" (mine = แก้ไขได้) และหน้าร้านที่คนอื่นกดเข้ามาดู (mine = false: ไม่มีปุ่มแก้ไข มีปุ่มติดตาม)
+import { isProductLive } from "../lib/product-review.js";
 import { Avatar, ShopLogo } from "./Avatar.jsx";
 import { useState } from "react";
 import { ProductCard } from "./ProductCard.jsx";
@@ -126,7 +127,8 @@ function Reviews({ shop, stats }) {
 export function ShopProfile({ shop, mine = false }) {
   const { data, user, role, dispatch, setModal, openChat, toast, setTab, openNewProduct } = Q();
   const stats = na(data, shop.id);
-  const products = data.products.filter((p) => p.shopId === shop.id && p.active !== false);
+  // v81: สินค้าที่รอแอดมินตรวจ เห็นเฉพาะคนในร้าน
+  const products = data.products.filter((p) => p.shopId === shop.id && p.active !== false && (mine || isProductLive(p)));
   const followers = shop.followers || [];
   const following = followers.includes(user.id);
   const isMember = shop.members.includes(user.id);

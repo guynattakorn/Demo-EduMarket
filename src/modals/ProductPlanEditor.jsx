@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../components/ui.jsx";
 import { CATEGORIES, DESC_MAX, MEETUP_POINTS, NAME_MAX, categoryOf } from "../config/constants.js";
-import { PLAN_FCATS, PLAN_SLOTS, PLAN_VCATS, PLAN_WHO, breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
+import { PLAN_SLOTS, PLAN_WHO, breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
 import { Q } from "../state/context.js";
 import { ct } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -17,31 +17,24 @@ const s = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "" 
 const r2 = (x) => Math.round(x * 100) / 100;
 const onlyNum = (v) => String(v).replace(/[^\d.]/g, "");
 
-/** ชื่อต้นทุนที่บันทึกไว้ "ค่าวัตถุดิบ: แป้ง" -> { cat, what } */
-function splitCost(name, cats, fallback) {
-  const str = String(name || "");
-  const i = str.indexOf(": ");
-  const label = i >= 0 ? str.slice(0, i) : str;
-  const key = Object.keys(cats).find((k) => cats[k] === label);
-  if (key) return { cat: key, what: i >= 0 ? str.slice(i + 2) : "" };
-  return { cat: fallback, what: str };
-}
-
 /** ค่าตั้งต้นของฟอร์ม: จากสินค้า + แผนของรอบล่าสุด */
 function initialForm(data, p) {
   const r = lastRoundOf(data, p.id);
   const pre = r ? r.saleMode === "preorder" : Number(p.leadDays || 0) > 0;
   const items = r?.costItems || [];
-  let vc = items.filter((c) => c.type === "variable").map((c) => ({ ...splitCost(c.name, PLAN_VCATS, "vo"), paid: s(c.amount), makes: s(c.coversUnits || 1) }));
-  if (!vc.length && p.cost != null) vc = [{ cat: "vo", what: "", paid: s(p.cost), makes: "1" }];
-  const fc = items.filter((c) => c.type === "fixed").map((c) => ({ ...splitCost(c.name, PLAN_FCATS, "fo"), paid: s(c.amount) }));
+  // v81: ต้นทุนช่องเดียวต่อแบบ (แผนเก่าที่มีหลายรายการ รวมให้เป็นตัวเลขเดียว)
+  const vItems = items.filter((c) => c.type === "variable");
+  const vSum = vItems.reduce((a, c) => a + Number(c.amount || 0) / (Number(c.coversUnits) > 0 ? Number(c.coversUnits) : 1), 0);
+  const vcU = vItems.length ? s(Math.round(vSum * 100) / 100) : p.cost != null ? s(p.cost) : "";
+  const fSum = items.filter((c) => c.type === "fixed").reduce((a, c) => a + Number(c.amount || 0), 0);
+  const fcT = fSum ? s(Math.round(fSum * 100) / 100) : "";
   const who = r?.setup?.who?.length ? r.setup.who : r?.targetAudience ? String(r.targetAudience).split(", ").filter(Boolean) : [];
   return {
     name: p.name || "",
     who,
     mode: pre ? "pre" : "ready",
-    vc,
-    fc,
+    vcU,
+    fcT,
     price: s(r?.price ?? p.price),
     qty: s(pre ? r?.preorderPlan?.bookingCap ?? p.stock : r?.readyPlan?.preparedQty ?? p.stock),
     pickup: (pre && r?.pickupDate) || "",
@@ -115,14 +108,10 @@ export function ProductPlanEditor({ id, back = null }) {
     );
 
   const set = (k) => (v) => setF((x) => ({ ...x, [k]: v }));
-  const setRow = (list, i, k) => (v) => setF((x) => ({ ...x, [list]: x[list].map((r, j) => (j === i ? { ...r, [k]: v } : r)) }));
-  const addRow = (list) => setF((x) => ({ ...x, [list]: [...x[list], list === "vc" ? { cat: "raw", what: "", paid: "", makes: "" } : { cat: "tool", what: "", paid: "" }] }));
-  const delRow = (list, i) => setF((x) => ({ ...x, [list]: x[list].filter((_, j) => j !== i) }));
 
   // ตัวเลขที่คำนวณให้ (สูตรเดียวกับปั้นร้าน)
-  const perUnit = f.vc.map((r) => (n(r.paid) != null && n(r.makes) > 0 ? n(r.paid) / n(r.makes) : null));
-  const V = perUnit.some((x) => x != null) ? r2(perUnit.reduce((a, x) => a + (x || 0), 0)) : null;
-  const F = r2(f.fc.reduce((a, r) => a + (n(r.paid) || 0), 0));
+  const V = n(f.vcU) == null ? null : r2(n(f.vcU));
+  const F = r2(n(f.fcT) || 0);
   const P = n(f.price);
   const be = breakEven(P, V, V != null ? F : null);
   const pre = f.mode === "pre";
@@ -181,9 +170,10 @@ export function ProductPlanEditor({ id, back = null }) {
       mode: f.mode,
       fit: round?.setup?.fit || {},
       costItems: [
-        ...f.vc.map((r) => ({ type: "variable", label: PLAN_VCATS[r.cat], what: r.what.trim(), amount: n(r.paid), coversUnits: n(r.makes) })),
-        ...f.fc.map((r) => ({ type: "fixed", label: PLAN_FCATS[r.cat], what: r.what.trim(), amount: n(r.paid), coversUnits: null })),
-      ].filter((r) => r.amount != null),
+        V != null ? { type: "variable", label: "ต้นทุนต่อชิ้น", what: "", amount: V, coversUnits: 1 } : null,
+        F > 0 ? { type: "fixed", label: "ต้นทุนครั้งเดียว", what: "", amount: F, coversUnits: null } : null,
+      ].filter(Boolean),
+      source: round?.setup?.source || null,
       variablePerUnit: V,
       fixedCost: F,
       price: P,
@@ -278,8 +268,8 @@ export function ProductPlanEditor({ id, back = null }) {
             <small className="pe-count tabular">{f.name.length}/{NAME_MAX}</small>
           </label>
           <div className="pe-field">
-            <span className="pe-l">ใครจะเป็นคนซื้อ</span>
-            <Chips options={[...PLAN_WHO, ...f.who.filter((w) => !PLAN_WHO.includes(w))]} value={f.who} multi onChange={set("who")} label="ใครจะเป็นคนซื้อ" />
+            <span className="pe-l">กลุ่มลูกค้า</span>
+            <Chips options={[...PLAN_WHO, ...f.who.filter((w) => !PLAN_WHO.includes(w))]} value={f.who} multi onChange={set("who")} label="กลุ่มลูกค้า" />
             <span className="pe-add-line">
               <input className="pe-text" value={whoX} onChange={(e) => setWhoX(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addWho())} placeholder="พิมพ์กลุ่มอื่น" />
               <button type="button" className="pe-mini" onClick={addWho} disabled={!whoX.trim()}>
@@ -308,62 +298,16 @@ export function ProductPlanEditor({ id, back = null }) {
           <h2 className="pe-h">
             <span>ขั้นที่ 2</span>ต้นทุน
           </h2>
-          <p className="pe-sub">ต้นทุนต่อชิ้น</p>
-          {f.vc.map((r, i) => (
-            <div className="pe-cost" key={"v" + i}>
-              <div className="pe-cost-top">
-                <select value={r.cat} onChange={(e) => setRow("vc", i, "cat")(e.target.value)} aria-label="ประเภทต้นทุน">
-                  {Object.entries(PLAN_VCATS).map(([k, t]) => (
-                    <option value={k} key={k}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-                <button type="button" className="pe-x" onClick={() => delRow("vc", i)} aria-label="ลบรายการนี้">
-                  <Icon name="trash" size={16} />
-                </button>
-              </div>
-              <input className="pe-text" value={r.what} onChange={(e) => setRow("vc", i, "what")(e.target.value)} placeholder="ซื้ออะไร" />
-              <div className="pe-cost-nums">
-                <label>
-                  <small>ซื้อมา</small>
-                  <NumBox value={r.paid} onChange={setRow("vc", i, "paid")} label="ซื้อมากี่บาท" />
-                </label>
-                <label>
-                  <small>ใช้ทำได้</small>
-                  <NumBox value={r.makes} onChange={setRow("vc", i, "makes")} unit="ชิ้น" label="ใช้ทำได้กี่ชิ้น" placeholder="1" />
-                </label>
-              </div>
-            </div>
-          ))}
-          <button type="button" className="pe-addrow" onClick={() => addRow("vc")}>
-            <Icon name="plus" size={16} /> เพิ่มต้นทุนต่อชิ้น
-          </button>
-
-          <p className="pe-sub">ต้นทุนครั้งเดียว</p>
-          {f.fc.map((r, i) => (
-            <div className="pe-cost" key={"f" + i}>
-              <div className="pe-cost-top">
-                <select value={r.cat} onChange={(e) => setRow("fc", i, "cat")(e.target.value)} aria-label="ประเภทต้นทุน">
-                  {Object.entries(PLAN_FCATS).map(([k, t]) => (
-                    <option value={k} key={k}>
-                      {t}
-                    </option>
-                  ))}
-                </select>
-                <button type="button" className="pe-x" onClick={() => delRow("fc", i)} aria-label="ลบรายการนี้">
-                  <Icon name="trash" size={16} />
-                </button>
-              </div>
-              <div className="pe-cost-nums">
-                <input className="pe-text" value={r.what} onChange={(e) => setRow("fc", i, "what")(e.target.value)} placeholder="จ่ายค่าอะไร" />
-                <NumBox value={r.paid} onChange={setRow("fc", i, "paid")} label="จ่ายไปกี่บาท" />
-              </div>
-            </div>
-          ))}
-          <button type="button" className="pe-addrow" onClick={() => addRow("fc")}>
-            <Icon name="plus" size={16} /> เพิ่มต้นทุนครั้งเดียว
-          </button>
+          <label className="pe-field">
+            <span className="pe-l">ต้นทุนต่อชิ้น</span>
+            <NumBox value={f.vcU} onChange={set("vcU")} label="ต้นทุนต่อชิ้นรวม" />
+            <small className="pe-hint">รวมทุกอย่างที่ต้องจ่ายเพิ่มเมื่อเพิ่ม 1 ชิ้น</small>
+          </label>
+          <label className="pe-field">
+            <span className="pe-l">ต้นทุนครั้งเดียว</span>
+            <NumBox value={f.fcT} onChange={set("fcT")} label="ต้นทุนครั้งเดียวรวม" />
+            <small className="pe-hint">จ่ายครั้งเดียว ทำกี่ชิ้นก็เท่าเดิม ถ้าไม่มี เว้นว่างได้</small>
+          </label>
 
           <div className="pe-calc">
             <span>

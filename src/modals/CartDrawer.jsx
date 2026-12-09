@@ -6,6 +6,7 @@
 //  - จุดนัดรับมาจากโพสต์ของร้าน (lib/pickup.js) ลูกค้าเลือกแค่ช่วงเวลา
 //  - "ซื้อเลย" จากหน้าสินค้า = สั่งเฉพาะชิ้นนั้น (buyNowLine) ของในตะกร้าไม่ถูกสั่งไปด้วย
 //  - ขั้นจ่ายเงิน (v52): QR พร้อมเพย์ + แนบสลิป หรือเงินสดตอนรับของ
+import { isProductLive } from "../lib/product-review.js";
 import { voucherGapText, voucherNeedText, voucherText } from "../lib/deals.js";
 import { useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
@@ -61,7 +62,7 @@ export function CartDrawer() {
     const time = g.meet.times.length ? times[g.key] ?? (g.meet.times.length === 1 ? g.meet.times[0].value : "") : "นัดเวลาในแชท";
     const problems = [];
     for (const it of g.items) {
-      if (it.product.active === false) problems.push(`${it.product.name} ปิดการขายชั่วคราว`);
+      if (!isProductLive(it.product)) problems.push(`${it.product.name} ยังไม่เปิดขาย`);
       else if (it.qty > it.product.stock) problems.push(`${it.product.name} เหลือ ${it.product.stock} ชิ้น`);
     }
     if (g.shop?.members.includes(user.id)) problems.push("สินค้าของร้านคุณเอง ซื้อเองไม่ได้");
@@ -164,7 +165,7 @@ export function CartDrawer() {
               )}
               {p.method === "promptpay" ? (
                 <div className="ck-qr">
-                  <PromptPayQr id={g.shop.verify.promptpay} amount={g.totals.total} name={g.shop.verify.payName} shopName={g.shop.name} />
+                  <PromptPayQr id={g.shop.verify.promptpay} amount={g.totals.total} name={g.shop.verify.payName} image={g.shop.verify.qrImage} shopName={g.shop.name} />
                   <ol className="ck-steps">
                     <li>สแกน QR ด้วยแอปธนาคาร หรือบันทึกรูปแล้วเปิดในแอป</li>
                     <li>โอน {Nt(g.totals.total)} บาท</li>

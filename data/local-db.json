@@ -357,7 +357,7 @@
       "emoji": "🥪",
       "color": "lime",
       "description": "ขนมปังนุ่ม ไข่ต้มเต็มคำ ทำสดตอนเช้า • มีไข่ นม และแป้งสาลี",
-      "views": 129,
+      "views": 130,
       "wishBase": 18,
       "wishedBy": [],
       "leadDays": 0,
@@ -395,7 +395,7 @@
       "emoji": "📒",
       "color": "pink",
       "description": "สมุดพกขนาด A6 กระดาษถนอมสายตา สำหรับไอเดียใหม่ของทุกวัน",
-      "views": 66,
+      "views": 67,
       "wishBase": 9,
       "wishedBy": [],
       "leadDays": 0,
@@ -487,14 +487,14 @@
       "name": "กาแฟเย็น นมสด",
       "price": 35,
       "cost": 15,
-      "stock": 20,
+      "stock": 19,
       "category": "อาหาร & เครื่องดื่ม",
       "description": "กาแฟคั่วกลาง นมสดเต็มแก้ว",
       "emoji": "",
       "color": "sky",
       "image": "/assets/products/iced-coffee.jpg",
       "createdAt": "2026-11-15T02:40:00.000Z",
-      "views": 61,
+      "views": 62,
       "wishBase": 7,
       "wishedBy": [],
       "leadDays": 0
@@ -734,14 +734,14 @@
       "name": "กระเป๋าผ้าลายหัวใจ",
       "price": 120,
       "cost": 55,
-      "stock": 5,
+      "stock": 2,
       "category": "แฮนด์เมด",
       "description": "เย็บมือ ใส่หนังสือ A4 ได้",
       "emoji": "",
       "color": "pink",
       "image": "/assets/products/tote-bag.jpg",
       "createdAt": "2026-11-11T02:18:00.000Z",
-      "views": 41,
+      "views": 44,
       "wishBase": 9,
       "wishedBy": [],
       "leadDays": 5
@@ -1299,6 +1299,156 @@
     }
   ],
   "orders": [
+    {
+      "id": "order_mxfxny3b01ek5r_0",
+      "buyer": "student1",
+      "shopId": "s8",
+      "items": [
+        {
+          "productId": "p115",
+          "name": "กระเป๋าผ้าลายหัวใจ",
+          "price": 110,
+          "originalPrice": 120,
+          "cost": 55,
+          "qty": 1
+        }
+      ],
+      "status": "awaiting",
+      "pickupType": "booth",
+      "pickup": "หน้าห้องพักครู",
+      "time": "15:30",
+      "subtotal": 110,
+      "discountAmount": 0,
+      "voucherId": null,
+      "promoCode": null,
+      "total": 110,
+      "payment": {
+        "method": "cash",
+        "status": "cash"
+      },
+      "date": "2026-12-09T09:36:04.439Z",
+      "history": [
+        {
+          "status": "awaiting",
+          "by": "student1",
+          "date": "2026-12-09T09:36:04.439Z"
+        }
+      ],
+      "leadDays": 5,
+      "readyBy": "2026-12-14T09:36:04.439Z"
+    },
+    {
+      "id": "order_mxfxm4v707zwrr_0",
+      "buyer": "student1",
+      "shopId": "s4",
+      "items": [
+        {
+          "productId": "p102",
+          "name": "กาแฟเย็น นมสด",
+          "price": 35,
+          "originalPrice": 35,
+          "cost": 15,
+          "qty": 1
+        }
+      ],
+      "status": "awaiting",
+      "pickupType": "booth",
+      "pickup": "ศาลาหน้าเสาธง",
+      "time": "10:20",
+      "subtotal": 35,
+      "discountAmount": 0,
+      "voucherId": null,
+      "promoCode": null,
+      "total": 35,
+      "payment": {
+        "method": "cash",
+        "status": "cash"
+      },
+      "date": "2026-12-09T09:34:39.907Z",
+      "history": [
+        {
+          "status": "awaiting",
+          "by": "student1",
+          "date": "2026-12-09T09:34:39.907Z"
+        }
+      ]
+    },
+    {
+      "id": "order_mxfxlli004ffce_0",
+      "buyer": "student1",
+      "shopId": "s8",
+      "items": [
+        {
+          "productId": "p115",
+          "name": "กระเป๋าผ้าลายหัวใจ",
+          "price": 110,
+          "originalPrice": 120,
+          "cost": 55,
+          "qty": 1
+        }
+      ],
+      "status": "awaiting",
+      "pickupType": "booth",
+      "pickup": "หน้าห้องพักครู",
+      "time": "15:30",
+      "subtotal": 110,
+      "discountAmount": 0,
+      "voucherId": null,
+      "promoCode": null,
+      "total": 110,
+      "payment": {
+        "method": "cash",
+        "status": "cash"
+      },
+      "date": "2026-12-09T09:34:14.808Z",
+      "history": [
+        {
+          "status": "awaiting",
+          "by": "student1",
+          "date": "2026-12-09T09:34:14.808Z"
+        }
+      ],
+      "leadDays": 5,
+      "readyBy": "2026-12-14T09:34:14.808Z"
+    },
+    {
+      "id": "order_mxfxlain027rvm_0",
+      "buyer": "student1",
+      "shopId": "s8",
+      "items": [
+        {
+          "productId": "p115",
+          "name": "กระเป๋าผ้าลายหัวใจ",
+          "price": 110,
+          "originalPrice": 120,
+          "cost": 55,
+          "qty": 1
+        }
+      ],
+      "status": "awaiting",
+      "pickupType": "booth",
+      "pickup": "หน้าห้องพักครู",
+      "time": "15:30",
+      "subtotal": 110,
+      "discountAmount": 0,
+      "voucherId": null,
+      "promoCode": null,
+      "total": 110,
+      "payment": {
+        "method": "cash",
+        "status": "cash"
+      },
+      "date": "2026-12-09T09:34:00.575Z",
+      "history": [
+        {
+          "status": "awaiting",
+          "by": "student1",
+          "date": "2026-12-09T09:34:00.575Z"
+        }
+      ],
+      "leadDays": 5,
+      "readyBy": "2026-12-14T09:34:00.575Z"
+    },
     {
       "id": "seed-o-0-0",
       "buyer": "student2",
@@ -4856,6 +5006,214 @@
   ],
   "notifications": [
     {
+      "id": "n_mxfxny3b01ek5r_3",
+      "to": "student1",
+      "title": "ส่งคำสั่งซื้อแล้ว",
+      "text": "ไหมพรมยิ้ม · รอร้านค้ายืนยัน",
+      "type": "order",
+      "date": "2026-12-09T09:36:04.439Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxny3b01ek5r_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxny3b01ek5r_2",
+      "to": "student5",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 110 บาท · รับที่บูธ หน้าห้องพักครู (15:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:36:04.439Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxny3b01ek5r_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxny3b01ek5r_1",
+      "to": "student11",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 110 บาท · รับที่บูธ หน้าห้องพักครู (15:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:36:04.439Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxny3b01ek5r_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxmzb708u8f5_3",
+      "to": "student6",
+      "title": "ลูกค้าเสนอจุดนัดรับใหม่",
+      "text": "ศาลาหน้าเสาธง · 10:20 น.",
+      "type": "message",
+      "date": "2026-12-09T09:35:19.363Z",
+      "read": false,
+      "targetType": "chat",
+      "shopId": "s4",
+      "buyerId": "student1",
+      "threadKey": "shop:s4:student1"
+    },
+    {
+      "id": "n_mxfxmzb708u8f5_2",
+      "to": "student5",
+      "title": "ลูกค้าเสนอจุดนัดรับใหม่",
+      "text": "ศาลาหน้าเสาธง · 10:20 น.",
+      "type": "message",
+      "date": "2026-12-09T09:35:19.363Z",
+      "read": false,
+      "targetType": "chat",
+      "shopId": "s4",
+      "buyerId": "student1",
+      "threadKey": "shop:s4:student1"
+    },
+    {
+      "id": "n_mxfxm4v707zwrr_3",
+      "to": "student1",
+      "title": "ส่งคำสั่งซื้อแล้ว",
+      "text": "ชาเย็นหน้าเสาธง · รอร้านค้ายืนยัน",
+      "type": "order",
+      "date": "2026-12-09T09:34:39.907Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxm4v707zwrr_0",
+      "shopId": "s4",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxm4v707zwrr_2",
+      "to": "student6",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 35 บาท · รับที่บูธ ศาลาหน้าเสาธง (10:20 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:34:39.907Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxm4v707zwrr_0",
+      "shopId": "s4",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxm4v707zwrr_1",
+      "to": "student5",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 35 บาท · รับที่บูธ ศาลาหน้าเสาธง (10:20 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:34:39.907Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxm4v707zwrr_0",
+      "shopId": "s4",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxlw4x0655jd_1",
+      "to": "student6",
+      "title": "ลูกค้าทักร้าน ชาเย็นหน้าเสาธง",
+      "text": "มินต์: นัดรับที่ไหนได้บ้าง",
+      "type": "message",
+      "date": "2026-12-09T09:34:28.593Z",
+      "read": false,
+      "targetType": "chat",
+      "shopId": "s4",
+      "buyerId": "student1",
+      "threadKey": "shop:s4:student1"
+    },
+    {
+      "id": "n_mxfxlw4x0655jd_0",
+      "to": "student5",
+      "title": "ลูกค้าทักร้าน ชาเย็นหน้าเสาธง",
+      "text": "มินต์: นัดรับที่ไหนได้บ้าง",
+      "type": "message",
+      "date": "2026-12-09T09:34:28.593Z",
+      "read": false,
+      "targetType": "chat",
+      "shopId": "s4",
+      "buyerId": "student1",
+      "threadKey": "shop:s4:student1"
+    },
+    {
+      "id": "n_mxfxlli004ffce_3",
+      "to": "student1",
+      "title": "ส่งคำสั่งซื้อแล้ว",
+      "text": "ไหมพรมยิ้ม · รอร้านค้ายืนยัน",
+      "type": "order",
+      "date": "2026-12-09T09:34:14.808Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxlli004ffce_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxlli004ffce_2",
+      "to": "student5",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 110 บาท · รับที่บูธ หน้าห้องพักครู (15:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:34:14.808Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxlli004ffce_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxlli004ffce_1",
+      "to": "student11",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 110 บาท · รับที่บูธ หน้าห้องพักครู (15:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:34:14.808Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxlli004ffce_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxlain027rvm_3",
+      "to": "student1",
+      "title": "ส่งคำสั่งซื้อแล้ว",
+      "text": "ไหมพรมยิ้ม · รอร้านค้ายืนยัน",
+      "type": "order",
+      "date": "2026-12-09T09:34:00.575Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxlain027rvm_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxlain027rvm_2",
+      "to": "student5",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 110 บาท · รับที่บูธ หน้าห้องพักครู (15:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:34:00.575Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxlain027rvm_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
+      "id": "n_mxfxlain027rvm_1",
+      "to": "student11",
+      "title": "มีคำสั่งซื้อใหม่",
+      "text": "มินต์ · 110 บาท · รับที่บูธ หน้าห้องพักครู (15:30 น.)",
+      "type": "order",
+      "date": "2026-12-09T09:34:00.575Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxfxlain027rvm_0",
+      "shopId": "s8",
+      "buyerId": "student1"
+    },
+    {
       "id": "n_mxe8ce9m_ejvz2",
       "to": "student11",
       "title": "ประกาศ: ี",
@@ -5141,6 +5499,30 @@
       "senderName": "ฟ้า",
       "date": "2026-12-07T03:14:07.657Z",
       "text": "hi"
+    },
+    {
+      "kind": "text",
+      "id": "msg_mxfxlw4x_cvwvh",
+      "threadKey": "shop:s4:student1",
+      "shopId": "s4",
+      "buyerId": "student1",
+      "from": "student1",
+      "to": "student5",
+      "senderName": "มินต์",
+      "date": "2026-12-09T09:34:28.593Z",
+      "text": "นัดรับที่ไหนได้บ้าง",
+      "contextProductId": "p102"
+    },
+    {
+      "id": "msg_mxfxmzb708u8f5_1",
+      "threadKey": "shop:s4:student1",
+      "shopId": "s4",
+      "buyerId": "student1",
+      "from": "student1",
+      "senderName": "มินต์",
+      "kind": "system",
+      "text": "เสนอนัดรับ: ศาลาหน้าเสาธง · 10:20 น.",
+      "date": "2026-12-09T09:35:19.363Z"
     }
   ],
   "feedback": [],
@@ -5255,7 +5637,20 @@
     }
   ],
   "marketPromosV1": true,
-  "chatAppointments": [],
+  "chatAppointments": [
+    {
+      "id": "appt_mxfxmzb708u8f5_0",
+      "threadKey": "shop:s4:student1",
+      "shopId": "s4",
+      "buyerId": "student1",
+      "location": "ศาลาหน้าเสาธง",
+      "time": "10:20",
+      "proposedBy": "student1",
+      "confirmed": false,
+      "confirmedBy": null,
+      "updatedAt": "2026-12-09T09:35:19.363Z"
+    }
+  ],
   "announcements": [
     {
       "id": "ann_mxe8ce9g_571vk",
