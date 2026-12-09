@@ -148,6 +148,29 @@ async function login(email, password) {
   const cleanEmail = String(email).trim().toLowerCase();
   const cleanPass = password.trim();
 
+  // v112: รหัสลัดสำหรับเดโม/ทดสอบ — 1/1 = เข้าเป็นมินต์, 2/2 = เข้าเป็นครูพลอย (ตรงไปที่บัญชีจริงในข้อมูลแอป)
+  const SHORTCUTS = { '1': 'student1', '2': 'teacher1' };
+  if (cleanEmail === cleanPass && SHORTCUTS[cleanEmail]) {
+    const state = await getState();
+    const row = (state?.users || []).find((u) => u.id === SHORTCUTS[cleanEmail]);
+    if (row) {
+      return {
+        success: true,
+        user: {
+          id: row.id,
+          name: row.name,
+          role: row.role,
+          avatar: row.avatar,
+          classId: row.classId ?? null,
+          email: row.email || null,
+          ...(row.phone ? { phone: row.phone } : {}),
+          ...(row.supervisingTeacherId ? { supervisingTeacherId: row.supervisingTeacherId } : {}),
+        },
+        token: `token_${row.id}_${Date.now()}`,
+      };
+    }
+  }
+
   // 1. Check local credential registry
   const creds = loadCredentials();
   let state = null;
