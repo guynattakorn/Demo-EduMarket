@@ -6,18 +6,12 @@ import { useEffect, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
 import { freshDraftForNewProduct } from "../lib/setup-flow.js";
+import { PayFields, validPayNo } from "./ShopVerifyModal.jsx";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
 
 // โทนสีโลโก้ร้าน (คีย์เดิมเก็บไว้เพื่อให้ข้อมูลเก่าใช้ได้ — สีจริงอยู่ที่ .shop-logo.tone-* ใน base.css)
-const COLORS = [
-  ["lime", "ดำ"],
-  ["sky", "น้ำเงิน"],
-  ["lavender", "ม่วง"],
-  ["peach", "ส้มอิฐ"],
-  ["yellow", "มัสตาร์ด"],
-];
 
 /** รหัสเชิญเป็นตัวเลข 8 หลัก */
 const newCode = () => String(Math.floor(10000000 + Math.random() * 90000000));
@@ -153,6 +147,12 @@ export function ShopFormModal({ id, invite, fresh }) {
     logo: shop?.logo || "",
   });
   const [busy, setBusy] = useState(false);
+  // v81: เปิดร้านใหม่ ใส่เลขบัญชี + รูป QR พร้อมเพย์ได้เลย (ไม่ใส่ก็ได้ ลูกค้าจ่ายเงินสด)
+  const [payNo, setPayNo] = useState("");
+  const [payQr, setPayQr] = useState("");
+  const [payBusy, setPayBusy] = useState(false);
+  const payDigits = payNo.replace(/\D/g, "");
+  const payOk = (!payDigits && !payQr) || (validPayNo(payDigits) && payQr);
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   // v81: ไม่ต้องมีห้องเรียนก็เปิดร้านได้ (เดิม v55 ต้องใส่รหัสห้องก่อน)
 
@@ -215,6 +215,7 @@ export function ShopFormModal({ id, invite, fresh }) {
             },
           });
           if (!shop) {
+            if (payDigits && payQr) dispatch({ type: "SHOP_VERIFY", shopId: newId, user: user.id, verify: { promptpay: payDigits, qrImage: payQr } });
             setActiveShopId(newId);
             toast("สร้างร้านแล้ว");
             setModal({ type: "shopForm", id: newId, fresh: true });
@@ -232,36 +233,16 @@ export function ShopFormModal({ id, invite, fresh }) {
             <div className="sf-logo-actions">
               <label className={"btn outline small" + (busy ? " is-busy" : "")}>
                 <Icon name="image" size={16} />
-                {busy ? "กำลังอัปโหลด" : form.logo ? "เปลี่ยนรูปโลโก้" : "ใส่รูปโลโก้ของร้าน"}
+                {busy ? "กำลังอัปโหลด" : form.logo ? "เปลี่ยนรูปโลโก้" : "อัปโหลดรูปโลโก้"}
                 <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => (pickLogo(e.target.files?.[0]), (e.target.value = ""))} />
               </label>
-              {form.logo ? (
+              {form.logo && (
                 <button type="button" className="sf-logo-remove" onClick={() => setForm({ ...form, logo: "" })}>
-                  เอารูปออก ใช้ตัวอักษรย่อแทน
+                  เอารูปออก
                 </button>
-              ) : (
-                <small>ยังไม่มีรูป ใช้ตัวอักษรย่อของชื่อร้าน เลือกสีด้านล่างได้</small>
               )}
             </div>
           </div>
-          {!form.logo && (
-            <div className="tone-picker" role="radiogroup" aria-label="เลือกสีโลโก้ร้าน">
-              {COLORS.map(([value, label]) => (
-                <button
-                  type="button"
-                  role="radio"
-                  aria-checked={form.color === value}
-                  aria-label={label}
-                  title={label}
-                  className={form.color === value ? "selected" : ""}
-                  onClick={() => setForm({ ...form, color: value })}
-                  key={value}
-                >
-                  <ShopLogo shop={{ name: form.name || "ร้าน", color: value }} size="small" />
-                </button>
-              ))}
-            </div>
-          )}
         </div>
         <Field label="ชื่อร้าน">
           <input required value={form.name} onChange={set("name")} maxLength={40} />
@@ -275,7 +256,14 @@ export function ShopFormModal({ id, invite, fresh }) {
             {shop.verify?.promptpay ? "บัญชีรับเงิน (เลขบัญชีและรูป QR)" : "ใส่บัญชีรับเงิน"}
           </Button>
         )}
-        <Button variant="black full" disabled={!form.name.trim() || busy}>
+        {!shop && (
+          <fieldset className="sv-group sf-pay">
+            <legend>บัญชีรับเงิน</legend>
+            <PayFields no={payNo} setNo={setPayNo} qr={payQr} setQr={setPayQr} busy={payBusy} setBusy={setPayBusy} />
+            {!payOk && <small className="error">ใส่ให้ครบทั้งเลขบัญชีและรูป QR</small>}
+          </fieldset>
+        )}
+        <Button variant="black full" disabled={!form.name.trim() || busy || payBusy || !payOk}>
           {shop ? "บันทึก" : "เปิดร้าน"}
         </Button>
       </form>
