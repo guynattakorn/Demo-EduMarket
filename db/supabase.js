@@ -1,7 +1,10 @@
 require('dotenv').config();
 const { createClient } = require('@supabase/supabase-js');
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+
+const IS_VERCEL = Boolean(process.env.VERCEL);
 
 const rawUrl = (process.env.SUPABASE_URL || '').trim();
 // Strip trailing /rest/v1/ or / if accidentally included
@@ -23,8 +26,8 @@ if (isCloudConfigured) {
   console.log('[Database] -> Set SUPABASE_URL and SUPABASE_ANON_KEY in .env to connect to Cloud Database.');
 }
 
-// Local Fallback Storage
-const DATA_DIR = path.join(__dirname, '..', 'data');
+// Local Fallback Storage (Vercel filesystem is read-only outside /tmp)
+const DATA_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'edumarket-data') : path.join(__dirname, '..', 'data');
 const LOCAL_DB_PATH = path.join(DATA_DIR, 'local-db.json');
 
 // Seed data comes from src/data/seed.js (the same Mn() the frontend uses),
@@ -73,13 +76,18 @@ function getLocalState() {
 }
 
 function saveLocalState(state) {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  if (IS_VERCEL && isCloudConfigured) return;
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    // เขียนไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ ไฟล์จะไม่เสียครึ่ง ๆ ถ้าเซิร์ฟเวอร์ดับกลางทาง
+    const tmp = LOCAL_DB_PATH + '.tmp';
+    fs.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
+    fs.renameSync(tmp, LOCAL_DB_PATH);
+  } catch (err) {
+    if (!IS_VERCEL) throw err;
   }
-  // เขียนไฟล์ชั่วคราวแล้วเปลี่ยนชื่อ ไฟล์จะไม่เสียครึ่ง ๆ ถ้าเซิร์ฟเวอร์ดับกลางทาง
-  const tmp = LOCAL_DB_PATH + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(state, null, 2), 'utf8');
-  fs.renameSync(tmp, LOCAL_DB_PATH);
 }
 
 /** เวลาแก้ไขล่าสุดของ data/local-db.json (db/store.js ใช้ดูว่ามีคนแก้ไฟล์จากข้างนอกไหม) */

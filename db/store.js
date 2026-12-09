@@ -8,6 +8,8 @@
 const db = require('./supabase');
 const shared = require('./shared-state');
 
+const IS_VERCEL = Boolean(process.env.VERCEL);
+
 let state = null;
 let version = 0;
 let localMtime = 0;
@@ -96,6 +98,12 @@ function migrate(raw) {
 }
 
 async function ensureLoaded() {
+  // Vercel Serverless: อ่านข้อมูลสดจาก Supabase เสมอ เพื่อไม่ให้ค้างใน RAM ข้าม instance
+  if (IS_VERCEL && db.isCloudConfigured) {
+    state = migrate(await db.getState());
+    version = Date.now();
+    return;
+  }
   // โหมดไฟล์: มีคนแก้ data/local-db.json จากข้างนอก (npm run db:import / db:reset) -> โหลดใหม่
   if (state && !db.isCloudConfigured && db.localMtime() !== localMtime) state = null;
   if (state) return;

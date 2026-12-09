@@ -6,10 +6,12 @@
  * (best effort — a missing bucket or network error never fails the upload).
  */
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 
-const UPLOAD_DIR = path.join(__dirname, '..', 'data', 'uploads');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const UPLOAD_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'edumarket-uploads') : path.join(__dirname, '..', 'data', 'uploads');
 const STORAGE_BUCKET = 'uploads';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // decoded file size
 // JSON body limit for /api/upload: base64 is ~4/3 of the file size, plus field names.
@@ -53,7 +55,11 @@ class UploadError extends Error {
 }
 
 function ensureUploadDir() {
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  try {
+    fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  } catch (err) {
+    if (!IS_VERCEL) throw err;
+  }
 }
 
 /** Original file name, kept only for display (never used as a path). */
@@ -144,11 +150,11 @@ async function saveUpload(body, supabase) {
   const cloudUrl = await copyToCloud(supabase, fileName, file);
   return {
     ok: true,
-    url: `/uploads/${fileName}`,
+    url: IS_VERCEL && cloudUrl ? cloudUrl : `/uploads/${fileName}`,
     name: file.name || fileName,
     mimeType: file.mimeType,
     size: file.buffer.length,
-    storage: cloudUrl ? 'local+supabase' : 'local',
+    storage: cloudUrl ? (IS_VERCEL ? 'supabase' : 'local+supabase') : 'local',
     ...(cloudUrl ? { cloudUrl } : {}),
   };
 }

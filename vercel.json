@@ -1,0 +1,25 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "version": 2,
+  "buildCommand": "npm run build",
+  "functions": {
+    "api/index.js": {
+      "maxDuration": 30,
+      "includeFiles": "{db/**,database/**}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index.js" },
+    { "source": "/uploads/(.*)", "destination": "/api/index.js" },
+    { "source": "/(db|data|src|supabase|scripts|database)/(.*)", "destination": "/api/index.js" },
+    { "source": "/(server\\.js|package\\.json|package-lock\\.json)", "destination": "/api/index.js" }
+  ],
+  "headers": [
+    {
+      "source": "/(index\\.html|app\\.js|app\\.css|sw\\.js)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    }
+  ]
+}

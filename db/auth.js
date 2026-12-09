@@ -1,11 +1,13 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const { sb } = require('./supabase');
 // v78: ข้อมูลของแอปอ่าน/แก้ผ่าน db/store.js ที่เดียว (ไม่เขียนทับทั้งฐานข้อมูลเองอีก)
 const store = require('./store');
 const getState = async () => (await store.snapshot()).state;
 
-const DATA_DIR = path.join(__dirname, '..', 'data');
+const IS_VERCEL = Boolean(process.env.VERCEL);
+const DATA_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'edumarket-data') : path.join(__dirname, '..', 'data');
 const AUTH_FILE = path.join(DATA_DIR, 'auth-credentials.json');
 
 const DEFAULT_EMAILS = {
@@ -76,10 +78,14 @@ function withDefaultEmails(credentials) {
 }
 
 function saveCredentials(creds) {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+  try {
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    fs.writeFileSync(AUTH_FILE, JSON.stringify(creds, null, 2), 'utf8');
+  } catch (err) {
+    if (!IS_VERCEL) throw err;
   }
-  fs.writeFileSync(AUTH_FILE, JSON.stringify(creds, null, 2), 'utf8');
 }
 
 /**

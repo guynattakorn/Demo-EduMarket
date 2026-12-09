@@ -61,6 +61,25 @@ function httpError(statusCode, message) {
 // Collects raw Buffers (so multi-byte Thai characters split across chunks stay intact)
 // and stops reading once the limit is exceeded.
 function parseBody(req, maxBytes = 10 * 1024 * 1024) {
+  // Vercel serverless may pre-parse JSON into req.body
+  if (req.body !== undefined) {
+    if (typeof req.body === 'string') {
+      try {
+        return Promise.resolve(req.body ? JSON.parse(req.body) : {});
+      } catch (err) {
+        return Promise.reject(httpError(400, 'Invalid JSON body'));
+      }
+    }
+    if (Buffer.isBuffer(req.body)) {
+      const str = req.body.toString('utf8');
+      try {
+        return Promise.resolve(str ? JSON.parse(str) : {});
+      } catch (err) {
+        return Promise.reject(httpError(400, 'Invalid JSON body'));
+      }
+    }
+    return Promise.resolve(req.body || {});
+  }
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -95,7 +114,7 @@ function parseBody(req, maxBytes = 10 * 1024 * 1024) {
   });
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
   // CORS Preflight
   if (req.method === 'OPTIONS') {
     res.writeHead(204, {
@@ -274,12 +293,17 @@ const server = http.createServer(async (req, res) => {
     });
     res.end(content);
   });
-});
+}
 
-server.listen(PORT, () => {
-  console.log('====================================================');
-  console.log(`EduMarket is running at: http://localhost:${PORT}`);
-  console.log(`Database Mode: ${db.isCloudConfigured ? '🟢 Supabase Cloud' : '🟡 Local Storage (data/local-db.json)'}`);
-  console.log('API Endpoints available: /api/state, /api/action, /api/health, /api/auth/*, /api/upload');
-  console.log('====================================================');
-});
+if (require.main === module) {
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, () => {
+    console.log('====================================================');
+    console.log(`EduMarket is running at: http://localhost:${PORT}`);
+    console.log(`Database Mode: ${db.isCloudConfigured ? '🟢 Supabase Cloud' : '🟡 Local Storage (data/local-db.json)'}`);
+    console.log('API Endpoints available: /api/state, /api/action, /api/health, /api/auth/*, /api/upload');
+    console.log('====================================================');
+  });
+}
+
+module.exports = handleRequest;
