@@ -10,7 +10,7 @@ import { Icon } from "./ui.jsx";
 
 /** QR พร้อมเพย์ (SVG) */
 /** v81: ร้านใส่รูป QR ของตัวเอง (image) → แสดงรูปนั้น ไม่มีรูปค่อยสร้าง QR จากเบอร์พร้อมเพย์ */
-export function PromptPayQr({ id, amount, name, shopName, image }) {
+export function PromptPayQr({ id, amount, name, shopName, image, note }) {
   const qr = useMemo(() => {
     try {
       return qrSvg(promptpayPayload(id, amount));
@@ -48,14 +48,15 @@ export function PromptPayQr({ id, amount, name, shopName, image }) {
     return (
       <div className="ppq">
         <div className="ppq-card">
-          <span className="ppq-brand">พร้อมเพย์</span>
-          <img className="ppq-photo" src={image} alt={`QR พร้อมเพย์ของร้าน ${shopName || ""}`} />
+          <span className="ppq-brand">บัญชีรับเงิน</span>
+          <img className="ppq-photo" src={image} alt={`บัญชีรับเงินของร้าน ${shopName || ""}`} />
           <strong className="ppq-amt tabular">{amt} บาท</strong>
-          <small className="ppq-to">{[name, maskPromptpay(id)].filter(Boolean).join(" · ")}</small>
+          {/* v112: ข้อความใต้รูปที่ร้านพิมพ์เอง (เช่น ธนาคาร ชื่อบัญชี) · ร้านเก่ายังมีเลข/ชื่อบัญชี */}
+          {(note || name || id) && <small className="ppq-to ppq-note">{note || [name, maskPromptpay(id)].filter(Boolean).join(" · ")}</small>}
         </div>
         <p className="ppq-demo">ใส่ยอด {amt} บาท เองตอนโอน</p>
         <button type="button" className="ppq-save" onClick={saveImage}>
-          <Icon name="download" size={16} /> บันทึกรูป QR
+          <Icon name="download" size={16} /> บันทึกรูป
         </button>
       </div>
     );

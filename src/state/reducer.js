@@ -399,13 +399,13 @@ function reduce(state, action) {
       const shop = shopById(action.shopId);
       const v = action.verify || {};
       if (!shop || !shop.members.includes(action.user)) return state;
-      const promptpay = String(v.promptpay || "").replace(/\D/g, "");
-      // v81: เลขบัญชี (10–15 หลัก) + รูป QR พร้อมเพย์ เท่านั้น ชื่อ/ชั้น/เลขที่ มีในระบบโรงเรียนแล้ว
+      // v112: บัญชีรับเงิน = รูป (qrImage) + ข้อความใต้รูป (payNote) · เอาเลขบัญชีออก
       const qrImage = String(v.qrImage || "");
-      if (!/^\d{10,15}$/.test(promptpay) || !qrImage) return state;
+      const payNote = String(v.payNote || "").trim();
+      if (!qrImage) return state;
       shop.verify = {
-        promptpay,
         qrImage,
+        payNote,
         submittedBy: action.user,
         submittedAt: ct(),
       };
@@ -545,7 +545,7 @@ function reduce(state, action) {
           total: totals.total,
           payment:
             g.payment?.method === "promptpay"
-              ? { method: "promptpay", status: "slip_sent", slipUrl: g.payment.slipUrl, amount: totals.total, payTo: payShop.verify.promptpay, payName: payShop.verify.payName || "", payQr: payShop.verify.qrImage || "", slipAt: ct() }
+              ? { method: "promptpay", status: "slip_sent", slipUrl: g.payment.slipUrl, amount: totals.total, payTo: payShop.verify.promptpay || "", payName: payShop.verify.payName || "", payQr: payShop.verify.qrImage || "", payNote: payShop.verify.payNote || "", slipAt: ct() }
               : { method: "cash", status: "cash" },
           date: ct(),
           history: [{ status: "awaiting", by: action.user, date: ct() }],

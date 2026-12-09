@@ -404,6 +404,8 @@ function ChatRoom({ thread, onBack }) {
             <ProductImage p={pinnedProduct} />
           </span>
           <div className="chat-context-info">
+            {/* v112: ฝั่งร้านเห็นชัดว่าลูกค้าทักมาจากสินค้าชิ้นไหน */}
+            {thread.as === "shop" && <em className="chat-context-from">ลูกค้าทักจากสินค้านี้</em>}
             <strong className="truncate">{pinnedProduct.name}</strong>
             <small>{Nt(productPricing(data, pinnedProduct).price)} บาท</small>
           </div>

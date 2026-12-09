@@ -20,7 +20,7 @@ import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
 
 // v111: จ่ายได้ถ้ามีเบอร์พร้อมเพย์ หรือรูป QR ที่ร้านอัปโหลด
-const canPay = (shop) => Boolean(shop?.verify?.promptpay || shop?.verify?.qrImage);
+const canPay = (shop) => Boolean(shop?.verify?.qrImage || shop?.verify?.promptpay);
 
 /** ปุ่มเลือกแบบข้อความล้วน (เลือกได้ข้อเดียว) */
 function Choice({ options, value, onChange, label }) {
@@ -151,7 +151,7 @@ export function CartDrawer() {
               </header>
               {p.canQr ? (
                 <div className="ck-qr">
-                  <PromptPayQr id={g.shop.verify.promptpay} amount={g.totals.total} name={g.shop.verify.payName} image={g.shop.verify.qrImage} shopName={g.shop.name} />
+                  <PromptPayQr id={g.shop.verify.promptpay} amount={g.totals.total} name={g.shop.verify.payName} image={g.shop.verify.qrImage} note={g.shop.verify.payNote} shopName={g.shop.name} />
                   <ol className="ck-steps">
                     <li>สแกน QR ด้วยแอปธนาคาร หรือบันทึกรูปแล้วเปิดในแอป</li>
                     <li>โอน {Nt(g.totals.total)} บาท</li>

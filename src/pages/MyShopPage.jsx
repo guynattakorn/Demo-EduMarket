@@ -206,12 +206,13 @@ export function MyShopPage() {
 /** v81: ร้านเปิดได้เลยไม่ต้องรอครู แถบนี้ขึ้นเฉพาะเมื่อยังไม่ได้ใส่บัญชีพร้อมเพย์ (v92: ไม่ใส่ = ลูกค้าซื้อไม่ได้ เพราะจ่ายได้แค่โอน) */
 function ApprovalBanner({ shop }) {
   const { setModal } = Q();
-  if (shop.verify?.promptpay) return null;
+  // v112: บัญชีรับเงิน = รูป (qrImage) · ร้านเก่ายังมีเลขบัญชี (promptpay)
+  if (shop.verify?.qrImage || shop.verify?.promptpay) return null;
   return (
     <section className="ab ab-none" role="status">
       <div>
-        <strong>ยังขายไม่ได้ ต้องใส่บัญชีพร้อมเพย์ก่อน</strong>
-        <p>ใส่เลขบัญชีและรูป QR พร้อมเพย์ของร้าน ลูกค้าจ่ายได้แค่การโอน ถ้ายังไม่ใส่ ลูกค้าจะกดซื้อไม่ได้</p>
+        <strong>ยังขายไม่ได้ ต้องใส่บัญชีรับเงินก่อน</strong>
+        <p>ใส่รูปบัญชี/QR พร้อมเพย์ของร้าน และข้อความใต้รูป ลูกค้าจ่ายด้วยการโอน ถ้ายังไม่ใส่ ลูกค้าจะกดซื้อไม่ได้</p>
       </div>
       <Button variant="black small" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
         ใส่บัญชีรับเงิน

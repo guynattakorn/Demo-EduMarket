@@ -6,7 +6,7 @@ import { useEffect, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
 import { freshDraftForNewProduct } from "../lib/setup-flow.js";
-import { PayFields, validPayNo } from "./ShopVerifyModal.jsx";
+import { PayFields } from "./ShopVerifyModal.jsx";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -147,12 +147,11 @@ export function ShopFormModal({ id, invite, fresh }) {
     logo: shop?.logo || "",
   });
   const [busy, setBusy] = useState(false);
-  // v81: เปิดร้านใหม่ ใส่เลขบัญชี + รูป QR พร้อมเพย์ได้เลย (ไม่ใส่ก็ได้ ลูกค้าจ่ายเงินสด)
-  const [payNo, setPayNo] = useState("");
+  // v112: เปิดร้านใหม่ ใส่รูปบัญชี/QR + ข้อความใต้รูปได้เลย (ไม่ใส่ก็ได้ ใส่ทีหลังในตั้งค่าร้าน)
   const [payQr, setPayQr] = useState("");
+  const [payNote, setPayNote] = useState("");
   const [payBusy, setPayBusy] = useState(false);
-  const payDigits = payNo.replace(/\D/g, "");
-  const payOk = (!payDigits && !payQr) || (validPayNo(payDigits) && payQr);
+  const payOk = true; // รูปบัญชีไม่บังคับตอนเปิดร้าน
   const set = (key) => (e) => setForm({ ...form, [key]: e.target.value });
   // v81: ไม่ต้องมีห้องเรียนก็เปิดร้านได้ (เดิม v55 ต้องใส่รหัสห้องก่อน)
 
@@ -214,7 +213,7 @@ export function ShopFormModal({ id, invite, fresh }) {
             },
           });
           if (!shop) {
-            if (payDigits && payQr) dispatch({ type: "SHOP_VERIFY", shopId: newId, user: user.id, verify: { promptpay: payDigits, qrImage: payQr } });
+            if (payQr) dispatch({ type: "SHOP_VERIFY", shopId: newId, user: user.id, verify: { qrImage: payQr, payNote: payNote.trim() } });
             setActiveShopId(newId);
             toast("สร้างร้านแล้ว");
             setModal({ type: "shopForm", id: newId, fresh: true });
@@ -251,7 +250,7 @@ export function ShopFormModal({ id, invite, fresh }) {
         {/* v81: เปลี่ยนเลขบัญชี / รูป QR พร้อมเพย์ได้จากตั้งค่าร้าน */}
         {shop && shop.members.includes(user.id) && (
           <Button type="button" variant="outline full" icon="coin" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
-            {shop.verify?.promptpay ? "บัญชีรับเงิน (เลขบัญชีและรูป QR)" : "ใส่บัญชีรับเงิน"}
+            {shop.verify?.qrImage ? "บัญชีรับเงิน (รูป + ข้อความ)" : "ใส่บัญชีรับเงิน"}
           </Button>
         )}
         {!shop && (
@@ -260,13 +259,12 @@ export function ShopFormModal({ id, invite, fresh }) {
             <legend>
               บัญชีรับเงิน <small className="sf-opt">(ไม่บังคับ)</small>
             </legend>
-            <PayFields no={payNo} setNo={setPayNo} qr={payQr} setQr={setPayQr} busy={payBusy} setBusy={setPayBusy} />
+            <PayFields qr={payQr} setQr={setPayQr} note={payNote} setNote={setPayNote} busy={payBusy} setBusy={setPayBusy} />
             {payQr && !payBusy && (
               <button type="button" className="sf-logo-remove sf-qr-remove" onClick={() => setPayQr("")}>
                 เอารูปออก
               </button>
             )}
-            {!payOk && <small className="error">ใส่ให้ครบทั้งเลขบัญชีและรูป QR</small>}
           </fieldset>
         )}
         <Button variant="black full" disabled={!form.name.trim() || busy || payBusy || !payOk}>

@@ -103,7 +103,7 @@ function syncPublicDir() {
     const src = path.join(root, f);
     if (fs.existsSync(src)) fs.copyFileSync(src, path.join(pubDir, f));
   }
-  for (const dir of ['assets', 'lessons']) {
+  for (const dir of ['assets', 'lessons', 'setup']) {
     const src = path.join(root, dir);
     if (fs.existsSync(src)) fs.cpSync(src, path.join(pubDir, dir), { recursive: true });
   }

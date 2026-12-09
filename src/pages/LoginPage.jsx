@@ -13,10 +13,18 @@ const QUICK_USERS = [
   { u: "admin", email: "admin@example.test", p: "admin123", role: "admin", id: "admin1", name: "ผู้ดูแลระบบ", classId: null },
 ];
 
+// v112: รหัสลัดเดโม/ทดสอบ — 1/1 = มินต์, 2/2 = ครูพลอย, 3/3 = นิว (พิมพ์ในช่องอีเมลหรือรหัสผ่านก็ได้)
+const SHORTCUTS = { 1: "student1", 2: "teacher1", 3: "student10" };
+export const shortcutId = (email, password) => {
+  const code = String(email || "").trim();
+  return code && code === String(password || "").trim() ? SHORTCUTS[code] || null : null;
+};
+
 /** ไม่มีเซิร์ฟเวอร์ (เช่น เปิดจากเว็บโฮสติ้งแบบไฟล์อย่างเดียว): บัญชีทดลองยังเข้าได้ */
 function demoLogin(email, password) {
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  const qu = QUICK_USERS.find((q) => q.email === normalizedEmail && q.p === String(password || "").trim());
+  const shortId = shortcutId(email, password);
+  const qu = shortId ? QUICK_USERS.find((q) => q.id === shortId) : QUICK_USERS.find((q) => q.email === normalizedEmail && q.p === String(password || "").trim());
   return qu
     ? { success: true, user: { id: qu.id, name: qu.name, role: qu.role, avatar: "", classId: qu.classId, email: qu.email } }
     : { success: false, error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
@@ -81,11 +89,12 @@ export function LoginPage({ onLogin }) {
           </div>
         )}
 
-        <form onSubmit={submit} className="auth-form">
+        <form onSubmit={submit} className="auth-form" noValidate>
           <Field label="อีเมล">
             <input
               name="email"
-              type="email"
+              type="text"
+              inputMode="email"
               autoComplete="email"
               autoCapitalize="none"
               value={email}
@@ -114,7 +123,7 @@ export function LoginPage({ onLogin }) {
               </button>
             </div>
           </Field>
-          <Button variant="black full" disabled={loading || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !password}>
+          <Button variant="black full" disabled={loading || (!shortcutId(email, password) && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !password))}>
             {loading ? "กำลังดำเนินการ…" : "เข้าสู่ระบบ"}
           </Button>
         </form>

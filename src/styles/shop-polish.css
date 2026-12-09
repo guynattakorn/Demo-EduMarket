@@ -148,3 +148,6 @@
 .chat-filter { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
 .chat-filter::-webkit-scrollbar { display: none; }
 .chat-filter button { flex: 1 0 auto; min-height: 36px; padding: 6px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+
+/* v112: ป้ายบอกฝั่งร้านว่าลูกค้าทักมาจากสินค้าชิ้นไหน */
+.chat-context-from { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: var(--brand-ink, #3a7d2c); letter-spacing: .01em; }

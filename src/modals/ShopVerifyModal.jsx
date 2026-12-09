@@ -1,19 +1,15 @@
 // modals/ShopVerifyModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// v81: บัญชีรับเงินของร้าน = เลขบัญชี + รูป QR พร้อมเพย์ เท่านั้น
-// (ชื่อ ชั้น เลขที่ มีในระบบของโรงเรียนอยู่แล้ว ไม่ต้องกรอก · ไม่มีตัวเลือกบัญชีผู้ปกครอง)
+// v112: บัญชีรับเงินของร้าน = รูป QR/บัญชี + ข้อความใต้รูป (เอาช่องเลขบัญชีออก)
+// ร้านอัปรูปบัญชีหรือ QR แล้วพิมพ์รายละเอียดใต้รูปเอง (เช่น ธนาคาร ชื่อบัญชี) ลูกค้าโอนตามรูป
 import { useState } from "react";
 import { Button, Field, Icon } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
 import { uploadImage } from "../utils/upload.js";
 
-/** เลขบัญชีธนาคาร / เบอร์พร้อมเพย์ / e-Wallet: ตัวเลข 10–15 หลัก */
-export const validPayNo = (digits) => /^\d{10,15}$/.test(digits);
-
-/** ช่องเลขบัญชี + รูป QR (ใช้ทั้งหน้าบัญชีรับเงิน และตอนเปิดร้านใหม่) */
-export function PayFields({ no, setNo, qr, setQr, busy, setBusy }) {
+/** รูป QR/บัญชี + ข้อความใต้รูป (ใช้ทั้งหน้าบัญชีรับเงิน และตอนเปิดร้านใหม่) */
+export function PayFields({ qr, setQr, note, setNote, busy, setBusy }) {
   const { toast } = Q();
-  const digits = no.replace(/\D/g, "");
   const pick = async (file) => {
     if (!file) return;
     setBusy(true);
@@ -27,19 +23,18 @@ export function PayFields({ no, setNo, qr, setQr, busy, setBusy }) {
   };
   return (
     <>
-      <Field label="เลขบัญชี">
-        <input value={no} onChange={(e) => setNo(e.target.value)} inputMode="numeric" maxLength={20} placeholder="เลขบัญชีธนาคาร หรือเบอร์พร้อมเพย์" />
-      </Field>
-      {digits && !validPayNo(digits) && <small className="error">ตัวเลข 10–15 หลัก</small>}
       <div className="sv-qr">
-        <span className="sv-qr-l">รูป QR พร้อมเพย์</span>
-        {qr && <img src={qr} alt="QR พร้อมเพย์ของร้าน" />}
+        <span className="sv-qr-l">รูปบัญชี / QR พร้อมเพย์</span>
+        {qr && <img src={qr} alt="บัญชีรับเงินของร้าน" />}
         <label className={"slip-btn" + (qr ? " is-line" : "") + (busy ? " is-busy" : "")}>
           <Icon name={qr ? "refresh" : "image"} size={17} />
-          {busy ? "กำลังอัปโหลด…" : qr ? "เปลี่ยนรูป" : "ใส่รูป QR"}
+          {busy ? "กำลังอัปโหลด…" : qr ? "เปลี่ยนรูป" : "ใส่รูปบัญชี / QR"}
           <input type="file" accept="image/*" hidden disabled={busy} onChange={(e) => (pick(e.target.files?.[0]), (e.target.value = ""))} />
         </label>
       </div>
+      <Field label="ข้อความใต้รูป (เช่น ธนาคาร ชื่อบัญชี)">
+        <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} maxLength={200} placeholder="เช่น ธนาคารกสิกร · ชื่อบัญชี น้ำฝน" />
+      </Field>
     </>
   );
 }
@@ -48,25 +43,24 @@ export function ShopVerifyModal({ shopId }) {
   const { data, user, dispatch, setModal, toast } = Q();
   const shop = data.shops.find((s) => s.id === shopId);
   const v = shop?.verify || {};
-  const [no, setNo] = useState(v.promptpay || "");
   const [qr, setQr] = useState(v.qrImage || "");
+  const [note, setNote] = useState(v.payNote || "");
   const [busy, setBusy] = useState(false);
   if (!shop) return null;
 
-  const digits = no.replace(/\D/g, "");
-  const ready = validPayNo(digits) && qr && !busy;
+  const ready = Boolean(qr) && !busy;
 
   const submit = (e) => {
     e.preventDefault();
     if (!ready) return;
-    dispatch({ type: "SHOP_VERIFY", shopId: shop.id, user: user.id, verify: { promptpay: digits, qrImage: qr } });
+    dispatch({ type: "SHOP_VERIFY", shopId: shop.id, user: user.id, verify: { qrImage: qr, payNote: note.trim() } });
     toast("บันทึกบัญชีรับเงินแล้ว");
     setModal(null);
   };
 
   return (
     <form className="stack sv-form" onSubmit={submit}>
-      <PayFields no={no} setNo={setNo} qr={qr} setQr={setQr} busy={busy} setBusy={setBusy} />
+      <PayFields qr={qr} setQr={setQr} note={note} setNote={setNote} busy={busy} setBusy={setBusy} />
       <Button variant="black full" disabled={!ready}>
         บันทึก
       </Button>

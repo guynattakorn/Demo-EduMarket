@@ -29,7 +29,9 @@ export function ShopVerifyInfo({ shop }) {
     v.room ? ["ชั้น / ห้อง", v.room + (v.studentNo ? ` · เลขที่ ${v.studentNo}` : "")] : null,
     ["บัญชีที่ส่งข้อมูล", name(v.submittedBy)],
     ["เจ้าของร้านในแอป", shop.members.map(name).join(", ")],
-    ["เลขบัญชี", fmtPromptpay(v.promptpay)],
+    // v112: บัญชีรับเงิน = รูป + ข้อความใต้รูป (ร้านเก่ายังมีเลข/ชื่อบัญชี)
+    v.payNote ? ["ข้อความบัญชี", v.payNote] : null,
+    v.promptpay ? ["เลขบัญชี (เดิม)", fmtPromptpay(v.promptpay)] : null,
     v.payName ? ["ชื่อบัญชี", v.payName] : null,
     ["ส่งข้อมูลเมื่อ", `${Pt(v.submittedAt)} ${fmtTime(v.submittedAt)}`],
   ].filter(Boolean);
