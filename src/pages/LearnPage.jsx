@@ -25,7 +25,7 @@ const byDateDesc = (x, y) => String(y.date || "").localeCompare(String(x.date ||
 const byDueAsc = (x, y) => String(x.due || "9").localeCompare(String(y.due || "9"));
 
 export function LearnPage() {
-  const { data, user, openChat } = Q();
+  const { data, user } = Q();
   const cls = data.classes.find((c) => c.id === user.classId);
   const [tab, setTab] = useState("stream");
   useEffect(() => {
@@ -45,21 +45,15 @@ export function LearnPage() {
   // บทความที่มีงานผูกอยู่ (a.contentId) เนื้อหาอยู่ในงานนั้นแล้ว ไม่ขึ้นซ้ำ
   const contents = data.contents.filter((c) => c.classId === cls.id && !work.some((a) => a.contentId === c.id));
   const announcements = (data.announcements || []).filter((a) => a.classId === cls.id);
-  const chatTeacher = teacher ? () => openChat({ peerId: teacher.id }) : null;
 
   return (
     <div className="learn classroom gc cr-student page-enter">
+      {/* v112: เอาปุ่มทักแชทครูออกจากห้องเรียน */}
       <section className="cr-banner" aria-label="ห้องเรียน">
         <div className="cr-banner-t">
           <h1>{cls.name}</h1>
           {teacher && <p className="truncate">{teacher.name}</p>}
         </div>
-        {chatTeacher && (
-          <button type="button" className="cr-banner-chat" onClick={chatTeacher}>
-            <Icon name="chat" size={18} />
-            ทักแชทครู
-          </button>
-        )}
       </section>
 
       <div className="shop-tabs gc-tabs" role="tablist" aria-label="ห้องเรียน">
@@ -72,7 +66,7 @@ export function LearnPage() {
 
       {tab === "stream" && <Stream teacher={teacher} work={work} contents={contents} announcements={announcements} />}
       {tab === "work" && <ClassWork work={work} contents={contents} />}
-      {tab === "people" && <People cls={cls} teacher={teacher} onChatTeacher={chatTeacher} />}
+      {tab === "people" && <People cls={cls} teacher={teacher} />}
     </div>
   );
 }
@@ -245,7 +239,7 @@ function ClassWork({ work, contents }) {
 }
 
 /** แท็บ 3: เพื่อนร่วมห้อง = ครูประจำห้อง (ทักแชท) + เพื่อนในห้อง พร้อมป้ายร้าน (แตะเพื่อเปิดร้าน) */
-function People({ cls, teacher, onChatTeacher }) {
+function People({ cls, teacher }) {
   const { data, user, setModal } = Q();
   const shopOf = (id) => data.shops.find((s) => (s.members || []).includes(id));
   const mates = data.users.filter((u) => u.role === "student" && u.classId === cls.id && u.id !== user.id).sort((x, y) => String(x.name).localeCompare(String(y.name), "th"));
@@ -259,9 +253,6 @@ function People({ cls, teacher, onChatTeacher }) {
             <div className="gc-row-main">
               <strong className="truncate">{teacher.name}</strong>
             </div>
-            <button type="button" className="gc-chat" onClick={onChatTeacher} aria-label={`ทักแชท ${teacher.name}`}>
-              <Icon name="chat" size={18} />
-            </button>
           </div>
         ) : (
           <p className="hint">ยังไม่มีครูประจำห้อง</p>

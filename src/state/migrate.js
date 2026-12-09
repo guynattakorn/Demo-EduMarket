@@ -58,6 +58,10 @@ export function upgradeState(state) {
   }
   if (!s.progress || typeof s.progress !== "object") s.progress = {};
 
+  // v112: ลบบทเรียนสำเร็จรูปจาก AI ชุดเดิม (ct1–ct4) ออกจากข้อมูลเดิมด้วย · ครูโพสต์สื่อการสอนเองได้ตามปกติ
+  const AI_LESSON_IDS = new Set(["ct1", "ct2", "ct3", "ct4"]);
+  s.contents = s.contents.filter((c) => !AI_LESSON_IDS.has(c.id));
+
   // v111: ข้อมูลทั้งหมดมาจาก Supabase 100% — ไม่เติมร้าน สินค้า โปรโมชัน รอบขาย หรือข้อมูลผู้ใช้ตัวอย่างอีกแล้ว
   // เหลือแค่เติมระดับชั้นจากชื่อห้องจริง (ม.1-ม.6) ให้นักเรียนที่ยังไม่มี
   const classNameMap = new Map((s.classes || []).map((c) => [c.id, c.name || ""]));
