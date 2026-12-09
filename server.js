@@ -238,26 +238,31 @@ async function handleRequest(req, res) {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
       return res.end('Not found');
     }
-    return fs.stat(target.filePath, (statErr, stat) => {
-      if (statErr || !stat.isFile()) {
-        // Local copy missing (e.g. fresh deploy) -> fall back to the Supabase Storage copy if any.
-        const cloudUrl = uploads.cloudUrlFor(supabase, target.name);
-        if (cloudUrl) {
-          res.writeHead(302, { Location: cloudUrl });
-          return res.end();
-        }
-        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
-        return res.end('Not found');
+    let stat = null;
+    try {
+      stat = await fs.promises.stat(target.filePath);
+    } catch (e) {
+      stat = null;
+    }
+    if (!stat || !stat.isFile()) {
+      // Local copy missing (e.g. fresh deploy) -> fall back to the Supabase Storage copy if any.
+      const cloudUrl = uploads.cloudUrlFor(supabase, target.name);
+      if (cloudUrl) {
+        res.writeHead(302, { Location: cloudUrl });
+        return res.end();
       }
-      const ext = path.extname(target.filePath).toLowerCase();
-      res.writeHead(200, {
-        'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
-        'Content-Length': stat.size,
-        'Cache-Control': 'public, max-age=31536000, immutable',
-        'X-Content-Type-Options': 'nosniff',
-      });
-      fs.createReadStream(target.filePath).pipe(res);
+      res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+      return res.end('Not found');
+    }
+    const ext = path.extname(target.filePath).toLowerCase();
+    const buf = await fs.promises.readFile(target.filePath);
+    res.writeHead(200, {
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Content-Length': buf.length,
+      'Cache-Control': 'public, max-age=31536000, immutable',
+      'X-Content-Type-Options': 'nosniff',
     });
+    return res.end(buf);
   }
 
   // ----------------------------------------------------------------
@@ -280,19 +285,18 @@ async function handleRequest(req, res) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
 
-  fs.readFile(filePath, (err, content) => {
-    if (err) {
-      res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-      res.end('Server Error: ' + err.message);
-      return;
-    }
+  try {
+    const content = await fs.promises.readFile(filePath);
     const noStore = ext === '.html' || ext === '.css' || ext === '.js';
     res.writeHead(200, {
       'Content-Type': contentType,
       ...(noStore ? { 'Cache-Control': 'no-store' } : {}),
     });
-    res.end(content);
-  });
+    return res.end(content);
+  } catch (err) {
+    res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+    return res.end('Server Error: ' + err.message);
+  }
 }
 
 if (require.main === module) {
