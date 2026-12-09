@@ -33,7 +33,7 @@ export function MyShopPage() {
   const { data, user, setModal, activeShopId, setActiveShopId, shopTab, setShopTab, newProduct, openNewProduct, closeNewProduct } = Q();
   const myShops = data.shops.filter((s) => s.members.includes(user.id));
   const shop = myShops.find((s) => s.id === activeShopId) || myShops[0];
-  const [rawTab, sub] = String(shopTab || "orders").split(":");
+  const [rawTab, sub] = String(shopTab || "home").split(":");
   const tab = rawTab === "promotions" ? "inventory" : rawTab; // v44: โปรโมชันรวมอยู่ในแท็บสินค้า
   const [orderFilter, setOrderFilter] = useState(sub && sub !== "reviews" ? sub : "pending");
   useEffect(() => {
@@ -92,7 +92,34 @@ export function MyShopPage() {
   if (tab === "insights")
     return (
       <div className="myshop lp-full page-enter">
-        <ShopLoopView shop={shop} onExit={() => setShopTab("orders")} />
+        <ShopLoopView shop={shop} onExit={() => setShopTab("home")} />
+      </div>
+    );
+
+  // v112: ออเดอร์ของร้านเป็นหน้าแยก เข้าจากปุ่ม "ออเดอร์ร้าน" บนหัวร้าน (เดิมเป็นแท็บในหน้าเดียวกัน)
+  if (tab === "orders")
+    return (
+      <div className="myshop lp-sub page-enter">
+        <div className="lp-back-row">
+          <button type="button" className="lp-back" onClick={() => setShopTab("home")} aria-label="กลับไปหน้าร้าน">
+            <Icon name="back" size={20} />
+          </button>
+          <h1>ออเดอร์ของร้าน</h1>
+        </div>
+        <div className="stack">
+          <div className="of-row" role="tablist" aria-label="สถานะคำสั่งซื้อ">
+            {ORDER_FILTERS.map(([key, label]) => (
+              <button type="button" role="tab" aria-selected={orderFilter === key} className={"of" + (orderFilter === key ? " is-on" : "")} onClick={() => setOrderFilter(key)} key={key}>
+                {label} <b className="tabular">{Nt(orderCount[key])}</b>
+              </button>
+            ))}
+          </div>
+          <OrderList
+            sellerShop={shop.id}
+            filter={(o) => (orderFilter === "pending" ? ACTIVE_ORDER_STATUSES.includes(o.status) : o.status === orderFilter)}
+            empty={orderFilter === "pending" ? "ไม่มีของค้างส่ง" : "ไม่มีคำสั่งซื้อ"}
+          />
+        </div>
       </div>
     );
 
@@ -157,9 +184,8 @@ export function MyShopPage() {
         </span>
         <Icon name="chevronRight" size={20} />
       </button>
-      <div className="shop-menu-grid is-two" role="tablist" aria-label="จัดการร้าน">
+      <div className="shop-menu-grid is-one" role="tablist" aria-label="จัดการร้าน">
         {[
-          { key: "orders", icon: "bag", label: "ออเดอร์", count: pending.length > 0 ? `${pending.length} รอส่ง` : `${orderCount.delivered} สำเร็จ`, badge: pending.length },
           { key: "inventory", icon: "box", label: "สินค้า & โปร", count: `${products.length} ชิ้น`, badge: 0 },
         ].map((item) => (
           <button
@@ -180,23 +206,7 @@ export function MyShopPage() {
         ))}
       </div>
 
-      {/* Block 4: tab content */}
-      {tab === "orders" && (
-        <div className="stack">
-          <div className="of-row" role="tablist" aria-label="สถานะคำสั่งซื้อ">
-            {ORDER_FILTERS.map(([key, label]) => (
-              <button type="button" role="tab" aria-selected={orderFilter === key} className={"of" + (orderFilter === key ? " is-on" : "")} onClick={() => setOrderFilter(key)} key={key}>
-                {label} <b className="tabular">{Nt(orderCount[key])}</b>
-              </button>
-            ))}
-          </div>
-          <OrderList
-            sellerShop={shop.id}
-            filter={(o) => (orderFilter === "pending" ? ACTIVE_ORDER_STATUSES.includes(o.status) : o.status === orderFilter)}
-            empty={orderFilter === "pending" ? "ไม่มีของค้างส่ง" : "ไม่มีคำสั่งซื้อ"}
-          />
-        </div>
-      )}
+      {/* Block 4: tab content (ออเดอร์เป็นหน้าแยกแล้ว เหลือสินค้า & โปร) */}
       {tab === "inventory" && <ProductsTab shop={shop} onAddProduct={addProduct} />}
     </div>
   );

@@ -10,7 +10,7 @@ import { Icon } from "./components/ui.jsx";
 import { PullSpinner } from "./components/PullSpinner.jsx";
 import { isStandalone, useBackButton, useOnline, usePullToRefresh } from "./lib/mobile.js";
 import { rejectText, stampAction, useServerSync } from "./lib/sync.js";
-import { Gu, dmThreadKey, shopThreadKey } from "./config/constants.js";
+import { Gu, dmThreadKey, isNoCap, shopThreadKey } from "./config/constants.js";
 import { CartDrawer } from "./modals/CartDrawer.jsx";
 import { ModalRouter } from "./modals/ModalRouter.jsx";
 import { AdminPage } from "./pages/AdminPage.jsx";
@@ -167,7 +167,7 @@ export function App() {
   const [inboxMode, setInboxMode] = useState("chat"); // "chat" | "notify"
   const [notifyFilter, setNotifyFilter] = useState("all");
   const [chat, setChat] = useState(null); // { threadKey, shopId, buyerId, peerId, contextProductId, contextOrderId }
-  const [shopTab, setShopTab] = useState("orders");
+  const [shopTab, setShopTab] = useState("home");
   const [activeShopId, setActiveShopIdRaw] = useState(null);
   const [classFocus, setClassFocus] = useState(null); // v74: { classId, section } เปิดหน้าห้องเรียนที่บล็อกนั้น
   // v74: หน้าเต็มจอ (หน้าร้าน/สินค้า/งาน) ล็อกการเลื่อนของหน้าหลักไว้ ถ้าปิดสลับลำดับ ล็อกอาจค้างจนเลื่อนหน้าไม่ได้
@@ -465,7 +465,7 @@ export function App() {
 
   /** ซื้อเลย: ตรวจแบบเดียวกับใส่ตะกร้า แล้วเปิดหน้าสั่งซื้อของชิ้นนี้ชิ้นเดียว */
   const buyNow = useCallback(
-    (productId) => {
+    (productId, qty = 1) => {
       const product = data.products.find((p) => p.id === productId);
       if (!product || !isProductLive(product) || product.stock < 1) {
         toast("สินค้านี้ไม่พร้อมจำหน่ายแล้ว");
@@ -476,7 +476,9 @@ export function App() {
         return false;
       }
       setModalRaw(null);
-      setBuyNowLine({ productId, qty: 1 });
+      // v112: ซื้อเลยตามจำนวนที่เลือกจากหน้าสินค้า (จำกัดไม่เกินสต็อก)
+      const n = isNoCap(product) ? Math.max(1, qty) : Math.min(Math.max(1, qty), product.stock);
+      setBuyNowLine({ productId, qty: n });
       setCartOpen(true);
       return true;
     },

@@ -91,6 +91,11 @@ export function OrderCard({ order, compact = false }) {
   const threadKey = shopThreadKey(order.shopId, order.buyer);
   const unread = (data.notifications || []).some((n) => n.to === user.id && !n.read && n.type === "message" && n.threadKey === threadKey);
   const buyerCanConfirm = side === "buyer" && canChangeOrder(order, "delivered", "buyer");
+  // v112: บังคับยืนยันนัดรับก่อนจึงจะกด "ส่งมอบแล้ว" ได้ · ระหว่างรอ = สถานะ "กำลังนัด" แบบ Shopee
+  const apptConfirmed = (data.chatAppointments || []).some((x) => x.threadKey === threadKey && x.confirmed);
+  const awaitingAppt = order.status === "ready" && !apptConfirmed;
+  const dispStatus = awaitingAppt ? { label: "กำลังนัด", color: "yellow" } : status;
+  const blockHandoff = next && next[0] === "delivered" && awaitingAppt;
   const paidAt = pay.paidAt || order.history?.find((h) => h.status === "confirmed")?.date || null;
   const showSlip = () => setModal({ type: "media", mediaType: "image", url: pay.slipUrl, title: `สลิปจาก ${buyer?.name || "ผู้ซื้อ"}` });
 
@@ -110,7 +115,7 @@ export function OrderCard({ order, compact = false }) {
             </small>
           </span>
         </button>
-        <StatusChip color={status.color}>{status.label}</StatusChip>
+        <StatusChip color={dispStatus.color}>{dispStatus.label}</StatusChip>
       </header>
 
       <p className="order-card2-items">{order.items.map((it) => `${it.name} × ${it.qty}`).join(", ")}</p>
@@ -223,9 +228,15 @@ export function OrderCard({ order, compact = false }) {
 
       {side !== "viewer" && (
         <div className="order-card2-actions">
-          {next && (
+          {next && !blockHandoff && (
             <Button variant="black small" onClick={() => change(next[0], `อัปเดตเป็น "${ORDER_STATUS[next[0]].label}" แล้ว`)}>
               {next[1]}
+            </Button>
+          )}
+          {/* v112: ยังไม่ยืนยันนัดรับ = กดส่งมอบไม่ได้ ต้องไปนัดในแชทก่อน */}
+          {blockHandoff && (
+            <Button variant="black small" onClick={() => openChat({ shopId: order.shopId, buyerId: order.buyer, contextOrderId: order.id })}>
+              นัดรับก่อนส่งมอบ
             </Button>
           )}
           {buyerCanConfirm && (

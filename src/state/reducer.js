@@ -616,6 +616,11 @@ function reduce(state, action) {
       if (!allowed) return state;
       // ออเดอร์ที่จ่ายผ่านพร้อมเพย์ ร้านต้องยืนยันว่าเงินเข้าก่อน (PAY_CHECK) ถึงจะรับออเดอร์ได้
       if (order.status === "awaiting" && order.payment?.method === "promptpay" && order.payment.status !== "paid") return state;
+      // v112: ร้านต้องมีนัดรับที่ยืนยันแล้วก่อนจึงจะกด "ส่งมอบแล้ว" ได้ (ผู้ซื้อยืนยันรับเองได้ตามปกติ)
+      if (action.status === "delivered" && side === "shop" && order.status === "ready") {
+        const tk = shopThreadKey(order.shopId, order.buyer);
+        if (!(a.chatAppointments || []).some((x) => x.threadKey === tk && x.confirmed)) return state;
+      }
       order.status = action.status;
       order.updatedAt = ct();
       (order.history ||= []).push({ status: action.status, by: action.user, date: ct() });

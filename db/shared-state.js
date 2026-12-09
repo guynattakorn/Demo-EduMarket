@@ -821,6 +821,10 @@ function reduce(state, action) {
       const allowed = side && canChangeOrder(order, action.status, side);
       if (!allowed) return state;
       if (order.status === "awaiting" && order.payment?.method === "promptpay" && order.payment.status !== "paid") return state;
+      if (action.status === "delivered" && side === "shop" && order.status === "ready") {
+        const tk = shopThreadKey(order.shopId, order.buyer);
+        if (!(a.chatAppointments || []).some((x) => x.threadKey === tk && x.confirmed)) return state;
+      }
       order.status = action.status;
       order.updatedAt = ct();
       (order.history ||= []).push({ status: action.status, by: action.user, date: ct() });

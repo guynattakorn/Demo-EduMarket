@@ -151,3 +151,14 @@
 
 /* v112: ป้ายบอกฝั่งร้านว่าลูกค้าทักมาจากสินค้าชิ้นไหน */
 .chat-context-from { display: block; font-style: normal; font-size: 11px; font-weight: 700; color: var(--brand-ink, #3a7d2c); letter-spacing: .01em; }
+
+/* v112: ออเดอร์ย้ายไปเป็นปุ่มบนหัวร้าน + หน้าแยก · เมนูจัดการเหลือคอลัมน์เดียว */
+.shop-menu-grid.is-one { grid-template-columns: minmax(0, 1fr); }
+.sp-actions .btn .sp-btn-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; margin-left: 5px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; font-weight: 800; line-height: 1; }
+
+/* v112: ช่องเลือกจำนวนบนแถบซื้อหน้าสินค้า */
+.pp-qty { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; height: 50px; padding: 0 4px; border: 1.5px solid #e5e7eb; border-radius: 8px; background: #fff; }
+.pp-qty button { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 42px; border: 0; background: none; color: #111; cursor: pointer; border-radius: 6px; }
+.pp-qty button:disabled { color: #cbd0d6; cursor: default; }
+.pp-qty button:not(:disabled):hover { background: var(--surface-2, #f3f4f1); }
+.pp-qty strong { min-width: 26px; text-align: center; font-size: 16px; font-weight: 700; }

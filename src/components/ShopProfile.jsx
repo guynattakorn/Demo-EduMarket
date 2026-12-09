@@ -13,6 +13,7 @@ import { Q } from "../state/context.js";
 import { na, soldCountMap } from "../state/selectors.js";
 import { Nt } from "../utils/format.js";
 import { freshDraftForNewProduct } from "../lib/setup-flow.js";
+import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 
 /** ภาพปก: รูปเดียวเต็มกว้าง (รูปสินค้าจริงของร้าน รูปแรกที่มี) ถ้ายังไม่มีรูปใช้สีพื้นตามโทนร้าน */
 function Cover({ shop, products }) {
@@ -125,8 +126,10 @@ function Reviews({ shop, stats }) {
 }
 
 export function ShopProfile({ shop, mine = false }) {
-  const { data, user, role, dispatch, setModal, openChat, toast, setTab, openNewProduct } = Q();
+  const { data, user, role, dispatch, setModal, openChat, toast, setTab, setShopTab, openNewProduct } = Q();
   const stats = na(data, shop.id);
+  // v112: จำนวนออเดอร์ที่ยังต้องส่ง → โชว์เป็นป้ายบนปุ่ม "ออเดอร์ร้าน"
+  const pendingOrders = data.orders.filter((o) => o.shopId === shop.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length;
   // v81: สินค้าที่รอแอดมินตรวจ เห็นเฉพาะคนในร้าน
   // v91: ขายดีขึ้นก่อน · 2 อันดับแรกที่ขายได้แล้วติดป้าย "คนสั่งเยอะ"
   const sold = soldCountMap(data);
@@ -182,6 +185,9 @@ export function ShopProfile({ shop, mine = false }) {
             <>
               <Button variant="primary" icon="plus" className="btn sp-btn-main" onClick={() => (freshDraftForNewProduct(user.id), openNewProduct())}>
                 เพิ่มสินค้า
+              </Button>
+              <Button variant="soft" icon="bag" className="btn sp-btn-2" onClick={() => (setModal(null), setShopTab("orders"))}>
+                ออเดอร์ร้าน{pendingOrders > 0 && <b className="sp-btn-badge tabular">{pendingOrders}</b>}
               </Button>
               <Button variant="soft" icon="settings" className="btn sp-btn-2" onClick={() => setModal({ type: "shopForm", id: shop.id })}>
                 แก้ไขร้าน

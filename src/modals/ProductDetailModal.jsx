@@ -252,6 +252,10 @@ export function ProductDetailModal({ id }) {
   };
   const inCart = cart.find((c) => c.productId === id)?.qty || 0;
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
+  // v112: เลือกจำนวนได้ตั้งแต่หน้าสินค้า (เดิมต้องกดใส่ตะกร้าทีละชิ้นแล้วไปปรับในตะกร้า)
+  const [qty, setQty] = useState(1);
+  const maxQty = isNoCap(product) ? 99 : Math.max(1, product.stock);
+  const clampQty = (n) => Math.min(maxQty, Math.max(1, n));
   const wished = product.wishedBy.includes(user.id);
   const deals = dealsOf(data, product, pricing);
   const toggle = (key) => setOpen((o) => ({ ...o, [key]: !o[key] }));
@@ -271,13 +275,13 @@ export function ProductDetailModal({ id }) {
     }
   };
   const addOne = () => {
-    if (inCart >= product.stock) return toast(`ในตะกร้ามีครบ ${product.stock} ชิ้นแล้ว`);
-    addToCart(id, 1);
+    if (!isNoCap(product) && inCart + qty > product.stock) return toast(`เหลือ ${product.stock} ชิ้น (ในตะกร้ามี ${inCart} แล้ว)`);
+    if (addToCart(id, qty)) setQty(1);
   };
-  // v60: ซื้อเลย = หน้าสั่งซื้อของชิ้นนี้ชิ้นเดียว (ของในตะกร้าไม่ถูกสั่งไปด้วย)
+  // v60: ซื้อเลย = หน้าสั่งซื้อของชิ้นนี้ชิ้นเดียว (ของในตะกร้าไม่ถูกสั่งไปด้วย) · v112: ตามจำนวนที่เลือก
   const buyNowClick = () => {
     if (unavailable) return;
-    openBuyNow(id);
+    openBuyNow(id, qty);
   };
 
   return (
@@ -483,6 +487,18 @@ export function ProductDetailModal({ id }) {
       {showBuy && (
         <footer className="pp-bar">
           {isMember && <p className="pp-own-bar">สินค้าของร้านคุณ ซื้อเองไม่ได้</p>}
+          {/* v112: เลือกจำนวนก่อนใส่ตะกร้า/ซื้อเลย */}
+          {!unavailable && !isMember && (
+            <div className="pp-qty" role="group" aria-label="จำนวน">
+              <button type="button" aria-label="ลดจำนวน" disabled={qty <= 1} onClick={() => setQty((n) => clampQty(n - 1))}>
+                <Icon name="minus" size={16} />
+              </button>
+              <strong className="tabular" aria-live="polite">{qty}</strong>
+              <button type="button" aria-label="เพิ่มจำนวน" disabled={qty >= maxQty} onClick={() => setQty((n) => clampQty(n + 1))}>
+                <Icon name="plus" size={16} />
+              </button>
+            </div>
+          )}
           <Button variant="outline" icon="cart" disabled={unavailable || isMember} onClick={addOne}>
             {inCart > 0 ? `ใส่ตะกร้า (${inCart})` : "ใส่ตะกร้า"}
           </Button>
