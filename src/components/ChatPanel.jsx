@@ -551,7 +551,9 @@ function AppointmentBar({ thread, activeOrder, editSignal = 0, onConfirm }) {
                   <Icon name="clock" size={15} /> {timeText(shown.time)}
                 </span>
                 {appt?.confirmed && <StatusChip color="green">ยืนยันแล้ว</StatusChip>}
-                {waitingForOther && <StatusChip color="yellow">{fromOrder ? "รอร้านยืนยัน" : "รออีกฝ่ายยืนยัน"}</StatusChip>}
+                {waitingForOther && <StatusChip color="yellow">{fromOrder ? "รอร้านยืนยัน" : "คุณเสนอ · รออีกฝ่ายยืนยัน"}</StatusChip>}
+                {/* v112: บอกชื่อคนเสนอ ให้รู้ว่าเป็นคำขอนัดจากอีกฝ่าย */}
+                {waitingForMe && <StatusChip color="blue">{fromOrder ? "ผู้ซื้อเลือกตอนสั่ง · รอคุณยืนยัน" : `${data.users.find((u) => u.id === appt?.proposedBy)?.name || "อีกฝ่าย"} เสนอ · รอคุณยืนยัน`}</StatusChip>}
               </>
             ) : (
               <span className="muted appt-chip">
