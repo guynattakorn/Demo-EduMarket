@@ -207,7 +207,6 @@ export function ShopFormModal({ id, invite, fresh }) {
             item: {
               id: newId,
               name: form.name.trim(),
-              tagline: form.tagline.trim(),
               emoji: form.emoji,
               color: form.color,
               logo: form.logo,
@@ -246,9 +245,6 @@ export function ShopFormModal({ id, invite, fresh }) {
         </div>
         <Field label="ชื่อร้าน">
           <input required value={form.name} onChange={set("name")} maxLength={40} />
-        </Field>
-        <Field label="สโลแกน">
-          <input value={form.tagline} onChange={set("tagline")} maxLength={80} placeholder="ไม่บังคับ" />
         </Field>
         {/* v81: เปลี่ยนเลขบัญชี / รูป QR พร้อมเพย์ได้จากตั้งค่าร้าน */}
         {shop && shop.members.includes(user.id) && (

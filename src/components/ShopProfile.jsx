@@ -162,7 +162,6 @@ export function ShopProfile({ shop, mine = false }) {
               <b>★ {stats.reviewCount ? stats.rating.toFixed(1) : "–"}</b>
             </span>
           </p>
-          {shop.tagline && <p className="sp-tagline">{shop.tagline}</p>}
           <div className="sp-avs">
             <span className="sp-avs-pics" aria-hidden="true">
               {shop.members.slice(0, 4).map((id) => (

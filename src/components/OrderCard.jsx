@@ -22,12 +22,15 @@ export const pickupLine = (o) => {
   return `${o.pickupType === "booth" ? "รับที่บูธ" : "นัดเจอที่"} ${o.pickup}${o.time ? ` · ${timeLabel(o.time)} น.` : ""}`;
 };
 
-/** ความคืบหน้า 3 ขั้น: รับออเดอร์ -> ทำเสร็จ -> ส่งมอบ */
-export function OrderProgress({ status }) {
-  const reached = ORDER_STEPS.findIndex((s) => s.status === status || s.also?.includes(status));
+/** ความคืบหน้า: รับออเดอร์ -> ทำเสร็จ -> ส่งมอบ
+ *  v109: จ่ายพร้อมเพย์ = มีขั้น "ตรวจสอบยอดเงิน" ก่อน (ร้านดูสลิปแล้วยืนยันยอด) */
+export function OrderProgress({ status, paid = null }) {
+  const steps = paid == null ? ORDER_STEPS : [{ status: "__pay", label: "ตรวจสอบยอดเงิน" }, ...ORDER_STEPS];
+  const at = ORDER_STEPS.findIndex((s) => s.status === status || s.also?.includes(status));
+  const reached = paid == null ? at : at >= 0 ? at + 1 : paid ? 0 : -1;
   return (
-    <ol className="order-steps" aria-label={`สถานะ: ${ORDER_STATUS[status]?.label || status}`}>
-      {ORDER_STEPS.map((step, i) => (
+    <ol className={"order-steps" + (steps.length === 4 ? " is-four" : "")} aria-label={`สถานะ: ${ORDER_STATUS[status]?.label || status}`}>
+      {steps.map((step, i) => (
         <li className={i <= reached ? "done" : i === reached + 1 ? "next" : ""} key={step.status}>
           <span className="order-step-dot">{i <= reached ? "✓" : i + 1}</span>
           <span className="order-step-label">{step.label}</span>
@@ -40,7 +43,7 @@ export function OrderProgress({ status }) {
 const PAY_TEXT = {
   slip_sent: ["ส่งสลิปแล้ว รอร้านตรวจยอด", "yellow"],
   not_received: ["ร้านยังไม่เห็นเงินเข้า", "red"],
-  paid: ["ตรวจสอบยอดเงินเรียบร้อย", "green"],
+  paid: ["ตรวจสอบยอดเงินแล้ว", "green"],
 };
 
 /** บรรทัดบอกวิธีจ่าย / สถานะเงิน · v98: ตรวจแล้วยังกดดูสลิปย้อนหลังได้ */
@@ -82,6 +85,7 @@ export function OrderCard({ order, compact = false }) {
   const threadKey = shopThreadKey(order.shopId, order.buyer);
   const unread = (data.notifications || []).some((n) => n.to === user.id && !n.read && n.type === "message" && n.threadKey === threadKey);
   const buyerCanConfirm = side === "buyer" && canChangeOrder(order, "delivered", "buyer");
+  const paidAt = pay.paidAt || order.history?.find((h) => h.status === "confirmed")?.date || null;
   const showSlip = () => setModal({ type: "media", mediaType: "image", url: pay.slipUrl, title: `สลิปจาก ${buyer?.name || "ผู้ซื้อ"}` });
 
   return (
@@ -105,9 +109,32 @@ export function OrderCard({ order, compact = false }) {
 
       <p className="order-card2-items">{order.items.map((it) => `${it.name} × ${it.qty}`).join(", ")}</p>
 
-      {order.payment && <PaymentLine pay={pay} onSlip={side !== "viewer" && !(side === "shop" && qrWaiting && !compact) ? showSlip : null} />}
+      {order.payment && <PaymentLine pay={pay} onSlip={side !== "viewer" && compact ? showSlip : null} />}
 
-      {order.status !== "awaiting" && !compact && <OrderProgress status={order.status} />}
+      {!compact && (order.status !== "awaiting" || pay.method === "promptpay") && (
+        <OrderProgress status={order.status} paid={pay.method === "promptpay" ? pay.status === "paid" : null} />
+      )}
+
+      {/* v109: ตรวจยอดแล้ว เก็บสลิปไว้ให้กดดูย้อนหลังได้ พร้อมยอดและเวลาที่ยืนยัน */}
+      {pay.method === "promptpay" && pay.status === "paid" && side !== "viewer" && !compact && (
+        <div className="pay-done">
+          {pay.slipUrl && (
+            <div className="pay-done-slip">
+              <img src={pay.slipUrl} alt="สลิปโอนเงิน" />
+              <button type="button" onClick={showSlip}>
+                ตรวจสอบสลิป
+              </button>
+            </div>
+          )}
+          <div className="pay-done-main">
+            <strong>ตรวจสอบยอดเงินแล้ว</strong>
+            <p>
+              ยืนยันยอด <b className="tabular">{Nt(pay.amount ?? total)} บาท</b>
+              {paidAt && ` · ${Pt(paidAt)} ${fmtTime(paidAt)}`}
+            </p>
+          </div>
+        </div>
+      )}
       {order.status === "awaiting" && !compact && !qrWaiting && <p className="order-waiting">รอร้านค้ายืนยันคำสั่งซื้อ</p>}
 
       {/* ร้าน: ดูสลิป แล้วกดยืนยันว่าเงินเข้าแล้ว */}

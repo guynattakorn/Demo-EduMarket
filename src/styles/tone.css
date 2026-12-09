@@ -2952,3 +2952,35 @@ body.lp-plain::after { background: none; }
 .lp-detail-h h2 { margin: 0; font-size: 21px; font-weight: 800; }
 .lp-tabs { background: #fff; border-radius: var(--radius); }
 .lp-detail > .lp-groups { gap: 22px; }
+
+/* v109: ตรวจยอดเงินแล้ว (สลิป + ยอด + เวลา) และ timeline 4 ขั้น */
+.order-steps.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.pay-done { display: flex; gap: 14px; align-items: flex-start; padding: 12px; border-radius: var(--radius-sm); background: #e6f6ee; border: 1px solid #b7e4cc; }
+.pay-done-slip { flex: none; width: 96px; display: grid; gap: 6px; padding: 6px; border-radius: 12px; background: #fff; }
+.pay-done-slip img { width: 100%; height: 110px; object-fit: cover; border-radius: 8px; }
+.pay-done-slip button { border: 0; border-radius: 8px; padding: 6px 4px; background: var(--surface-2); font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink); cursor: pointer; }
+.pay-done-main { min-width: 0; display: grid; gap: 6px; padding-top: 2px; }
+.pay-done-main strong { font-size: 16px; color: #0e7a55; }
+.pay-done-main p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+
+/* v109: ตัวกรองแชท 2×2 (ปุ่มใหญ่ ตัวที่เลือกพื้นดำ) */
+.chat-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chat-filter button { min-height: 44px; padding: 8px 10px; border-radius: 12px; border: 1px solid rgb(17 19 21 / 0.1); background: #fff; font: inherit; font-size: 14px; font-weight: 700; color: var(--ink-2); cursor: pointer; }
+.chat-filter button.selected { background: #111315; border-color: #111315; color: #fff; }
+.chat-filter button:not(.selected):hover { background: var(--surface-2); }
+
+/* v109: ห้องแจ้งเตือนจากระบบ เป็นการ์ดเต็มความกว้าง รวมเรื่องเดียวกันเป็นการ์ดเดียว */
+.sys-list { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px; background: #eceef3; }
+.sys-card { flex: none; border-radius: 14px; background: #fff; box-shadow: 0 1px 2px rgb(17 19 21 / 0.06); overflow: hidden; }
+.sys-card-main { display: grid; grid-template-columns: auto 1fr auto; grid-template-areas: "ic body count" "ic body go"; column-gap: 12px; row-gap: 6px; width: 100%; padding: 16px 18px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.sys-card-icon { grid-area: ic; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: #efeafc; color: #6b46c1; }
+.sys-card-body { grid-area: body; min-width: 0; display: grid; gap: 4px; }
+.sys-card-kind { font-size: 12.5px; color: var(--muted); }
+.sys-card-body b { font-size: 16px; font-weight: 800; }
+.sys-card-text { font-size: 14.5px; color: var(--ink-2); overflow-wrap: anywhere; }
+.sys-card-time { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.sys-card-count { grid-area: count; justify-self: end; align-self: start; padding: 3px 10px; border-radius: 999px; background: var(--surface-2); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.sys-card-go { grid-area: go; justify-self: end; align-self: end; font-size: 13px; font-weight: 700; color: #4d6b00; white-space: nowrap; }
+.sys-card-list { list-style: none; margin: 0; padding: 0 18px 12px 70px; display: grid; gap: 2px; }
+.sys-card-list button { display: flex; justify-content: space-between; gap: 10px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: var(--surface-2); font: inherit; font-size: 13.5px; color: var(--ink); text-align: left; cursor: pointer; }
+.sys-card-list small { flex: none; color: var(--muted); }

@@ -316,15 +316,14 @@ const qMaxOf = (be) => (be && !be.none && be.units > Q_MAX * 0.85 ? niceMax(be.u
 /* ทำไว้ Q ชิ้น มีคนอยากซื้อ D ชิ้น: ของเหลือ (ขาดทุนจริง) กับขายขาด (ค่าเสียโอกาส) */
 function caseLab(P0, V, F, Q, D, top, who = '') {
   const sold = Math.min(Q, D), left = Q - sold, miss = D - sold, c = r2(P0 - V);
-  const waste = r2(left * V), lost = r2(miss * Math.max(c, 0)), pf = r2(outcome(P0, V, F, Q, D));
+  const waste = r2(left * V), lost = r2(miss * Math.max(c, 0));
   const w = (n) => `${((n / top) * 100).toFixed(2)}%`;
   const bars = `<div class="bars">
     <div class="bar-r"><span class="bar-l">${who ? `${who}ทำ` : 'ทำไว้'}</span><div class="bar-t"><i class="sold" style="width:${w(sold)}"></i>${left ? `<i class="left" style="width:${w(left)}"></i>` : ''}</div><span class="bar-n">${Q}</span></div>
     <div class="bar-r"><span class="bar-l">คนอยากซื้อ</span><div class="bar-t"><i class="sold" style="width:${w(sold)}"></i>${miss ? `<i class="miss" style="width:${w(miss)}"></i>` : ''}</div><span class="bar-n">${D}</span></div>
-    <div class="bar-k"><span><i class="sold"></i>ขายได้ ${sold}</span>${left ? `<span><i class="left"></i>ทำเกิน ${left} (ของเหลือ)</span>` : ''}${miss ? `<span><i class="miss"></i>ทำขาด ${miss} (ไม่มีของให้)</span>` : ''}</div></div>`;
+    <div class="bar-k">${left ? `<span><i class="left"></i>ทำเกิน ${left} (ของเหลือ)</span>` : ''}${miss ? `<span><i class="miss"></i>ทำขาด ${miss} (ไม่มีของให้)</span>` : ''}</div></div>`;
   const tile = (cls, on, head, name, line, val) => `<div class="case ${cls} ${on ? 'on' : 'off'}"><p class="case-k">${head}</p><p class="case-n">${name}</p><p class="case-l">${line}</p><p class="case-v">${val}</p></div>`;
   return `${bars}<div class="cases">
     ${tile('waste', left > 0, 'ทำเกิน', 'ขาดทุนจากของเหลือ', left > 0 ? `${who || ''}ทำเกิน ${left} ชิ้น ของเหลือ ค่าวัตถุดิบที่จ่ายไปไม่ได้คืน` : 'ไม่ได้ทำเกิน ของไม่เหลือ', left > 0 ? `เสียไป ${fmt(waste)} บาท` : '0 บาท')}
-    ${tile('miss', miss > 0, 'ทำขาด', 'ค่าเสียโอกาส', miss > 0 ? `${who || ''}ทำขาด ${miss} ชิ้น มีคนอยากซื้อแต่ไม่มีของให้` : 'ไม่ได้ทำขาด ทุกคนได้ของ', miss > 0 ? `พลาดกำไร ${fmt(lost)} บาท` : '0 บาท')}</div>
-    <div class="sumline"><span>${who ? `${who} ` : ''}รอบนี้ หักต้นทุนทั้งหมดแล้ว</span><b class="${sgnCls(pf)}">${sgnBt(pf)}</b></div>`;
+    ${tile('miss', miss > 0, 'ทำขาด', 'ค่าเสียโอกาส', miss > 0 ? `${who || ''}ทำขาด ${miss} ชิ้น มีคนอยากซื้อแต่ไม่มีของให้` : 'ไม่ได้ทำขาด ทุกคนได้ของ', miss > 0 ? `พลาดกำไร ${fmt(lost)} บาท` : '0 บาท')}</div>`;
 }

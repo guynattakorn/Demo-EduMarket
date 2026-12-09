@@ -22,7 +22,6 @@ export function ShopCard({ shop, editable = false }) {
             <StatusChip color={members.length > 1 ? "violet" : "gray"}>{members.length > 1 ? "ร้านกลุ่ม" : "ร้านเดี่ยว"}</StatusChip>
             {allBadges && <StatusChip color="lime">อ่านคู่มือเสริมครบ</StatusChip>}
           </div>
-          {shop.tagline && <p className="muted">{shop.tagline}</p>}
           <div className="shopcard-members">
             {members.map((m) => (
               <span key={m.id}>

@@ -44,7 +44,7 @@ export function MarketPage() {
         .filter(isShopOpen)
         .map((shop) => {
           const members = (shop.members || []).map((id) => data.users.find((member) => member.id === id)).filter(Boolean);
-          const shopText = [shop.name, shop.tagline, shop.boothLocation, ...members.map((member) => member.name)]
+          const shopText = [shop.name, shop.boothLocation, ...members.map((member) => member.name)]
             .filter(Boolean)
             .join(" ")
             .toLowerCase();
@@ -235,7 +235,7 @@ export function MarketPage() {
                   <ShopLogo shop={shop} className="market-shop-logo" />
                   <span className="market-shop-copy">
                     <strong className="truncate">{shop.name}</strong>
-                    <small className="truncate">{shop.tagline || `${members.length} สมาชิก`}</small>
+                    <small className="truncate">{`${members.length} สมาชิก`}</small>
                   </span>
                 </button>
                 <button type="button" className="market-shop-more" onClick={() => setModal({ type: "store", id: shop.id })}>

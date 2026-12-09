@@ -187,7 +187,14 @@ function qtyReady() {
       </div>
       ${exBox(`ราคา 20 บาท ต้นทุนต่อชิ้น 8 บาท มีคนอยากซื้อ ${EXD} ชิ้น`, `${P('made', exCasePart())}${slider('lab.diff', 'ร้านตัวอย่างทำเกินหรือทำขาดกี่ชิ้น', -15, 15, 1, diffTxt)}`, 'ร้านสมมติ ไม่ใช่ร้านเรา')}`)}
     ${mine('จำนวนที่จะทำ', `<div class="card">${stepper('d.qtyR', `จะทำ${esc(NM())}ไว้รอบแรก`, { min: 0, max: 9999, suf: 'ชิ้น' })}${P('qr', qtyRPart())}</div>
-      ${ok ? `<div class="card our-case"><p class="mh0"><span class="pill-ours">ร้านเรา</span>ถ้าคนอยากซื้อ${esc(NM())} ไม่เท่ากับที่ร้านเราทำ</p><p class="hint0">คิดจากราคาและต้นทุนของร้านเรา ร้านเราทำขาด 1 ชิ้น พลาดกำไร ${fmt(p.P - p.V)} บาท ร้านเราทำเกิน 1 ชิ้น เสียค่าวัตถุดิบ ${fmt(p.V)} บาท</p>${P('mycase', myCasePart())}${slider('lab.myDiff', 'ร้านเราทำเกินหรือทำขาดกี่ชิ้น', myDiffRange(Q)[0], myDiffRange(Q)[1], 1, diffTxt, S.lab.myDiff == null ? 0 : S.lab.myDiff)}</div>` : ''}`)}</div>`;
+      ${ok ? `<div class="card our-case"><span class="pill-ours">ร้านเรา</span><p class="mh0 our-q">ถ้าคนอยากซื้อ${esc(NM())} ไม่เท่ากับที่ร้านเราทำ</p><p class="hint0">${overUnderTxt(p.P - p.V, p.V)}</p>${P('mycase', myCasePart())}${slider('lab.myDiff', 'ร้านเราทำเกินหรือทำขาดกี่ชิ้น', myDiffRange(Q)[0], myDiffRange(Q)[1], 1, diffTxt, S.lab.myDiff == null ? 0 : S.lab.myDiff)}</div>` : ''}`)}</div>`;
+}
+/* v108: แนวคิดทำเกินกับทำขาด เทียบจากตัวเลขของร้านเรา (กำไรต่อชิ้น c กับต้นทุนต่อชิ้น v) */
+function overUnderTxt(c, v) {
+  const nums = `ร้านเราทำเกิน 1 ชิ้น เสียค่าวัตถุดิบ ${fmt(v)} บาท ทำขาด 1 ชิ้น พลาดกำไร ${fmt(c)} บาท`;
+  if (c > v) return `ทำเกินจนของเหลือ อาจดีกว่าทำขาดก็ได้ ${nums} ทำเผื่อไว้นิดหน่อยจึงคุ้มกว่า`;
+  if (c < v) return `ทำเกินไม่ได้ดีกว่าทำขาดเสมอไป ${nums} ทำพอดีหรือน้อยไว้ก่อนจึงเสียน้อยกว่า`;
+  return `${nums} เสียเท่ากัน ทำให้ใกล้จำนวนที่คิดว่าขายได้ที่สุด`;
 }
 /* v81: เรื่องการรับจองเขียนใหม่ ให้เห็นเป็นลำดับเวลา และแยกคำอธิบายตามที่มาของของ (ทำเอง / ซื้อมาขาย) */
 const BUY = () => false; /* v89: ไม่ถามที่มาของของแล้ว ใช้คำอธิบายแบบทำเองเสมอ */

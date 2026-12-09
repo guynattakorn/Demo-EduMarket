@@ -1,7 +1,7 @@
 // components/ChatPanel.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { formatPhone, phoneOfUser } from "../lib/phone.js";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CUSTOM_OPTION, MEETUP_POINTS, ORDER_STATUS, PICKUP_TIMES, timeLabel } from "../config/constants.js";
 import { activeOrderBetween, describeThread, threadMessages, threadsForUser } from "../lib/chat.js";
 import { orderTotal, productPricing } from "../lib/pricing.js";
@@ -17,11 +17,14 @@ import { Button, EmptyState, Icon, StatusChip } from "./ui.jsx";
 
 const ROLE_FILTERS = [
   ["all", "ทั้งหมด"],
-  ["buyer", "ผู้ซื้อ"],
-  ["shop", "ร้านค้า"],
+  ["buyer", "แชทคำสั่งซื้อ"],
+  ["shop", "แชทร้านของฉัน"],
   ["teacher", "ครู"],
 ];
 const matchRole = (t, f) => f === "all" || (f === "teacher" ? t.kind === "dm" && t.peer?.role === "teacher" : t.as === f);
+
+/** ป้ายบอกที่มาของแจ้งเตือนในห้องระบบ */
+const SYS_KIND = { teacher: "จากคุณครู", order: "คำสั่งซื้อ", review: "รีวิว", promo: "โปรโมชัน", follow: "ผู้ติดตาม", report: "รายงาน" };
 
 /** ห้อง "แจ้งเตือนจากระบบ": งานจากอาจารย์ คำสั่งซื้อ ฯลฯ ส่งเข้ามาเหมือนข้อความแชท ปักไว้บนสุดเสมอ */
 const SYSTEM_KEY = "system";
@@ -89,7 +92,7 @@ export function ChatPanel() {
             <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาแชท" aria-label="ค้นหาแชท" />
           </label>
           {role === "student" && (
-            <div className="pill-row" role="tablist" aria-label="กรองห้องแชท">
+            <div className="chat-filter" role="tablist" aria-label="กรองห้องแชท">
               {ROLE_FILTERS.map(([key, label]) => (
                 <button role="tab" aria-selected={roleFilter === key} className={"f-" + key + (roleFilter === key ? " selected" : "")} onClick={() => setRoleFilter(key)} key={key}>
                   {label}
@@ -151,6 +154,17 @@ export function ChatPanel() {
 function SystemRoom({ thread, onBack }) {
   const ctx = Q();
   const endRef = useRef(null);
+  const [openKey, setOpenKey] = useState(null);
+  // v109: แจ้งเตือนเรื่องเดียวกัน (ชนิด + หัวข้อเดียวกัน) รวมเป็นการ์ดเดียว เรียงตามอันล่าสุดของแต่ละกลุ่ม
+  const groups = useMemo(() => {
+    const by = new Map();
+    thread.list.forEach((n) => {
+      const key = `${n.type}|${n.title}`;
+      if (!by.has(key)) by.set(key, { key, items: [] });
+      by.get(key).items.push(n);
+    });
+    return [...by.values()].sort((a, b) => new Date(a.items[a.items.length - 1].date) - new Date(b.items[b.items.length - 1].date));
+  }, [thread.list]);
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
   }, [thread.list.length]);
@@ -166,21 +180,41 @@ function SystemRoom({ thread, onBack }) {
           <span className="thread-tag system">{thread.label}</span>
         </div>
       </header>
-      <div className="chat-messages" role="log" aria-live="polite">
-        {thread.list.map((n) => (
-          <div className="bubble-row theirs" key={n.id}>
-            <button type="button" className="bubble sys-bubble" onClick={() => openNotification(ctx, n)}>
-              <span className="sys-bubble-head">
-                <Icon name={notificationIcon(n)} size={14} />
-                <b>{n.title}</b>
-              </span>
-              {n.text && <p>{n.text}</p>}
-              <small className="bubble-time">
-                {timeAgo(n.date)} · กดเพื่อเปิดดู
-              </small>
-            </button>
-          </div>
-        ))}
+      <div className="chat-messages sys-list" role="log" aria-live="polite">
+        {groups.map((g) => {
+          const n = g.items[g.items.length - 1];
+          const many = g.items.length > 1;
+          const open = openKey === g.key;
+          return (
+            <div className="sys-card" key={g.key}>
+              <button type="button" className="sys-card-main" onClick={() => (many ? setOpenKey(open ? null : g.key) : openNotification(ctx, n))} aria-expanded={many ? open : undefined}>
+                <span className="sys-card-icon" aria-hidden="true">
+                  <Icon name={notificationIcon(n)} size={18} />
+                </span>
+                <span className="sys-card-body">
+                  {SYS_KIND[n.type] && <small className="sys-card-kind">{SYS_KIND[n.type]}</small>}
+                  <b>{n.title}</b>
+                  {n.text && <span className="sys-card-text">{n.text}</span>}
+                  <small className="sys-card-time">{many ? `ล่าสุด ${timeAgo(n.date)}` : timeAgo(n.date)}</small>
+                </span>
+                {many && <span className="sys-card-count">{g.items.length} รายการ</span>}
+                <span className="sys-card-go">{many ? (open ? "ซ่อน" : "แตะเพื่อดูทั้งหมด") : "กดเพื่อเปิดดู"}</span>
+              </button>
+              {many && open && (
+                <ul className="sys-card-list">
+                  {[...g.items].reverse().map((it) => (
+                    <li key={it.id}>
+                      <button type="button" onClick={() => openNotification(ctx, it)}>
+                        <span className="truncate">{it.text || it.title}</span>
+                        <small>{timeAgo(it.date)}</small>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          );
+        })}
         <div ref={endRef} />
       </div>
       <p className="sys-note">ข้อความจากระบบ ตอบกลับไม่ได้</p>
