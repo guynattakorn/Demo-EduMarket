@@ -120,8 +120,13 @@ function compare(ours, peers) {
   const below = values.filter((v) => v < ours).length;
   const equal = values.filter((v) => v === ours).length;
   const position = (below + equal / 2) / values.length;
+  const med = median(values);
+  // เท่ากับหรือใกล้ค่ากลางมาก (ห่างไม่เกิน 2%) = ใกล้เคียง เช่น รีวิว 4.5 กับค่ากลาง 4.5 ไม่นับว่า "ต่ำกว่า"
+  // และจะบอกว่าต่ำกว่า/สูงกว่าได้ ก็ต่อเมื่อตัวเลขต่ำกว่า/สูงกว่าค่ากลางจริง
+  const near = Math.abs(ours - med) <= Math.abs(med) * 0.02 + 1e-9;
+  const verdict = near ? "mid" : position >= 2 / 3 && ours > med ? "high" : position <= 1 / 3 && ours < med ? "low" : "mid";
   return {
-    verdict: position >= 2 / 3 ? "high" : position <= 1 / 3 ? "low" : "mid",
+    verdict,
     n: values.length,
     peers: list,
     median: median(values),

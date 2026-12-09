@@ -1,6 +1,6 @@
 // components/LearningLoop.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// Modern Clean Realtime Learning Loop (Hero Financial Card + Art Action Banner + Unified Customer Insights + Gemini AI Coach)
+// v100: Learning Loop แบบหน้าแยกกลุ่ม (สรุปรอบนี้ · ข้อมูลการขายรอบนี้) ตามภาพใน EduMarket-learning-loop-latest.zip
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Q } from "../state/context.js";
 import { Art } from "./Art.jsx";
@@ -15,6 +15,8 @@ import {
   hasValue,
   saleModeLabel,
 } from "../lib/learning-loop.js";
+import { WEEK_FULL, dailyUnits, liveRoundOf, roundHistory, roundLines, slotUnits, topOf, weekdayUnits } from "../lib/loop-data.js";
+import { LoopHead, LoopNote, MoneyBars, VBars, baht, signedBaht } from "./LoopUI.jsx";
 
 function getDynamicQuickQuestions(tag) {
   if (tag === "สต็อกใกล้หมด") {
@@ -223,205 +225,94 @@ export function AiSourceBadge({ source, small = false }) {
   );
 }
 
-export function LearningLoop({ shop, initialProductId, selectedProductId, hideProductPicker = false, readOnly = false }) {
-  const { data, dispatch, toast, setModal, user } = Q();
-  const products = useMemo(() => data.products.filter((p) => p.shopId === shop.id), [data.products, shop.id]);
-  const allRounds = useMemo(
-    () => (data.sellingRounds || []).filter((r) => r.shopId === shop.id),
-    [data.sellingRounds, shop.id],
-  );
 
-  const defaultProductId = useMemo(() => {
-    if (selectedProductId && products.some((p) => p.id === selectedProductId)) return selectedProductId;
-    if (initialProductId && products.some((p) => p.id === initialProductId)) return initialProductId;
-    const withRound = products.find((p) => allRounds.some((r) => r.productId === p.id));
-    return withRound?.id || products[0]?.id || "";
-  }, [products, allRounds, initialProductId, selectedProductId]);
+/* =====================================================================
+   v100: Learning Loop แบบใหม่ — หน้ากลุ่ม "สรุปรอบนี้" และ "ข้อมูลการขายรอบนี้"
+   ===================================================================== */
 
-  const [localProductId, setLocalProductId] = useState(defaultProductId);
-  const productId = selectedProductId && products.some((p) => p.id === selectedProductId) ? selectedProductId : localProductId;
-  useEffect(() => {
-    if (!products.some((p) => p.id === localProductId)) {
-      setLocalProductId(defaultProductId);
-    }
-  }, [products, localProductId, defaultProductId]);
-
-  const product = products.find((p) => p.id === productId);
-  const existingRecord = useMemo(
-    () =>
-      allRounds
-        .filter((r) => r.productId === productId)
-        .sort((a, b) => Number(b.roundNo || 0) - Number(a.roundNo || 0))[0] || null,
-    [allRounds, productId],
-  );
-
-  const liveRecord = useMemo(() => {
+/** ข้อมูลรอบนี้ของสินค้า 1 ชิ้น (ใช้ทั้งแถวในหน้าหลักและหน้ากลุ่ม) */
+export function useRoundData(shop, product) {
+  const { data } = Q();
+  return useMemo(() => {
     if (!product) return null;
-    if (existingRecord) {
-      return {
-        ...existingRecord,
-        status: "active",
-        startedAt: null,
-        archivedOrders: null,
-        funnel: null,
-        price: hasValue(product.price) ? Number(product.price) : existingRecord.price,
-      };
-    }
-    return {
-      ...buildDefaultRoundFromProduct(product, 1),
-      id: `live-${product.id}`,
-      status: "active",
-      startedAt: null,
-      archivedOrders: null,
-      funnel: null,
-    };
-  }, [existingRecord, product]);
-
-  if (!products.length) {
-    return (
-      <EmptyState icon="chart" hint="เพิ่มสินค้าในร้านก่อนเพื่อเริ่มดูสรุปผลแบบเรียลไทม์">
-        ยังไม่มีสินค้าสำหรับสรุปผล
-      </EmptyState>
-    );
-  }
-
-  return (
-    <div className="ll2-wrap">
-      {/* Clear Labeled Shop Product Switcher */}
-      {!hideProductPicker && products.length > 1 && (
-        <div className="ll2-prod-card">
-          <div className="ll2-prod-card-head">
-            <span>สินค้าในร้าน ({products.length})</span>
-            <small>แตะเพื่อดูรายสินค้า</small>
-          </div>
-          <div className="ll2-prod-bar" role="tablist" aria-label="เลือกสินค้าในร้าน">
-            {products.map((p) => {
-              const isActive = p.id === productId;
-              return (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  className={"ll2-prod-pill" + (isActive ? " active" : "")}
-                  onClick={() => setLocalProductId(p.id)}
-                >
-                  {p.image ? (
-                    <img src={p.image} alt="" className="ll2-prod-thumb" />
-                  ) : (
-                    <span className="ll2-prod-dot" aria-hidden="true">🛍️</span>
-                  )}
-                  <span className="truncate">{p.name}</span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {liveRecord && (
-        <LearningLoopSections
-          key={product?.id || liveRecord.id}
-          shop={shop}
-          round={liveRecord}
-          hasSavedRecord={Boolean(existingRecord)}
-          product={product}
-          state={data}
-          user={user}
-          setModal={setModal}
-          dispatch={dispatch}
-          toast={toast}
-          readOnly={readOnly}
-        />
-      )}
-    </div>
-  );
+    const live = liveRoundOf(data, product);
+    const round = live.round;
+    const m = deriveRoundMetrics(data, round, product);
+    const funnel = computeRealFunnel(data, shop.id, product, m.orderedQty);
+    const audience = computeRealBuyerDemographics(data, shop.id, product.id);
+    const pb = payback(m);
+    // ใช้จุดคืนทุนเดียวกับหัวข้อ "รอบนี้เป็นยังไง" ไม่ให้สองที่พูดไม่ตรงกัน
+    const diagnosis = diagnoseProductAction({ ...m, funnel, breakEvenQty: pb ? pb.target : m.breakEvenQty }, product);
+    const lines = roundLines(data, round);
+    return { round, saved: live.saved, m, funnel, audience, diagnosis, lines };
+  }, [data, shop.id, product]);
 }
 
-function LearningLoopSections({ shop, round, hasSavedRecord, product, state, setModal, dispatch, toast, readOnly = false }) {
-  const m = useMemo(() => deriveRoundMetrics(state, round, product), [state, round, product]);
-  const realFunnel = useMemo(
-    () => (product ? computeRealFunnel(state, shop.id, product, m.orderedQty) : m.funnel),
-    [state, shop.id, product, m.orderedQty, m.funnel],
-  );
-  const realAudience = useMemo(
-    () => (product ? computeRealBuyerDemographics(state, shop.id, product.id) : null),
-    [state, shop.id, product],
-  );
-  const diagnosis = useMemo(
-    () => diagnoseProductAction({ ...m, funnel: realFunnel }, product),
-    [m, realFunnel, product],
-  );
-  const productExperiments = useMemo(
-    () => (state.experiments || []).filter((e) => e.productId === product?.id),
-    [state.experiments, product?.id],
-  );
-  const latestExp = productExperiments[0] || null;
+/** จุดคืนทุนของรอบนี้จากเงินจริง: ยังขาดทุนอยู่ X บาท = ต้องขายอีก ceil(X ÷ ราคา) ชิ้น
+ *  (ไม่มีต้นทุนรวม ใช้จุดคุ้มทุนจากแผนแทน) */
+export function payback(m) {
+  if (hasValue(m.netProfit) && m.price > 0) {
+    const remain = m.netProfit < 0 ? Math.ceil(-m.netProfit / m.price) : 0;
+    return { remain, target: m.soldQty + remain };
+  }
+  if (hasValue(m.breakEvenQty)) return { remain: Math.max(0, m.breakEvenQty - m.soldQty), target: m.breakEvenQty };
+  return null;
+}
 
-  const openEditProduct = () => {
-    if (!product) return;
-    setModal({ type: "productForm", shopId: shop.id, id: product.id });
+/** ประโยคสรุปรอบนี้ 1 บรรทัด เช่น "ขายอีก 7 แพ็ก ก็คืนทุน" */
+export function roundHeadline(d) {
+  if (!d) return "";
+  const { m } = d;
+  if (!m.orderedQty && !m.soldQty) return "ยังไม่มีคนสั่ง";
+  const pb = payback(m);
+  if (!pb) return `ขายแล้ว ${fmtUnit(m.soldQty, m.unit)} · ยังไม่ได้ใส่ต้นทุน`;
+  if (pb.remain > 0) return `ขายอีก ${fmtUnit(pb.remain, m.unit)} ก็คืนทุน`;
+  return hasValue(m.netProfit) && m.netProfit > 0 ? `คืนทุนแล้ว กำไร ${signedBaht(m.netProfit)}` : "คืนทุนแล้ว";
+}
+
+/** ผลเงินรอบนี้ 1 บรรทัด */
+export function moneyHeadline(m) {
+  if (!hasValue(m.totalCost)) return { title: "รอบนี้ยังไม่ได้ใส่ต้นทุน", sub: `เงินเข้า ${baht(m.revenue)}` };
+  const net = Math.round((m.revenue - m.totalCost) * 100) / 100;
+  return {
+    title: net < 0 ? "รอบนี้ขาดทุน" : net > 0 ? "รอบนี้ได้กำไร" : "รอบนี้เท่าทุน",
+    sub: `เงินเข้า ${baht(m.revenue)} · เงินออก ${baht(m.totalCost)} · ${signedBaht(net)}`,
+    net,
   };
+}
 
+/** หน้า "สรุปรอบนี้": รอบนี้เป็นยังไง · ทำอะไรต่อดี · ลูกค้า · สรุปผลโดย AI */
+export function RoundSummaryPage({ shop, product, readOnly = false }) {
+  const { data, dispatch, toast, setModal } = Q();
+  const d = useRoundData(shop, product);
   const [aiBusy, setAiBusy] = useState(false);
   const [localAi, setLocalAi] = useState(null);
   const [chatBusy, setChatBusy] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatHistory, setChatHistory] = useState([]);
+  const [openAi, setOpenAi] = useState(null);
+  const [showBuyers, setShowBuyers] = useState(false);
   const chatEndRef = useRef(null);
-
   useEffect(() => {
-    if (chatHistory.length > 0) {
-      chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    }
+    if (chatHistory.length > 0) chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [chatHistory.length, chatBusy]);
+  if (!d) return null;
+  const { round, m, funnel, audience, diagnosis } = d;
+  const experiments = (data.experiments || []).filter((e) => e.productId === product.id);
 
-  const buildAiPayload = () => ({
+  const payload = () => ({
     roundId: round.id,
     roundNo: round.roundNo,
-    productName: product?.name || "สินค้า",
+    productName: product.name,
     saleMode: round.saleMode,
     unitLabel: m.unit,
-    plan: {
-      price: m.price,
-      expectedDemand: m.targetSales,
-      preparedQty: round.readyPlan?.preparedQty ?? null,
-      bookingCap: round.preorderPlan?.bookingCap ?? null,
-    },
-    cost: {
-      variablePerUnit: m.cost.variablePerUnit,
-      fixedCost: m.cost.fixedCost,
-      contributionPerUnit: m.cost.contributionPerUnit,
-      breakEvenUnits: m.breakEvenQty,
-      costsChecked: m.cost.costsChecked,
-    },
-    orders: {
-      orderedUnits: m.orderedQty,
-      deliveredUnits: m.soldQty,
-      pendingUnits: m.orders.pendingUnits,
-      deliveredRevenue: m.revenue,
-    },
-    financial: {
-      revenue: m.revenue,
-      totalCost: m.totalCost,
-      netProfit: m.netProfit,
-      profitMarginPct: m.profitMarginPct,
-    },
-    funnel: {
-      impressions: realFunnel.impressions,
-      inquiries: realFunnel.inquiries,
-      convFromInq: realFunnel.convFromInq,
-    },
-    audienceCheck: realAudience
-      ? {
-          totalBuyers: realAudience.totalBuyers,
-          femalePct: realAudience.femalePct,
-          malePct: realAudience.malePct,
-          otherPct: realAudience.otherPct,
-          grades: realAudience.grades,
-        }
-      : null,
-    experiments: productExperiments.slice(0, 5).map((exp) => ({
+    plan: { price: m.price, expectedDemand: m.targetSales, preparedQty: round.readyPlan?.preparedQty ?? null, bookingCap: round.preorderPlan?.bookingCap ?? null },
+    cost: { variablePerUnit: m.cost.variablePerUnit, fixedCost: m.cost.fixedCost, contributionPerUnit: m.cost.contributionPerUnit, breakEvenUnits: m.breakEvenQty, costsChecked: m.cost.costsChecked },
+    orders: { orderedUnits: m.orderedQty, deliveredUnits: m.soldQty, pendingUnits: m.orders.pendingUnits, deliveredRevenue: m.revenue },
+    financial: { revenue: m.revenue, totalCost: m.totalCost, netProfit: m.netProfit, profitMarginPct: m.profitMarginPct },
+    funnel: { impressions: funnel.impressions, inquiries: funnel.inquiries, convFromInq: funnel.convFromInq },
+    audienceCheck: audience ? { totalBuyers: audience.totalBuyers, femalePct: audience.femalePct, malePct: audience.malePct, otherPct: audience.otherPct, grades: audience.grades } : null,
+    experiments: experiments.slice(0, 5).map((exp) => ({
       date: exp.createdAt,
       changes: (exp.changes || []).map((c) => `${c.label} ${c.before} -> ${c.after}`).join(", "),
       hypothesis: exp.hypothesis,
@@ -437,411 +328,365 @@ function LearningLoopSections({ shop, round, hasSavedRecord, product, state, set
   const runAnalysis = async (forceRefresh = false) => {
     setAiBusy(true);
     try {
-      const res = await fetch("/api/ai/analyze-round", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payload: buildAiPayload(), forceRefresh }),
-      });
+      const res = await fetch("/api/ai/analyze-round", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload: payload(), forceRefresh }) });
       const json = await res.json();
-      if (!res.ok || !json.ok || !json.analysis) throw new Error(json.error || "วิเคราะห์ไม่สำเร็จ");
+      if (!res.ok || !json.ok || !json.analysis) throw new Error(json.error || "fail");
       setLocalAi(json);
-      if (hasSavedRecord) {
-        dispatch({ type: "ROUND_SAVE_AI_COACH", roundId: round.id, aiCoach: json });
-      }
-      toast(json.source === "gemini" ? "วิเคราะห์ด้วย Gemini แล้ว" : "สรุปผลด้วยโค้ชอัตโนมัติแล้ว");
+      if (d.saved) dispatch({ type: "ROUND_SAVE_AI_COACH", roundId: round.id, aiCoach: json });
+      toast(json.source === "gemini" ? "วิเคราะห์ด้วย Gemini แล้ว" : "สรุปผลอัตโนมัติแล้ว");
     } catch {
       toast("เชื่อมต่อ AI ไม่ได้ชั่วคราว");
     } finally {
       setAiBusy(false);
     }
   };
-
-  const askGemini = async (questionText) => {
-    const q = String(questionText || "").trim();
+  const ask = async (text) => {
+    const q = String(text || "").trim();
     if (!q || chatBusy) return;
-    const nextHistory = [...chatHistory, { role: "user", text: q }];
-    setChatHistory(nextHistory);
+    const next = [...chatHistory, { role: "user", text: q }];
+    setChatHistory(next);
     setChatInput("");
     setChatBusy(true);
     try {
-      const res = await fetch("/api/ai/ask-round", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ payload: buildAiPayload(), question: q, history: chatHistory }),
-      });
+      const res = await fetch("/api/ai/ask-round", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload: payload(), question: q, history: chatHistory }) });
       const json = await res.json();
       if (!res.ok || !json.ok || !json.reply) throw new Error("fail");
-      setChatHistory([...nextHistory, { role: "ai", text: json.reply, source: json.source }]);
+      setChatHistory([...next, { role: "ai", text: json.reply, source: json.source }]);
     } catch {
-      setChatHistory([...nextHistory, { role: "ai", text: "เชื่อมต่อ AI ไม่ได้ชั่วคราว ลองถามใหม่อีกครั้งนะครับ", source: "error" }]);
+      setChatHistory([...next, { role: "ai", text: "เชื่อมต่อ AI ไม่ได้ชั่วคราว ลองถามใหม่อีกครั้ง", source: "error" }]);
     } finally {
       setChatBusy(false);
     }
   };
 
-  const cachedAi =
+  const ai =
     localAi?.analysis && typeof localAi.analysis.strengths === "string"
       ? localAi
       : round.aiCoach?.analysis && typeof round.aiCoach.analysis.strengths === "string"
         ? round.aiCoach
         : null;
-  const quickQuestions = cachedAi?.analysis?.quickQuestions?.length
-    ? cachedAi.analysis.quickQuestions
-    : getDynamicQuickQuestions(diagnosis.tag);
+  const quick = ai?.analysis?.quickQuestions?.length ? ai.analysis.quickQuestions : getDynamicQuickQuestions(diagnosis.tag);
 
-  const profitTone = !hasValue(m.netProfit) ? "neutral" : m.netProfit >= 0 ? "profit" : "loss";
+  const pb = payback(m);
+  const beKnown = Boolean(pb);
+  const be = pb?.target || 0;
+  const fill = beKnown ? Math.min(100, Math.round((m.soldQty / Math.max(1, be)) * 100)) : 0;
+  const funnelRows = [
+    ["eye", "เห็นสินค้า", funnel.impressions, ""],
+    ["heart", "ถูกใจ", funnel.wishedCount, ""],
+    ["chat", "ทักแชท", funnel.chatCount, ""],
+    ["bag", "สั่งซื้อ", m.orderedQty, ` ${m.unit}`],
+  ];
+  const fMax = Math.max(1, ...funnelRows.map((r) => r[2] || 0));
+  const per100 = funnel.impressions >= 20 ? Math.round((m.orders.orderCount / funnel.impressions) * 100) : null;
+  const aiRows = ai
+    ? [
+        ["check", "ทำได้ดี", ai.analysis.strengths],
+        ["alert", "ต้องระวัง", ai.analysis.watchouts],
+        ["plus", "ลองทำต่อ", ai.analysis.advice],
+      ]
+    : [];
 
   return (
-    <div className="ll2-stack">
-      {/* =====================================================================
-          1. HERO FINANCIAL CARD (Fintech / Wongnai POS Calm Hierarchy)
-          ===================================================================== */}
-      <section className="ll2-card ll2-hero">
-        <div className="ll2-hero-top">
-          <div className="ll2-hero-title-group">
-            <span className="ll2-live-chip">
-              <i /> {saleModeLabel(round.saleMode)}
-            </span>
-            <strong className="ll2-prod-name truncate">{product?.name}</strong>
-          </div>
-          <span className="ll2-price-chip tabular">{fmtBaht(m.price)}/{m.unit}</span>
-        </div>
-
-        <div className="ll2-hero-main">
-          <span className="ll2-hero-kicker">รายรับจากออเดอร์จริง</span>
-          <div className="ll2-hero-figure">
-            <strong className="tabular">฿{fmtNum(m.revenue)}</strong>
-            <span className={"ll2-profit-pill tabular is-" + profitTone}>
-              {hasValue(m.netProfit)
-                ? `กำไร ${m.netProfit > 0 ? "+" : ""}฿${fmtNum(m.netProfit)}`
-                : "ยังไม่ระบุต้นทุน"}
+    <div className="lp-groups">
+      <section className="lp-group">
+        <LoopHead icon="bag" title="รอบนี้เป็นยังไง" sub={roundHeadline(d)} />
+        <div className="lp-card">
+          <div className="lp-prod-top">
+            <strong className="truncate">{product.name}</strong>
+            <span className="lp-chip tabular">
+              {fmtNum(m.price)} บาท/{m.unit}
             </span>
           </div>
-        </div>
-
-        {/* Hairline 3-Column Strip (Zero Box-in-Box Clutter) */}
-        <div className="ll2-metrics-strip">
-          <div className="ll2-mcell">
-            <span>ส่งมอบ</span>
-            <strong className="tabular">{fmtNum(m.soldQty)} <small>{m.unit}</small></strong>
-            <em className="tabular">สั่ง {fmtNum(m.orderedQty)}</em>
-          </div>
-          <div className="ll2-mcell">
-            <span>ต้นทุนรวม</span>
-            <strong className="tabular">{hasValue(m.totalCost) ? `฿${fmtNum(m.totalCost)}` : "—"}</strong>
-            <em>{hasValue(m.totalCost) ? "ตามแผน" : "ยังไม่กรอก"}</em>
-          </div>
-          <div className="ll2-mcell">
-            <span>จุดคุ้มทุน</span>
-            <strong className="tabular">{hasValue(m.breakEvenQty) ? `${fmtNum(m.breakEvenQty)} ${m.unit}` : "—"}</strong>
-            <em>
-              {hasValue(m.breakEvenQty)
-                ? m.soldQty >= m.breakEvenQty
-                  ? "คุ้มทุนแล้ว"
-                  : `อีก ${fmtNum(m.breakEvenQty - m.soldQty)} ${m.unit}`
-                : "ยังไม่กรอก"}
-            </em>
-          </div>
-        </div>
-
-        {/* Sleek Integrated Break-Even Bar */}
-        {hasValue(m.breakEvenQty) && (
-          <div className="ll2-be">
-            <div className="ll2-be-bar" role="img" aria-label={`จุดคุ้มทุน ${m.breakEvenQty} ส่งมอบ ${m.soldQty}`}>
-              <div className="ll2-be-fill" style={{ width: `${Math.min(100, m.soldPct)}%` }} />
-              <i className="ll2-be-pin" style={{ left: `${m.breakEvenPct}%` }} />
-            </div>
-            <div className="ll2-be-axis tabular">
-              <span>0</span>
-              <span>คุ้มทุน {fmtNum(m.breakEvenQty)} {m.unit}</span>
-              <span>เป้า {hasValue(m.targetSales) ? fmtNum(m.targetSales) : fmtNum(m.barMax)} {m.unit}</span>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* =====================================================================
-          2. ACTIONABLE DIAGNOSIS BANNER (Rebuild Art + Pastel Surface)
-          ===================================================================== */}
-      <section className={"ll2-banner is-" + diagnosis.tone}>
-        <div className="ll2-banner-body">
-          <Art name={diagnosis.art} tint={diagnosis.tint} size="sm" />
-          <div className="ll2-banner-copy">
-            <small>{diagnosis.tag}</small>
-            <h3>{diagnosis.title}</h3>
-            <p>{diagnosis.hint}</p>
-          </div>
-        </div>
-
-        {!readOnly && <div className="ll2-banner-actions">
-          <Button variant="black small" icon="edit" onClick={openEditProduct}>
-            ปรับราคา / สต็อก
-          </Button>
-          <Button variant="outline small" icon="tag" onClick={() => setModal({ type: "promoForm", shopId: shop.id })}>
-            สร้างโปรโมชัน
-          </Button>
-        </div>}
-
-        {/* Conditional 1-line before/after result (only shown if student has tweaked price/stock) */}
-        {latestExp && (() => {
-          const deltaOrdered = m.orderedQty - Number(latestExp.baseline?.orderedQty || 0);
-          const deltaRev = Math.round((m.revenue - Number(latestExp.baseline?.revenue || 0)) * 100) / 100;
-          const changeText = (latestExp.changes || []).map((c) => `${c.label} ${c.before}→${c.after}`).join(" · ");
-          const improved = deltaOrdered > 0 || deltaRev > 0;
-          return (
-            <div className="ll2-tweak-foot">
-              <span className="tabular">
-                หลังปรับ <b>{changeText}</b>:{" "}
-                {improved ? (
-                  <b className="is-good">สั่งเพิ่ม +{fmtNum(deltaOrdered)} {m.unit} (+{fmtBaht(deltaRev)})</b>
-                ) : (
-                  <span>สั่ง {fmtNum(latestExp.baseline?.orderedQty || 0)} → {fmtNum(m.orderedQty)} {m.unit}</span>
-                )}
+          <LoopNote>นับเฉพาะรอบขายนี้ (รอบที่ {round.roundNo || 1}) ยอดรวมทุกรอบดูที่แท็บเทียบตลาด</LoopNote>
+          {beKnown ? (
+            <div className={"lp-be " + (pb.remain === 0 ? "is-done" : "")}>
+              <strong>{roundHeadline(d)}</strong>
+              {hasValue(m.netProfit) && <p className="tabular">{m.netProfit < 0 ? `ตอนนี้ยังขาดทุน ${baht(-m.netProfit)}` : m.netProfit > 0 ? `ตอนนี้กำไร ${baht(m.netProfit)}` : "ตอนนี้เท่าทุนพอดี"}</p>}
+              <span className="lp-track">
+                <i style={{ width: `${Math.max(fill ? 3 : 0, fill)}%` }} />
               </span>
-              {!readOnly && <button
-                type="button"
-                className="ll2-mini-ai"
-                disabled={chatBusy}
-                onClick={() =>
-                  askGemini(`หลังปรับ ${changeText} ยอดสั่งเปลี่ยนจาก ${latestExp.baseline?.orderedQty || 0} เป็น ${m.orderedQty} ${m.unit} ควรทำอะไรต่อ?`)
-                }
-              >
-                ถาม AI
-              </button>}
+              <div className="lp-be-ax tabular">
+                <span>ขายแล้ว {fmtNum(m.soldQty)}</span>
+                <span>{pb.remain > 0 ? `คืนทุนที่ ${fmtUnit(be, m.unit)}` : "คืนทุนแล้ว"}</span>
+              </div>
             </div>
-          );
-        })()}
-      </section>
-
-      {/* =====================================================================
-          3. UNIFIED CUSTOMER INSIGHTS (Instagram Insights Clean Layout)
-          ===================================================================== */}
-      <section className="ll2-card ll2-ig">
-        {/* Top 4-Icon Metric Strip (Like IG Post Insights) */}
-        <div className="ll2-ig-icons">
-          <div className="ll2-ig-icon-col">
-            <Icon name="eye" size={20} />
-            <strong className="tabular">{fmtNum(realFunnel.impressions)}</strong>
-            <span>เห็นสินค้า</span>
-          </div>
-          <div className="ll2-ig-icon-col">
-            <Icon name="heart" size={20} />
-            <strong className="tabular">{fmtNum(realFunnel.wishedCount)}</strong>
-            <span>ถูกใจ</span>
-          </div>
-          <div className="ll2-ig-icon-col">
-            <Icon name="chat" size={20} />
-            <strong className="tabular">{fmtNum(realFunnel.chatCount)}</strong>
-            <span>ทักแชท</span>
-          </div>
-          <div className="ll2-ig-icon-col">
+          ) : (
+            <div className="lp-be is-na">
+              <strong>ยังไม่ได้ใส่ต้นทุน</strong>
+              <p>ใส่ต้นทุนก่อน ถึงจะรู้ว่าขายกี่{m.unit}จึงคืนทุน</p>
+            </div>
+          )}
+          <div className="lp-sold">
             <Icon name="bag" size={20} />
-            <strong className="tabular">{fmtNum(m.orderedQty)}</strong>
-            <span>สั่งซื้อ</span>
+            <span>
+              ขายแล้ว {m.orders.pendingUnits > 0 && <b className="lp-pill tabular">รอส่ง {fmtNum(m.orders.pendingUnits)}</b>}
+            </span>
+            <strong className="tabular">{fmtUnit(m.soldQty, m.unit)}</strong>
           </div>
         </div>
-
-        <hr className="ll2-divider" />
-
-        {/* Centered Ring Chart + Left/Right Split Labels (Like IG Reach Ring) */}
-        <div className="ll2-sec-head">
-          <h3>ผู้ซื้อจริง</h3>
-        </div>
-
-        {realAudience ? (() => {
-          const r = 34;
-          const circ = 2 * Math.PI * r;
-          const fLen = realAudience.knownGender > 0 ? (realAudience.femalePct / 100) * circ : 0;
-          const mLen = realAudience.knownGender > 0 ? (realAudience.malePct / 100) * circ : 0;
-          const oLen = realAudience.knownGender > 0 ? (realAudience.otherPct / 100) * circ : 0;
-          return (
-            <>
-              <div className="ll2-ig-hero">
-                <strong className="tabular">{fmtNum(realAudience.totalBuyers)}</strong>
-                <span>ผู้ซื้อทั้งหมด (คน)</span>
-              </div>
-
-              <div className="ll2-ig-ring-row">
-                <div className="ll2-ig-side is-left">
-                  <strong className="tabular">{fmtNum(realAudience.femaleCount)}</strong>
-                  <span>หญิง ({realAudience.femalePct}%) <b className="dot-f" /></span>
-                </div>
-
-                <svg viewBox="0 0 88 88" className="ll2-ig-ring" role="img" aria-label={`หญิง ${realAudience.femalePct}% ชาย ${realAudience.malePct}% อื่นๆ ${realAudience.otherPct}%`}>
-                  <circle cx="44" cy="44" r={r} fill="none" stroke="#eef0f3" strokeWidth="9" />
-                  {oLen > 0 && (
-                    <circle
-                      cx="44"
-                      cy="44"
-                      r={r}
-                      fill="none"
-                      stroke="#8b5cf6"
-                      strokeWidth="9"
-                      strokeDasharray={`${oLen} ${circ - oLen}`}
-                      strokeDashoffset={-(fLen + mLen)}
-                      transform="rotate(-90 44 44)"
-                    />
-                  )}
-                  {mLen > 0 && (
-                    <circle
-                      cx="44"
-                      cy="44"
-                      r={r}
-                      fill="none"
-                      stroke="#3b82f6"
-                      strokeWidth="9"
-                      strokeDasharray={`${mLen} ${circ - mLen}`}
-                      strokeDashoffset={-fLen}
-                      transform="rotate(-90 44 44)"
-                    />
-                  )}
-                  {fLen > 0 && (
-                    <circle
-                      cx="44"
-                      cy="44"
-                      r={r}
-                      fill="none"
-                      stroke="#ec4899"
-                      strokeWidth="9"
-                      strokeDasharray={`${fLen} ${circ - fLen}`}
-                      transform="rotate(-90 44 44)"
-                    />
-                  )}
-                </svg>
-
-                <div className="ll2-ig-side is-right">
-                  <strong className="tabular">{fmtNum(realAudience.maleCount)}</strong>
-                  <span><b className="dot-m" /> ชาย ({realAudience.malePct}%)</span>
-                </div>
-              </div>
-
-              {realAudience.otherCount > 0 && (
-                <div className="ll2-ig-other tabular">
-                  <b className="dot-o" /> อื่นๆ {fmtNum(realAudience.otherCount)} คน ({realAudience.otherPct}%)
-                </div>
-              )}
-
-              <hr className="ll2-divider" />
-
-              {/* Clean IG-style Key-Value Rows for Grade (ม.1–ม.6 / ครู) */}
-              <div className="ll2-ig-kv-list">
-                {realAudience.grades.map((gr) => (
-                  <div className="ll2-ig-kv" key={gr.label}>
-                    <span>ระดับชั้น {gr.label}</span>
-                    <strong className="tabular">{fmtNum(gr.count)} คน <small>({gr.pct}%)</small></strong>
-                  </div>
-                ))}
-              </div>
-            </>
-          );
-        })() : (
-          <p className="ll2-empty-note">ยังไม่มีออเดอร์จริงสำหรับวิเคราะห์ผู้ซื้อ</p>
-        )}
       </section>
 
-      {/* =====================================================================
-          4. AI GEMINI COACH (Clean Soft-Indigo Surface + 1-Tap Prompts)
-          ===================================================================== */}
-      {(!readOnly || cachedAi) && <section className="ll2-card ll2-ai" aria-label="โค้ช AI">
-        <div className="ll2-ai-head">
-          <div className="ll2-ai-brand">
+      <section className="lp-group">
+        <LoopHead icon="flag" title="ทำอะไรต่อดี" sub={diagnosis.hint} />
+        <div className="lp-card">
+          <div className="lp-next">
+            <Art name={diagnosis.art} tint={diagnosis.tint} size="sm" />
             <div>
-              <h3>{readOnly ? "บทวิเคราะห์ล่าสุดของร้าน" : "โค้ช AI"}</h3>
-              <small>วิเคราะห์จากตัวเลขจริงของ {product?.name}</small>
-            </div>
-            {cachedAi && <AiSourceBadge source={cachedAi.source} />}
-          </div>
-          {!readOnly && <Button
-            type="button"
-            variant={cachedAi ? "outline small" : "black small"}
-            disabled={aiBusy}
-            onClick={() => runAnalysis(Boolean(cachedAi))}
-          >
-            {aiBusy ? "กำลังคิด…" : cachedAi ? "วิเคราะห์ใหม่" : "ให้ AI สรุป"}
-          </Button>}
-        </div>
-
-        {cachedAi && (
-          <div className="ll2-ai-insights">
-            <div className="ll2-ai-row">
-              <i className="dot is-good" />
-              <div>
-                <small>จุดแข็ง</small>
-                <p>{cachedAi.analysis.strengths}</p>
-              </div>
-            </div>
-            <div className="ll2-ai-row">
-              <i className="dot is-warn" />
-              <div>
-                <small>จุดที่ควรระวัง</small>
-                <p>{cachedAi.analysis.watchouts}</p>
-              </div>
-            </div>
-            <div className="ll2-ai-row">
-              <i className="dot is-advice" />
-              <div>
-                <small>แนะนำต่อ</small>
-                <p>{cachedAi.analysis.advice}</p>
-              </div>
+              <small>{diagnosis.tag}</small>
+              <strong>{diagnosis.title}</strong>
             </div>
           </div>
-        )}
-
-        {!readOnly && <>
-        <div className="ll2-quick-qs">
-          {quickQuestions.map((qq) => (
-            <button
-              key={qq}
-              type="button"
-              className="ll2-qchip"
-              disabled={chatBusy}
-              onClick={() => askGemini(qq)}
-            >
-              {qq}
-            </button>
-          ))}
+          {!readOnly && (
+            <div className="lp-acts">
+              <Button variant="black small" icon="edit" onClick={() => setModal({ type: "productForm", shopId: shop.id, id: product.id })}>
+                ปรับราคา / สต็อก
+              </Button>
+              <Button variant="outline small" icon="tag" onClick={() => setModal({ type: "promoForm", shopId: shop.id })}>
+                สร้างโปรโมชัน
+              </Button>
+            </div>
+          )}
         </div>
+      </section>
 
-        {(chatHistory.length > 0 || chatBusy) && (
-          <div className="ll2-chat-log" role="log" aria-live="polite">
-            {chatHistory.map((msg, idx) => (
-              <div className={"ll2-chat-row " + (msg.role === "user" ? "is-user" : "is-ai")} key={idx}>
-                <div className="ll2-bubble">
-                  {msg.role === "ai" && msg.source !== "error" && <AiSourceBadge source={msg.source} small />}
-                  <p>{msg.text}</p>
+      <section className="lp-group">
+        <LoopHead icon="people" title="ลูกค้า" sub={`เห็น ${fmtNum(funnel.impressions)} ครั้ง · สั่ง ${fmtUnit(m.orderedQty, m.unit)}`} />
+        <div className="lp-card">
+          <div className="lp-funnel">
+            {funnelRows.map(([ic, label, v, suf]) => (
+              <div className="lp-frow" key={label}>
+                <Icon name={ic} size={19} />
+                <div>
+                  <p>
+                    <b>{label}</b>
+                    <strong className="tabular">
+                      {fmtNum(v || 0)}
+                      {suf}
+                    </strong>
+                  </p>
+                  <span className="lp-track is-thin">
+                    <i style={{ width: v ? `${Math.max(2, Math.round((v / fMax) * 100))}%` : 0 }} />
+                  </span>
                 </div>
               </div>
             ))}
-            {chatBusy && (
-              <div className="ll2-chat-row is-ai">
-                <div className="ll2-bubble is-typing">กำลังวิเคราะห์…</div>
-              </div>
-            )}
-            <div ref={chatEndRef} />
           </div>
-        )}
+          <button type="button" className="lp-buyers" onClick={() => setShowBuyers((v) => !v)} aria-expanded={showBuyers} disabled={!audience}>
+            <Icon name="users" size={19} />
+            <span>
+              ผู้ซื้อเป็นใคร <b className="lp-pill is-lime tabular">{fmtNum(audience?.totalBuyers || 0)} คน</b>
+            </span>
+            {audience && <Icon name={showBuyers ? "chevronDown" : "chevronRight"} size={18} />}
+          </button>
+          {showBuyers && audience && (
+            <div className="lp-buyer-list">
+              {audience.knownGender > 0 && (
+                <p className="tabular">
+                  หญิง {fmtNum(audience.femaleCount)} คน · ชาย {fmtNum(audience.maleCount)} คน{audience.otherCount ? ` · อื่น ๆ ${fmtNum(audience.otherCount)} คน` : ""}
+                </p>
+              )}
+              {audience.grades.map((g) => (
+                <p className="tabular" key={g.label}>
+                  <span>{g.label === "ครู" || g.label === "ไม่ระบุชั้น" ? g.label : `ระดับชั้น ${g.label}`}</span>
+                  <b>{fmtNum(g.count)} คน</b>
+                </p>
+              ))}
+            </div>
+          )}
+          {per100 !== null && (
+            <p className="lp-foot">
+              ทุก <b>100 ครั้ง</b> ที่มีคนเห็นสินค้า ได้ออเดอร์ <b>ราว {fmtNum(per100)} ออเดอร์</b>
+            </p>
+          )}
+        </div>
+      </section>
 
-        <form
-          className="ll2-chat-form"
-          onSubmit={(e) => {
-            e.preventDefault();
-            askGemini(chatInput);
-          }}
-        >
-          <input
-            type="text"
-            value={chatInput}
-            onChange={(e) => setChatInput(e.target.value)}
-            placeholder="ถามเกี่ยวกับยอดขายหรือราคา..."
-            aria-label="ถาม AI"
-            disabled={chatBusy}
-          />
-          <Button type="submit" variant="black small" disabled={chatBusy || !chatInput.trim()}>
-            ส่ง
-          </Button>
-        </form>
-        </>}
-      </section>}
+      {(!readOnly || ai) && (
+        <section className="lp-group">
+          <LoopHead icon="ai" title="สรุปผลโดย AI" sub="ทำได้ดี · ต้องระวัง · ลองทำต่อ" />
+          <div className="lp-card">
+            <div className="lp-ai-top">
+              {ai ? <AiSourceBadge source={ai.source} small /> : <span className="lp-muted">ยังไม่ได้ให้ AI สรุปรอบนี้</span>}
+              {!readOnly && (
+                <Button variant={ai ? "outline small" : "black small"} disabled={aiBusy} onClick={() => runAnalysis(Boolean(ai))}>
+                  {aiBusy ? "กำลังคิด…" : ai ? "วิเคราะห์ใหม่" : "ให้ AI สรุป"}
+                </Button>
+              )}
+            </div>
+            {aiRows.map(([ic, label, text], i) => (
+              <button type="button" className={"lp-ai-row" + (openAi === i ? " is-open" : "")} key={label} onClick={() => setOpenAi(openAi === i ? null : i)} aria-expanded={openAi === i}>
+                <Icon name={ic} size={20} />
+                <span>
+                  <b>{label}</b>
+                  <small>{text}</small>
+                </span>
+                <Icon name={openAi === i ? "chevronDown" : "chevronRight"} size={18} />
+              </button>
+            ))}
+            {!readOnly && (
+              <>
+                <div className="lp-qs">
+                  {quick.map((q) => (
+                    <button type="button" className="lp-q" disabled={chatBusy} onClick={() => ask(q)} key={q}>
+                      {q}
+                    </button>
+                  ))}
+                </div>
+                {(chatHistory.length > 0 || chatBusy) && (
+                  <div className="ll2-chat-log" role="log" aria-live="polite">
+                    {chatHistory.map((msg, idx) => (
+                      <div className={"ll2-chat-row " + (msg.role === "user" ? "is-user" : "is-ai")} key={idx}>
+                        <div className="ll2-bubble">
+                          {msg.role === "ai" && msg.source !== "error" && <AiSourceBadge source={msg.source} small />}
+                          <p>{msg.text}</p>
+                        </div>
+                      </div>
+                    ))}
+                    {chatBusy && (
+                      <div className="ll2-chat-row is-ai">
+                        <div className="ll2-bubble is-typing">กำลังวิเคราะห์…</div>
+                      </div>
+                    )}
+                    <div ref={chatEndRef} />
+                  </div>
+                )}
+                <form
+                  className="lp-ask"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    ask(chatInput);
+                  }}
+                >
+                  <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="ถาม AI เกี่ยวกับยอดขายหรือราคา..." aria-label="ถาม AI" disabled={chatBusy} />
+                  <Button type="submit" variant="black small" disabled={chatBusy || !chatInput.trim()}>
+                    ส่ง
+                  </Button>
+                </form>
+              </>
+            )}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/** หน้า "ข้อมูลการขายรอบนี้": กำไร/ขาดทุน · ยอดรายวัน · แต่ละรอบ · วันและช่วงที่ขายดี */
+export function RoundSalesPage({ shop, product }) {
+  const { data } = Q();
+  const d = useRoundData(shop, product);
+  const history = useMemo(() => roundHistory(data, product), [data, product]);
+  if (!d) return null;
+  const { m, lines } = d;
+  const money = moneyHeadline(m);
+  const V = m.cost.variablePerUnit;
+  const F = m.cost.fixedCost;
+  const daily = dailyUnits(lines, 7);
+  const dailySum = daily.reduce((s, x) => s + x.value, 0);
+  const week = weekdayUnits(lines);
+  const slots = slotUnits(lines);
+  const topDays = topOf(week);
+  const topSlots = topOf(slots);
+  const live = history.find((h) => h.isLive);
+  const past = history.filter((h) => !h.isLive && h.recorded);
+  const best = past.reduce((a, h) => (!a || h.sold > a.sold ? h : a), null);
+  const maxSold = Math.max(1, ...history.map((h) => h.sold));
+  const dayText = topDays.map((t) => WEEK_FULL[t.day]).join(" และ ");
+  const slotText = topSlots.map((s) => s.label).join(" และ ");
+
+  return (
+    <div className="lp-groups">
+      <section className="lp-group">
+        <LoopHead icon="money" title={money.title} sub={money.sub} />
+        <div className="lp-card">
+          {hasValue(m.totalCost) ? <MoneyBars income={m.revenue} cost={m.totalCost} /> : <LoopNote>ใส่ต้นทุนของสินค้านี้ก่อน ถึงจะคิดกำไรขาดทุนได้</LoopNote>}
+          {hasValue(V) && m.price > 0 && (
+            <div className="lp-unit">
+              <p>
+                <b>ขาย 1 {m.unit} ได้กำไรเท่าไหร่</b>
+                <small className="tabular">ราคา {baht(m.price)}</small>
+              </p>
+              {m.price > V ? (
+                <>
+                  <span className="lp-split">
+                    <i className="is-out" style={{ width: `${Math.round((V / m.price) * 100)}%` }} />
+                    <i className="is-gain" style={{ width: `${100 - Math.round((V / m.price) * 100)}%` }} />
+                  </span>
+                  <p className="lp-split-l tabular">
+                    <span>
+                      <i className="is-out" /> ต้นทุน {baht(V)}
+                    </span>
+                    <span>
+                      <i className="is-gain" /> กำไร {baht(m.price - V)}
+                    </span>
+                  </p>
+                </>
+              ) : (
+                <p className="lp-neg tabular">ต้นทุน {baht(V)} สูงกว่าหรือเท่ากับราคา ขายแต่ละ{m.unit}ไม่ได้กำไร</p>
+              )}
+              {F > 0 && <LoopNote>ยังไม่รวมค่าใช้จ่ายครั้งเดียว {baht(F)}</LoopNote>}
+            </div>
+          )}
+        </div>
+      </section>
+
+      <section className="lp-group">
+        <LoopHead icon="chart" title={`ขายได้วันละกี่${m.unit}`} sub={`7 วันล่าสุด · รวม ${fmtUnit(dailySum, m.unit)}`} />
+        <div className="lp-card">
+          <VBars data={daily} label={`สั่งต่อวัน (${m.unit})`} />
+        </div>
+      </section>
+
+      {history.length > 0 && (
+        <section className="lp-group">
+          <LoopHead icon="trend" title="แต่ละรอบขายได้เท่าไหร่" sub={`${fmtNum(history.length)} รอบ · รอบนี้ ${fmtUnit(live?.sold || 0, m.unit)}`} />
+          <div className="lp-card">
+            <div className="lp-rounds">
+              <p className="lp-rounds-h">
+                <span />
+                <span>ขายได้</span>
+                <span>กำไร</span>
+              </p>
+              {history.map((h) => (
+                <div className={"lp-round" + (h.isLive ? " is-live" : "")} key={h.id}>
+                  <span className="lp-round-n">
+                    <b>รอบ {h.no}</b>
+                    <small className="tabular">{h.isLive ? `ตอนนี้ · ${fmtNum(h.price)} บาท` : h.recorded ? `ราคา ${fmtNum(h.price)} บาท` : "ไม่มีบันทึก"}</small>
+                  </span>
+                  <span className="lp-round-bar">
+                    <span className="lp-track">
+                      <i style={{ width: h.sold ? `${Math.max(4, Math.round((h.sold / maxSold) * 100))}%` : 0 }} />
+                    </span>
+                    <b className="tabular">{fmtUnit(h.sold, m.unit)}</b>
+                  </span>
+                  <strong className={"tabular " + (h.net == null ? "lp-muted" : h.net < 0 ? "is-neg" : "is-pos")}>{h.net == null ? "–" : signedBaht(h.net)}</strong>
+                </div>
+              ))}
+            </div>
+            {best && live && (
+              <p className="lp-foot">
+                รอบนี้ขายได้ <b>{live.sold > best.sold ? "มากกว่า" : live.sold === best.sold ? "เท่ากับ" : "น้อยกว่า"}</b> รอบ {best.no} ที่ขายดีที่สุดก่อนหน้า (รอบนี้ยังขายต่อได้)
+              </p>
+            )}
+          </div>
+        </section>
+      )}
+
+      <section className="lp-group">
+        <LoopHead icon="clock" title="ขายดีวันไหน ช่วงไหน" sub={topDays.length ? `วัน${dayText} · ช่วง${slotText}` : "ยังไม่มีคำสั่งซื้อในรอบนี้"} />
+        <div className="lp-card">
+          <VBars data={week} label={`สั่งตามวัน (${m.unit})`} />
+          <hr className="lp-hr" />
+          <p className="lp-sub-h">ขายดีช่วงไหนของวัน</p>
+          <VBars data={slots} label={`สั่งตามช่วงเวลา (${m.unit})`} />
+          {topDays.length > 0 && (
+            <p className="lp-foot">
+              ขายดีที่สุดวัน<b>{dayText}</b> ช่วง<b>{slotText}</b> ({topSlots.map((s) => s.range).join(", ")}) ลองเตรียมของให้พอในช่วงนี้
+            </p>
+          )}
+        </div>
+      </section>
     </div>
   );
 }

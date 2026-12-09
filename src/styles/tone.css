@@ -2643,3 +2643,210 @@ a.wk-att { text-decoration: none; }
 .pay-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
 .pay-line-slip { margin-left: auto; padding: 3px 10px; border: 1px solid rgb(17 19 21 / 0.14); border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
 .pay-check-btns .btn { display: inline-flex; align-items: center; gap: 6px; }
+
+/* =====================================================================
+   v100: Learning Loop แบบใหม่ (ทางเข้า · หน้าหลักเป็นแถวกลุ่ม · หน้ากลุ่ม · กราฟ)
+   สี: ฟ้า = เงินเข้า · ส้ม = เงินออก · เขียว = กำไร · แดงอ่อน = ขาดทุน
+   ===================================================================== */
+:root { --lp-in: #3b6fd8; --lp-out: #e0a032; --lp-gain: #0e9384; --lp-loss: #e5604a; --lp-trk: #f1f2f5; }
+.lp-t-teal { background: #d7f2ee; color: #0e7a6d; }
+.lp-t-blue { background: #e1eafd; color: #3b6fd8; }
+.lp-t-violet { background: #ece5ff; color: #6d4bd8; }
+.lp-t-amber { background: #fdeccd; color: #b26a00; }
+.lp-t-lime { background: #ecf9cc; color: #4d6b00; }
+.lp-t-red { background: #fde3df; color: #c2412d; }
+.lp-ico { flex: none; width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; }
+
+/* ทางเข้า + แถวเมนู */
+.lp-entry, .lp-row { width: 100%; display: flex; align-items: center; gap: 14px; padding: 14px 16px; border: 0; background: #fff; text-align: left; font: inherit; color: var(--ink); cursor: pointer; }
+.lp-entry { border-radius: var(--radius); box-shadow: 0 1px 2px rgb(17 19 21 / 0.05); }
+.lp-entry > svg, .lp-row > svg { flex: none; color: var(--muted); }
+.lp-row-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.lp-row-t strong { font-size: 16px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+.lp-row-t small { font-size: 13.5px; color: var(--muted); }
+.lp-badge { padding: 1px 8px; border-radius: 999px; background: #c8f23b; color: #1d2a00; font-size: 11.5px; font-weight: 700; }
+.shop-menu-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.lp-entry + .shop-menu-grid { margin-top: -4px; }
+
+/* หน้าเต็ม */
+.myshop.lp-full { padding-top: 0; }
+.lp-page { display: grid; gap: 0; }
+.lp-bar { position: relative; z-index: 2; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 8px; margin: 0 0 14px; padding: 12px 14px; border-radius: var(--radius-sm); background: #fff; border-bottom: 3px solid #c8f23b; }
+.lp-bar h1 { margin: 0; font-size: 17px; font-weight: 700; text-align: center; padding-right: 92px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-back { white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; padding: 6px 4px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.lp-groups { display: grid; gap: 22px; }
+.lp-groups.is-home { gap: 14px; }
+.lp-list { background: #fff; border-radius: var(--radius); overflow: hidden; box-shadow: 0 1px 2px rgb(17 19 21 / 0.05); }
+.lp-list .lp-row + .lp-row { border-top: 1px solid var(--border-soft); }
+.lp-group { display: grid; gap: 10px; }
+.lp-group + .lp-group { padding-top: 22px; border-top: 1px solid var(--border-soft); }
+.lp-head { display: flex; align-items: center; gap: 12px; padding: 0 4px; }
+.lp-head .lp-ico { width: 40px; height: 40px; }
+.lp-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+.lp-head p { margin: 2px 0 0; font-size: 13.5px; color: var(--muted); }
+.lp-card { background: #fff; border-radius: var(--radius); padding: 16px; display: grid; gap: 14px; box-shadow: 0 1px 2px rgb(17 19 21 / 0.05); min-width: 0; }
+.lp-note { margin: 0; display: flex; gap: 6px; align-items: flex-start; font-size: 12.5px; color: var(--muted); }
+.lp-note svg { flex: none; margin-top: 2px; }
+.lp-foot { margin: 0; font-size: 14px; color: var(--ink-2); }
+.lp-muted { color: var(--muted); }
+.lp-empty { margin: 0; font-size: 14px; }
+.lp-hr { border: 0; border-top: 1px solid var(--border-soft); margin: 2px 0; }
+.lp-sub-h { margin: 0; font-size: 15px; font-weight: 700; }
+.lp-chip { padding: 3px 10px; border-radius: 999px; background: var(--surface-2); font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.lp-pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: #e1eafd; color: #3b6fd8; font-size: 12px; font-weight: 700; font-style: normal; }
+.lp-pill.is-lime { background: #ecf9cc; color: #4d6b00; }
+.is-neg { color: var(--lp-loss) !important; }
+.is-pos { color: var(--lp-gain) !important; }
+
+/* แถบ */
+.lp-track { display: block; height: 12px; border-radius: 999px; background: var(--lp-trk); overflow: hidden; }
+.lp-track.is-thin { height: 7px; }
+.lp-track > i { display: block; height: 100%; border-radius: 999px; background: var(--lp-in); }
+.lp-track > i.is-out { background: var(--lp-out); }
+.lp-track > i.is-gain { background: var(--lp-gain); }
+.lp-track > i.is-loss { background: var(--lp-loss); }
+
+/* เงินเข้า − เงินออก = ผล */
+.lp-money { display: grid; gap: 12px; }
+.lp-mrow { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: end; }
+.lp-mrow.is-total { padding-top: 12px; border-top: 1px dashed var(--border); }
+.lp-msign { font-size: 20px; font-weight: 700; color: var(--muted); text-align: center; line-height: 12px; }
+.lp-mbody { display: grid; gap: 6px; min-width: 0; }
+.lp-mbody p { margin: 0; display: flex; align-items: baseline; gap: 6px; }
+.lp-mbody b { font-size: 15px; }
+.lp-mbody small { color: var(--muted); font-size: 12.5px; flex: 1; min-width: 0; }
+.lp-mbody strong { font-size: 17px; white-space: nowrap; }
+
+/* กราฟแท่งแนวตั้ง */
+.lp-vchart { display: grid; gap: 6px; }
+.lp-vbars { display: flex; gap: 6px; height: 160px; border-bottom: 1px solid var(--border); }
+.lp-vcol { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; }
+.lp-vcol span { font-size: 13px; font-weight: 700; color: var(--ink); white-space: nowrap; }
+.lp-vcol.is-zero span { color: var(--muted); font-weight: 500; }
+.lp-vcol i { width: min(34px, 72%); background: var(--lp-in); border-radius: 5px 5px 0 0; }
+.lp-vlabels { display: flex; gap: 6px; }
+.lp-vlabels small { flex: 1; min-width: 0; text-align: center; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* เลือกสินค้า (ภาพรวมร้าน) */
+.lp-pills { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+.lp-pillbtn { flex: none; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.lp-pillbtn.is-on { background: var(--ink); border-color: var(--ink); color: #fff; }
+.lp-big { margin: 0; font-size: 28px; font-weight: 800; }
+.lp-big small { font-size: 14px; font-weight: 600; color: var(--muted); margin-left: 6px; }
+.lp-byprod { display: grid; gap: 14px; padding-top: 14px; border-top: 1px solid var(--border-soft); }
+.lp-byprod-h { margin: 0; display: flex; justify-content: space-between; align-items: center; }
+.lp-byprod-h span { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.lp-byprod-h i, .lp-split-l i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--lp-in); }
+.lp-byprod-h i.is-out, .lp-split-l i.is-out { background: var(--lp-out); margin-left: 6px; }
+.lp-split-l i.is-gain { background: var(--lp-gain); }
+.lp-prow { display: grid; gap: 6px; }
+.lp-prow + .lp-prow { padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.lp-prow > p { margin: 0; display: flex; justify-content: space-between; gap: 10px; }
+.lp-prow-bar { display: grid; grid-template-columns: 1fr 78px; gap: 10px; align-items: center; }
+.lp-prow-bar b { text-align: right; font-size: 13.5px; }
+
+/* สรุปรอบนี้ */
+.lp-prod-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.lp-prod-top strong { font-size: 16px; }
+.lp-be { padding: 14px 16px; border-radius: 14px; background: #fdf6e6; display: grid; gap: 6px; }
+.lp-be.is-done { background: #e8f7f4; }
+.lp-be.is-na { background: var(--surface-2); }
+.lp-be strong { font-size: 18px; }
+.lp-be p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.lp-be .lp-track > i { background: var(--lp-out); }
+.lp-be.is-done .lp-track > i { background: var(--lp-gain); }
+.lp-be .lp-track { background: #fff; }
+.lp-be-ax { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--muted); }
+.lp-sold { display: flex; align-items: center; gap: 12px; }
+.lp-sold span { flex: 1; font-weight: 600; }
+.lp-sold strong { font-size: 16px; }
+.lp-next { display: flex; gap: 12px; align-items: flex-start; }
+.lp-next small { display: block; font-size: 12px; color: var(--muted); font-weight: 600; }
+.lp-next strong { font-size: 16px; line-height: 1.4; }
+.lp-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.lp-funnel { display: grid; gap: 12px; }
+.lp-frow { display: grid; grid-template-columns: 24px 1fr; gap: 12px; align-items: center; }
+.lp-frow p { margin: 0 0 5px; display: flex; justify-content: space-between; }
+.lp-buyers { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0 0; border: 0; border-top: 1px solid var(--border-soft); background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.lp-buyers span { flex: 1; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+.lp-buyers:disabled { cursor: default; }
+.lp-buyer-list { display: grid; gap: 6px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); }
+.lp-buyer-list p { margin: 0; display: flex; justify-content: space-between; font-size: 13.5px; }
+.lp-ai-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.lp-ai-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.lp-ai-row span { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.lp-ai-row small { font-size: 13.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-ai-row.is-open small { white-space: normal; color: var(--ink-2); }
+.lp-ai-row > svg:first-child { flex: none; }
+.lp-qs { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
+.lp-q { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); text-align: left; cursor: pointer; }
+.lp-ask { display: flex; gap: 8px; }
+.lp-ask input { flex: 1; min-width: 0; padding: 11px 14px; border-radius: 12px; border: 1px solid var(--border); font: inherit; font-size: 14.5px; }
+
+/* ข้อมูลการขาย */
+.lp-unit { display: grid; gap: 8px; padding-top: 14px; border-top: 1px solid var(--border-soft); }
+.lp-unit > p { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.lp-unit small { color: var(--muted); font-size: 12.5px; }
+.lp-split { display: flex; gap: 3px; height: 26px; }
+.lp-split i { display: block; height: 100%; background: var(--lp-out); border-radius: 6px; }
+.lp-split i.is-gain { background: var(--lp-gain); }
+.lp-split-l { margin: 0; display: flex; justify-content: space-between; font-size: 14px; font-weight: 600; }
+.lp-split-l span { display: inline-flex; align-items: center; gap: 6px; }
+.lp-neg { margin: 0; color: var(--lp-loss); font-size: 14px; font-weight: 600; }
+.lp-rounds { display: grid; }
+.lp-rounds-h, .lp-round { display: grid; grid-template-columns: 82px 1fr 76px; gap: 10px; align-items: center; }
+.lp-rounds-h { margin: 0 0 4px; font-size: 12.5px; color: var(--muted); }
+.lp-rounds-h span:last-child { text-align: right; }
+.lp-round { padding: 10px 0; border-top: 1px solid var(--border-soft); }
+.lp-round-n { display: grid; }
+.lp-round-n small { font-size: 12px; color: var(--muted); }
+.lp-round.is-live .lp-round-n small { color: var(--ink); font-weight: 600; }
+.lp-round-bar { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.lp-round-bar b { font-size: 13.5px; white-space: nowrap; }
+.lp-round .lp-track > i { background: #c3cad6; }
+.lp-round.is-live .lp-track > i { background: var(--lp-in); }
+.lp-round > strong { text-align: right; font-size: 14px; }
+
+/* เทียบตลาด */
+.lp-headline { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: #fdf6e6; }
+.lp-headline.tone-good { background: #eefad9; }
+.lp-headline.tone-info { background: #e8f1fd; }
+.lp-headline small { font-size: 12px; color: var(--muted); }
+.lp-headline strong { display: block; font-size: 17px; margin: 2px 0; }
+.lp-headline p { margin: 0; font-size: 13.5px; color: var(--ink-2); }
+.lp-tally { margin: 0; padding: 12px 14px; border-radius: 12px; background: #fdf6e6; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+.lp-table { display: grid; }
+.lp-tr { display: grid; grid-template-columns: 1fr 80px 70px; gap: 8px; align-items: center; padding: 12px 0; border-top: 1px solid var(--border-soft); }
+.lp-tr.is-h { padding: 0 0 6px; border-top: 0; font-size: 12.5px; color: var(--muted); }
+.lp-tr > :nth-child(2), .lp-tr > :nth-child(3) { text-align: right; }
+.lp-tr > strong { font-size: 17px; }
+.lp-tr strong.v-good { color: var(--lp-gain); }
+.lp-tr strong.v-bad { color: var(--lp-loss); }
+.lp-td-l { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; font-weight: 600; }
+.lp-td-l svg { flex: none; margin-top: 2px; }
+.lp-td-l > span { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.lp-verdict { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--surface-2); color: var(--ink-2); }
+.lp-verdict.v-good { background: #ddf3ee; color: #0e7a6d; }
+.lp-verdict.v-bad { background: #fde3df; color: #c2412d; }
+.lp-verdict.v-info { background: #e1eafd; color: #3b6fd8; }
+.lp-find + .lp-find { border-top: 1px solid var(--border-soft); }
+.lp-find-h { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 0; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.lp-find-h > span:not(.lp-num) { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; }
+.lp-find-h strong { font-size: 14.5px; line-height: 1.45; }
+.lp-find-h > svg { flex: none; }
+.lp-num { flex: none; width: 28px; height: 28px; border-radius: 8px; display: grid; place-items: center; background: var(--surface-2); font-weight: 700; font-size: 13px; }
+.lp-find-b { padding: 0 0 12px 32px; display: grid; gap: 6px; font-size: 13.5px; color: var(--ink-2); }
+.lp-find-b small { color: var(--muted); font-weight: 600; }
+.lp-find-b ul { margin: 0; padding-left: 18px; }
+.lp-find-b p { margin: 0; }
+
+/* คอมเมนต์จากครู */
+.lp-com-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 0 4px; }
+.lp-com-top p { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink-2); }
+.lp-com { padding: 12px 0; border-bottom: 1px solid var(--border-soft); }
+.lp-com:last-child { border-bottom: 0; }
+.lp-com p { margin: 0; }
+.lp-com-meta { display: flex; align-items: center; gap: 8px; margin-bottom: 4px !important; font-size: 13px; color: var(--muted); }
+.lp-com-meta b { color: var(--ink); font-size: 14px; }
+.lp-full .lp-bar { margin: -14px -14px 16px; border-radius: 0; }
+.lp-unit > .lp-note { justify-content: flex-start; align-items: flex-start; }

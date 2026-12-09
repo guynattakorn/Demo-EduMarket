@@ -6,12 +6,11 @@ import { OrderList } from "../components/OrderList.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { ProductsTab } from "../components/ProductsTab.jsx";
 import { ShopLoopView } from "../components/ShopLoopView.jsx";
-import { ShopInsights } from "../components/ShopInsights.jsx";
 import { ShopProfile } from "../components/ShopProfile.jsx";
 import { SetupRoad } from "../components/SetupRoad.jsx";
 import { freshDraftForNewProduct } from "../lib/setup-flow.js";
-import { Button, Icon, StatusChip } from "../components/ui.jsx";
-import { commentsOf, snapshotText } from "../lib/coaching.js";
+import { Button, Icon } from "../components/ui.jsx";
+import { commentsOf } from "../lib/coaching.js";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
 import { na } from "../state/selectors.js";
@@ -86,6 +85,14 @@ export function MyShopPage() {
       </div>
     );
 
+  // v100: Learning Loop เปิดเป็นอีกหน้า (มีปุ่มย้อนกลับ) ไม่ต่อท้ายหน้าร้านแล้ว
+  if (tab === "insights")
+    return (
+      <div className="myshop lp-full page-enter">
+        <ShopLoopView shop={shop} onExit={() => setShopTab("orders")} />
+      </div>
+    );
+
   return (
     <div className="myshop page-enter">
       {/* Shop switcher */}
@@ -134,12 +141,23 @@ export function MyShopPage() {
         </div>
       </section>
 
-      {/* Block 3: 3-Column Grab Merchant Style Menu Cards */}
-      <div className="shop-menu-grid" role="tablist" aria-label="จัดการร้าน">
+      {/* v100: ทางเข้า Learning Loop = แถบยาวเต็มความกว้าง บอกว่าข้างในมีอะไร */}
+      <button type="button" className="lp-entry" onClick={() => selectTab("insights")}>
+        <span className="lp-ico lp-t-lime" aria-hidden="true">
+          <Icon name="chart" size={21} />
+        </span>
+        <span className="lp-row-t">
+          <strong>
+            สรุปผล Learning Loop{unreadComments > 0 && <b className="lp-badge tabular">ใหม่ {unreadComments}</b>}
+          </strong>
+          <small className="truncate">ภาพรวมร้าน · สรุปรอบนี้ · ข้อมูลการขาย · คอมเมนต์ครู</small>
+        </span>
+        <Icon name="chevronRight" size={20} />
+      </button>
+      <div className="shop-menu-grid is-two" role="tablist" aria-label="จัดการร้าน">
         {[
           { key: "orders", icon: "bag", label: "ออเดอร์", count: pending.length > 0 ? `${pending.length} รอส่ง` : `${orderCount.delivered} สำเร็จ`, badge: pending.length },
           { key: "inventory", icon: "box", label: "สินค้า & โปร", count: `${products.length} ชิ้น`, badge: 0 },
-          { key: "insights", icon: "chart", label: "สรุปผล", count: "Learning Loop", badge: unreadComments },
         ].map((item) => (
           <button
             type="button"
@@ -177,7 +195,6 @@ export function MyShopPage() {
         </div>
       )}
       {tab === "inventory" && <ProductsTab shop={shop} onAddProduct={addProduct} />}
-      {tab === "insights" && <InsightsTab shop={shop} onGo={selectTab} />}
     </div>
   );
 }
@@ -245,75 +262,6 @@ function ShopAlerts({ shop }) {
           );
         })}
       </div>
-    </section>
-  );
-}
-
-function InsightsTab({ shop, onGo }) {
-  return (
-    <div className="stack insights-tab">
-      <TeacherComments shop={shop} onGo={onGo} />
-      <ShopLoopView shop={shop} />
-    </div>
-  );
-}
-
-/** v85: คอมเมนต์ล่าสุดจากครู (บนสุดของสรุปผล) + ปุ่มรับทราบ + ทางลัดไปปรับสินค้า · ดูประวัติทั้งหมดได้ */
-function TeacherComments({ shop, onGo }) {
-  const { data, user, dispatch, toast } = Q();
-  const list = commentsOf(data, shop.id);
-  const [all, setAll] = useState(false);
-  if (!list.length) return null;
-  const latest = list[0];
-  const unread = list.some((f) => !f.readAt);
-  const nameOf = (id) => data.users.find((u) => u.id === id)?.name || "ครู";
-  return (
-    <section className={"card tcm" + (unread ? " is-new" : "")} aria-label="คอมเมนต์จากครู">
-      <div className="tcm-h">
-        <h2 className="section-h">คอมเมนต์จากครู</h2>
-        {unread ? <StatusChip color="yellow">ใหม่</StatusChip> : <StatusChip color="green">รับทราบแล้ว</StatusChip>}
-      </div>
-      <p className="tcm-who">
-        <strong>{nameOf(latest.teacherId)}</strong> · {Pt(latest.date)}
-      </p>
-      <p className="pre-wrap tcm-text">{latest.text}</p>
-      {latest.snapshot && <small className="coach-snap tabular">ตอนครูคอมเมนต์: {snapshotText(latest.snapshot)}</small>}
-      <div className="tcm-acts">
-        {unread && (
-          <Button
-            variant="black small"
-            icon="check"
-            onClick={() => {
-              dispatch({ type: "FEEDBACK_READ", shopId: shop.id, user: user.id });
-              toast("รับทราบแล้ว ครูจะเห็นว่าทีมอ่านแล้ว");
-            }}
-          >
-            รับทราบแล้ว
-          </Button>
-        )}
-        <Button variant="outline small" icon="box" onClick={() => onGo("inventory")}>
-          ไปปรับสินค้า / โปรโมชัน
-        </Button>
-        {list.length > 1 && (
-          <Button variant="link small" onClick={() => setAll((v) => !v)}>
-            {all ? "ซ่อนประวัติ" : `ดูคอมเมนต์ทั้งหมด (${list.length})`}
-          </Button>
-        )}
-      </div>
-      {all && (
-        <ol className="coach-list">
-          {list.slice(1).map((f) => (
-            <li className="coach-item" key={f.id}>
-              <div className="coach-meta">
-                <strong>{nameOf(f.teacherId)}</strong>
-                <small>{Pt(f.date)}</small>
-              </div>
-              <p className="pre-wrap">{f.text}</p>
-              {f.snapshot && <small className="coach-snap tabular">{snapshotText(f.snapshot)}</small>}
-            </li>
-          ))}
-        </ol>
-      )}
     </section>
   );
 }
