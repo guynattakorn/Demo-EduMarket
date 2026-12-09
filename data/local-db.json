@@ -4463,7 +4463,7 @@
           "qty": 1
         }
       ],
-      "status": "awaiting",
+      "status": "delivered",
       "pickupType": "booth",
       "pickup": "บูธ A1 ลานอเนกประสงค์",
       "time": "12:00",
@@ -4482,8 +4482,24 @@
           "status": "awaiting",
           "by": "student4",
           "date": "2026-12-08T10:28:16.394Z"
+        },
+        {
+          "status": "confirmed",
+          "by": "student1",
+          "date": "2026-12-09T14:01:11.810Z"
+        },
+        {
+          "status": "ready",
+          "by": "student1",
+          "date": "2026-12-09T14:01:24.228Z"
+        },
+        {
+          "status": "delivered",
+          "by": "student1",
+          "date": "2026-12-09T14:01:28.509Z"
         }
-      ]
+      ],
+      "updatedAt": "2026-12-09T14:01:28.509Z"
     }
   ],
   "reviews": [
@@ -5317,6 +5333,45 @@
     }
   ],
   "notifications": [
+    {
+      "id": "n_mxg7596l027eo6_0",
+      "to": "student4",
+      "title": "ส่งมอบแล้ว",
+      "text": "มินต์กับเพื่อน · แวะเขียนรีวิวให้ร้านได้เลย",
+      "type": "order",
+      "date": "2026-12-09T14:01:28.509Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxek382201ejfm_0",
+      "shopId": "s1",
+      "buyerId": "student4"
+    },
+    {
+      "id": "n_mxg755vo01uwsd_0",
+      "to": "student4",
+      "title": "ร้านทำเสร็จแล้ว รับได้ที่ บูธ A1 ลานอเนกประสงค์ (พักเที่ยง 12:00 น.)",
+      "text": "มินต์กับเพื่อน",
+      "type": "order",
+      "date": "2026-12-09T14:01:24.228Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxek382201ejfm_0",
+      "shopId": "s1",
+      "buyerId": "student4"
+    },
+    {
+      "id": "n_mxg74waq00wkln_0",
+      "to": "student4",
+      "title": "ร้านรับออเดอร์แล้ว",
+      "text": "มินต์กับเพื่อน · รับที่บูธ บูธ A1 ลานอเนกประสงค์ (พักเที่ยง 12:00 น.)",
+      "type": "order",
+      "date": "2026-12-09T14:01:11.810Z",
+      "read": false,
+      "targetType": "order",
+      "targetId": "order_mxek382201ejfm_0",
+      "shopId": "s1",
+      "buyerId": "student4"
+    },
     {
       "id": "n_mxfzfrt606le90_2",
       "to": "student1",

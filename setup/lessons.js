@@ -125,12 +125,18 @@ function sPrice() {
       `${P('lab', labPart())}${P('sliders', sliders)}${P('use', usePart())}`)
     : exBox('ต้นทุนต่อชิ้น 8 บาท ต้นทุนครั้งเดียว 120 บาท', `${P('lab', labPart())}${sliders}<div class="ms"><p class="ms-h">ลองทำดู</p>${P('ms', missionsPart())}</div>`,
       'ตัวเลขสมมติ ใส่ต้นทุนในขั้นที่ 2 แล้วกล่องนี้จะใช้ต้นทุนของเราแทน');
-  const read = `<div class="legend"><span class="lg loss">เส้นอยู่ใต้ 0<b>ยังขาดทุน</b></span><span class="lg be">เส้นแตะ 0<b>คืนทุนพอดี</b></span><span class="lg gain">เส้นอยู่เหนือ 0<b>ได้กำไร</b></span></div>`;
+  /* v99: อ่านกราฟแบบภาษาคน ผูกกับสีที่เห็นในกราฟจริง */
+  const read = `<div class="card howread">
+    <p class="hr-ax">ยิ่งไปทางขวา = ขายได้มากขึ้น · ยิ่งสูง = เงินเหลือมากขึ้น</p>
+    <div class="hr-row"><span class="hr-sw loss"></span><p><b>ช่วงสีแดง</b> ขายยังน้อย ยังไม่ได้ทุนคืน</p></div>
+    <div class="hr-row"><span class="hr-sw be"></span><p><b>จุดสีฟ้า</b> ได้ทุนคืนพอดี = จุดคุ้มทุน</p></div>
+    <div class="hr-row"><span class="hr-sw gain"></span><p><b>ช่วงสีเขียว</b> ขายเกินจุดคุ้มทุน เริ่มได้กำไร</p></div>
+  </div>`;
   /* พับเนื้อหาแล้ว ตัวช่วยคำนวณที่ใช้ต้นทุนของเรายังอยู่ข้างนอก */
   const toolOut = FOLD() && src.own;
   return `<div class="topic">${learn('ราคาและจุดคุ้มทุน', `<p class="lead">ขายครบจำนวนที่ได้ทุนคืน เรียกว่า <b>จุดคุ้มทุน</b> ขายเกินจากนั้นคือกำไร</p>
       <div class="card formula"><div class="fm"><span class="fm-n">1</span><p><b>ขาย 1 ชิ้นเหลือ</b> = ราคา − ต้นทุนต่อชิ้น</p></div><div class="fm"><span class="fm-n">2</span><p><b>จุดคุ้มทุน</b> = ต้นทุนครั้งเดียว ÷ เงินที่เหลือต่อชิ้น (ปัดขึ้น)</p></div></div>
-      <p class="sub">อ่านกราฟอย่างไร</p>${read}
+      <p class="sub">ดูกราฟยังไง</p>${read}
       ${toolOut ? '' : box}`)}
     ${toolOut ? box : ''}
     ${mine(`ราคาของ${esc(NM())}`, `<div class="card">${field('d.price', 'ราคาขาย', { suf: 'บาทต่อชิ้น' })}<p class="hint">${src.own ? 'ลองเลื่อนราคาในตัวช่วยคำนวณด้านบน จนเจอราคาที่คนซื้อน่าจะยอมจ่าย และได้กำไรที่พอใจ แล้วกด "ใช้ราคา" หรือพิมพ์ราคานั้นลงที่นี่' : 'ใส่ต้นทุนในขั้นที่ 2 ก่อน กล่องด้านบนจะกลายเป็นตัวช่วยคำนวณที่ใช้ต้นทุนของเรา แล้วค่อยเลื่อนหาราคาที่พอใจ'}</p>${P('pres', priceRes())}</div>`)}</div>`;

@@ -601,3 +601,12 @@ html.in-app,html.in-app body{background:transparent}
 .bigpick.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .bigpick.on .bp-ck{background:var(--lime);border-color:var(--lime);color:var(--ink)}
 .bigpick:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* v99: ดูกราฟยังไง */
+.howread{display:grid;gap:8px;padding:12px 14px}
+.hr-ax{margin:0 0 2px;font-size:12.5px;color:var(--muted)}
+.hr-row{display:flex;align-items:center;gap:10px}
+.hr-row p{margin:0;font-size:13.5px;line-height:1.45;color:var(--ink)}
+.hr-sw{flex:none;width:22px;height:14px;border-radius:4px}
+.hr-sw.loss{background:#f6d5d1;box-shadow:inset 0 0 0 1px #e8a9a1}
+.hr-sw.gain{background:#dfe9cf;box-shadow:inset 0 0 0 1px #b9cc9a}
+.hr-sw.be{width:14px;height:14px;margin:0 4px;border-radius:50%;background:#7cc3ea;box-shadow:inset 0 0 0 2px #1e3a4c}
