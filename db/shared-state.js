@@ -321,7 +321,7 @@ var TRANSITIONS = {
   ready: { delivered: ["shop", "buyer"] }
 };
 var canChangeOrder = (order, to, side) => Boolean(TRANSITIONS[order.status]?.[to]?.includes(side));
-var pickupText = (o) => `${o.pickupType === "booth" ? "รับที่บูธ " : ""}${o.pickup}${o.time ? ` (${timeLabel(o.time)} น.)` : ""}`;
+var pickupText = (o) => o.pickup ? `${o.pickupType === "booth" ? "รับที่บูธ " : ""}${o.pickup}${o.time ? ` (${timeLabel(o.time)} น.)` : ""}` : "นัดรับในแชท";
 function tomb(a, table, id) {
   a.deletedRecords = [...(a.deletedRecords || []).filter((r) => !(r.table === table && r.id === id)), { table, id, at: ct() }].slice(-200);
 }
@@ -358,8 +358,15 @@ function reduce(state, action) {
       if (a.shopReports.some((r) => r.shopId === shop.id && r.by === action.item.by && r.status === "open")) return state;
       a.shopReports.unshift({ status: "open", date: ct(), ...action.item });
       const teacherId = a.classes.find((c) => c.id === shop.classId)?.teacherId;
-      const to = new Set([teacherId, ...a.users.filter((u) => u.role === "admin").map((u) => u.id)].filter(Boolean));
-      to.forEach((id) => notify(id, `มีคนรายงานร้าน ${shop.name}`, action.item.reason, "report", { targetType: "shop", shopId: shop.id }));
+      if (teacherId && teacherId !== action.item.by) {
+        const threadKey = dmThreadKey(action.item.by, teacherId);
+        const text = `รายงานร้าน ${shop.name}
+เหตุผล: ${action.item.reason}${action.item.detail ? `
+${action.item.detail}` : ""}`;
+        a.messages.push({ id: St("msg"), kind: "text", threadKey, from: action.item.by, to: teacherId, senderName: userName(action.item.by), text, date: ct(), report: true });
+        notify(teacherId, `มีคนรายงานร้าน ${shop.name}`, `${userName(action.item.by)}: ${action.item.reason}`, "message", { targetType: "chat", threadKey, peerId: action.item.by });
+      }
+      a.users.filter((u) => u.role === "admin" && u.id !== teacherId).forEach((u) => notify(u.id, `มีคนรายงานร้าน ${shop.name}`, action.item.reason, "report", { targetType: "shop", shopId: shop.id }));
       break;
     }
     case "SHOP_REPORT_CLOSE": {
@@ -747,8 +754,8 @@ function reduce(state, action) {
       for (const g of groups) {
         const shop = shopById(g.shopId);
         if (!shop || shop.members.includes(action.user) || !isShopOpen(shop)) return state;
-        if (g.payment?.method === "promptpay" && (!shop.verify?.promptpay || !g.payment.slipUrl)) return state;
-        if (!PICKUP_TYPES[g.pickupType] || !String(g.pickup || "").trim() || !String(g.time || "").trim()) return state;
+        if (g.payment?.method !== "promptpay" || !shop.verify?.promptpay || !g.payment.slipUrl) return state;
+        if (!PICKUP_TYPES[g.pickupType]) return state;
         if (!g.items?.length) return state;
         for (const it of g.items) {
           if (!Number.isInteger(it.qty) || it.qty < 1) return state;
@@ -862,7 +869,7 @@ function reduce(state, action) {
           notify(order.buyer, "ร้านกำลังเตรียมสินค้าให้คุณ", shop?.name, "order", target);
           break;
         case "ready":
-          notify(order.buyer, `ร้านทำเสร็จแล้ว รับได้ที่ ${order.pickup} (${timeLabel(order.time)} น.)`, shop?.name, "order", target);
+          notify(order.buyer, order.pickup ? `ร้านทำเสร็จแล้ว รับได้ที่ ${order.pickup} (${timeLabel(order.time)} น.)` : "ร้านทำเสร็จแล้ว นัดรับกับร้านในแชทได้เลย", shop?.name, "order", target);
           break;
         case "delivered":
           if (side === "buyer") notifyShop("ผู้ซื้อยืนยันรับของแล้ว", `${userName(order.buyer)} · ออเดอร์เสร็จสมบูรณ์`);

@@ -1,16 +1,7 @@
 // pages/LoginPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { cleanPhone, formatPhone, isPhone } from "../lib/phone.js";
 import { useState } from "react";
 import { Button, Field, Icon } from "../components/ui.jsx";
-
-const ROLES = [
-  ["student", "นักเรียน"],
-  ["teacher", "ครู"],
-  ["admin", "แอดมิน"],
-];
-// v55: สมัครสมาชิกได้แค่นักเรียนกับครู (แอดมินมีแค่หน้าเข้าสู่ระบบ)
-const REGISTER_ROLES = ROLES.filter(([key]) => key !== "admin");
 
 const QUICK_USERS = [
   { u: "mint", email: "mint.student1@example.test", p: "password123", role: "student", id: "student1", name: "มินต์", classId: "c1" },
@@ -42,26 +33,17 @@ async function postJson(url, body) {
   return res.json();
 }
 
-/** หน้า Login / สมัครสมาชิก (เชื่อม /api/auth/login, /api/auth/register) — เดิมชื่อ Vh */
+/** หน้าเข้าสู่ระบบ (เชื่อม /api/auth/login)
+ *  v92: ไม่มีสมัครสมาชิกแล้ว บัญชีนักเรียน/ครูมาจากฐานข้อมูลโรงเรียน ระบบรู้บทบาทจากบัญชี */
 export function LoginPage({ onLogin }) {
-  const [role, setRole] = useState("student");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPass, setShowPass] = useState(false);
-  const [isRegister, setIsRegister] = useState(false);
-  const [regName, setRegName] = useState("");
-  const [regPhone, setRegPhone] = useState("");
-  const [waiting, setWaiting] = useState(null); // ครูสมัครแล้ว รอแอดมินอนุมัติ: ชื่อครู
-
-  const registering = isRegister;
 
   const handleResult = (data, fallbackError) => {
-    if (data.success && data.pending) {
-      setWaiting(data.user?.name || regName);
-      setPassword("");
-    } else if (data.success && data.user) onLogin(data.user.role, data.user);
+    if (data.success && data.user) onLogin(data.user.role, data.user);
     else setError(data.error || fallbackError);
   };
 
@@ -71,44 +53,14 @@ export function LoginPage({ onLogin }) {
     setLoading(true);
     try {
       const demoAccount = QUICK_USERS.find((user) => user.email === email.trim().toLowerCase());
-      const data = registering
-        ? await postJson("/api/auth/register", { name: regName, email, phone: cleanPhone(regPhone), password, role })
-        : await postJson("/api/auth/login", { email, username: demoAccount?.u || email, password });
+      const data = await postJson("/api/auth/login", { email, username: demoAccount?.u || email, password });
       handleResult(data, "เกิดข้อผิดพลาด กรุณาลองใหม่");
     } catch (ex) {
-      if (registering) setError("สมัครสมาชิกได้เมื่อเชื่อมต่อเซิร์ฟเวอร์");
-      else handleResult(demoLogin(email, password), "เข้าสู่ระบบไม่สำเร็จ");
+      handleResult(demoLogin(email, password), "เข้าสู่ระบบไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
   };
-
-  if (waiting)
-    return (
-      <div className="auth-page">
-        <div className="auth-card auth-wait">
-          <span className="auth-wait-icon" aria-hidden="true">
-            <Icon name="clock" size={26} />
-          </span>
-          <h1>รอแอดมินอนุมัติ</h1>
-          <p>
-            สมัครบัญชีครู <strong>{waiting}</strong> แล้ว
-            <br />
-            เข้าใช้ได้เมื่อแอดมินอนุมัติ
-          </p>
-          <Button
-            variant="black full"
-            onClick={() => {
-              setWaiting(null);
-              setIsRegister(false);
-              setError("");
-            }}
-          >
-            กลับไปหน้าเข้าสู่ระบบ
-          </Button>
-        </div>
-      </div>
-    );
 
   return (
     <div className="auth-page">
@@ -121,25 +73,7 @@ export function LoginPage({ onLogin }) {
             edu<span className="brand-thin">market</span>
           </span>
         </div>
-        <h1>{registering ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}</h1>
-
-        <div className="segmented-control auth-roles" role="tablist" aria-label="เลือกบทบาท">
-          {(registering ? REGISTER_ROLES : ROLES).map(([key, label]) => (
-            <button
-              type="button"
-              role="tab"
-              aria-selected={role === key}
-              className={role === key ? "selected" : ""}
-              onClick={() => {
-                setRole(key);
-                setError("");
-              }}
-              key={key}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
+        <h1>เข้าสู่ระบบ</h1>
 
         {error && (
           <div className="auth-error" role="alert">
@@ -148,24 +82,6 @@ export function LoginPage({ onLogin }) {
         )}
 
         <form onSubmit={submit} className="auth-form">
-          {registering && (
-            <Field label="ชื่อ-นามสกุล">
-              <input value={regName} onChange={(e) => setRegName(e.target.value)} placeholder="เช่น มินต์ รัตนวิชัย" required />
-            </Field>
-          )}
-          {registering && (
-            <Field label="เบอร์โทรศัพท์">
-              <input
-                type="tel"
-                inputMode="numeric"
-                autoComplete="tel"
-                value={formatPhone(regPhone)}
-                onChange={(e) => setRegPhone(cleanPhone(e.target.value))}
-                placeholder="08x-xxx-xxxx"
-                required
-              />
-            </Field>
-          )}
           <Field label="อีเมล">
             <input
               name="email"
@@ -183,7 +99,7 @@ export function LoginPage({ onLogin }) {
               <input
                 name="password"
                 type={showPass ? "text" : "password"}
-                autoComplete={registering ? "new-password" : "current-password"}
+                autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
@@ -198,34 +114,10 @@ export function LoginPage({ onLogin }) {
               </button>
             </div>
           </Field>
-          {registering && role === "teacher" && <p className="auth-note">บัญชีครูใช้ได้เมื่อแอดมินอนุมัติแล้ว</p>}
-          <Button
-            variant="black full"
-            disabled={
-              loading ||
-              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-              !password ||
-              (registering && (!regName.trim() || !isPhone(regPhone) || password.length < 6))
-            }
-          >
-            {loading ? "กำลังดำเนินการ…" : registering ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
+          <Button variant="black full" disabled={loading || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) || !password}>
+            {loading ? "กำลังดำเนินการ…" : "เข้าสู่ระบบ"}
           </Button>
         </form>
-
-        <p className="auth-switch">
-          {registering ? "มีบัญชีแล้ว?" : "ยังไม่มีบัญชี?"}{" "}
-          <button
-            type="button"
-            className="btn text small"
-            onClick={() => {
-              if (!registering && role === "admin") setRole("student");
-              setIsRegister(!registering);
-              setError("");
-            }}
-          >
-            {registering ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
-          </button>
-        </p>
       </div>
     </div>
   );

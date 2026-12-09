@@ -10,7 +10,7 @@ import { PromoChips } from "./PromoChips.jsx";
 import { ReviewList } from "./ReviewList.jsx";
 import { Button, Icon } from "./ui.jsx";
 import { Q } from "../state/context.js";
-import { na } from "../state/selectors.js";
+import { na, soldCountMap } from "../state/selectors.js";
 import { Nt } from "../utils/format.js";
 import { freshDraftForNewProduct } from "../lib/setup-flow.js";
 
@@ -128,7 +128,12 @@ export function ShopProfile({ shop, mine = false }) {
   const { data, user, role, dispatch, setModal, openChat, toast, setTab, openNewProduct } = Q();
   const stats = na(data, shop.id);
   // v81: สินค้าที่รอแอดมินตรวจ เห็นเฉพาะคนในร้าน
-  const products = data.products.filter((p) => p.shopId === shop.id && p.active !== false && (mine || isProductLive(p)));
+  // v91: ขายดีขึ้นก่อน · 2 อันดับแรกที่ขายได้แล้วติดป้าย "คนสั่งเยอะ"
+  const sold = soldCountMap(data);
+  const products = data.products
+    .filter((p) => p.shopId === shop.id && p.active !== false && (mine || isProductLive(p)))
+    .sort((x, y) => (sold.get(y.id) || 0) - (sold.get(x.id) || 0));
+  const hotIds = new Set(products.filter((p) => (sold.get(p.id) || 0) > 0).slice(0, 2).map((p) => p.id));
   const followers = shop.followers || [];
   const following = followers.includes(user.id);
   const isMember = shop.members.includes(user.id);
@@ -215,7 +220,7 @@ export function ShopProfile({ shop, mine = false }) {
         {products.length ? (
           <div className="pgrid sp-grid">
             {products.map((p) => (
-              <ProductCard p={p} observer={role === "teacher"} key={p.id} />
+              <ProductCard p={p} observer={role === "teacher"} soldCount={sold.get(p.id) || 0} hot={hotIds.has(p.id)} key={p.id} />
             ))}
           </div>
         ) : (

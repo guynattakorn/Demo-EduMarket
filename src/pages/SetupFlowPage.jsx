@@ -3,7 +3,7 @@
 // ปั้นร้าน 6 ขั้น (setup/index.html) เปิดเต็มพื้นที่เนื้อหา แล้วเชื่อมกับข้อมูลจริงของแอป:
 // กด "ลงขาย" = สร้างสินค้าในร้าน + รอบขายที่เก็บแผนทั้งหมดไว้ให้ Learning Loop ใช้ต่อ
 import { useLayoutEffect, useRef, useState } from "react";
-import { CATEGORIES, MEETUP_POINTS } from "../config/constants.js";
+import { CATEGORIES } from "../config/constants.js";
 import { draftKey, planToRecords } from "../lib/setup-flow.js";
 import { hasPassedSetup, reviewOf } from "../lib/product-review.js";
 import { Q } from "../state/context.js";
@@ -25,7 +25,6 @@ export function SetupFlowPage({ startAt = null }) {
       draftKey: draftKey(user.id),
       startAt,
       categories: CATEGORIES,
-      places: MEETUP_POINTS,
       shopName: shop?.name || "",
       // v81: ลงขายรอบสอง (ผ่านครั้งแรกแล้ว หรือร้านมีสินค้าอยู่แล้ว) = เนื้อหาเรียนรู้พับใน "ทวนเนื้อหา" เหลือช่องกรอกและตัวช่วยคำนวณ
       returning: hasPassedSetup(data, user) || Boolean(shop && data.products.some((p) => p.shopId === shop.id)),

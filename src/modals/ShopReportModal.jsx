@@ -17,7 +17,7 @@ export function ShopReportModal({ shopId, back = null }) {
   if (already)
     return (
       <div className="rp">
-        <p className="rp-done">คุณรายงานร้านนี้แล้ว ครูและแอดมินกำลังตรวจสอบ</p>
+        <p className="rp-done">คุณรายงานร้านนี้แล้ว ครูกำลังตรวจสอบ</p>
         <Button variant="outline full" onClick={() => setModal(back)}>
           กลับไปหน้าร้าน
         </Button>
@@ -29,7 +29,7 @@ export function ShopReportModal({ shopId, back = null }) {
     e.preventDefault();
     if (!ok) return;
     dispatch({ type: "SHOP_REPORT", item: { id: St("report"), shopId, by: user.id, reason, detail: detail.trim() } });
-    toast("ส่งรายงานถึงครูและแอดมินแล้ว");
+    toast("ส่งรายงานถึงครูประจำห้องแล้ว");
     setModal(back);
   };
   return (
@@ -48,7 +48,7 @@ export function ShopReportModal({ shopId, back = null }) {
         <span>เล่าเพิ่ม{needDetail ? "" : " (ไม่ใส่ก็ได้)"}</span>
         <textarea rows={3} maxLength={300} value={detail} onChange={(e) => setDetail(e.target.value)} placeholder="เกิดอะไรขึ้น วันไหน สินค้าอะไร" />
       </label>
-      <p className="rp-note">ครูประจำห้องของร้านและแอดมินจะเห็นรายงานนี้ ร้านไม่เห็นว่าใครรายงาน</p>
+      <p className="rp-note">รายงานจะส่งเข้าแชทของครูประจำห้องของร้าน ร้านไม่เห็นว่าใครรายงาน</p>
       <Button variant="black full" disabled={!ok}>
         ส่งรายงาน
       </Button>

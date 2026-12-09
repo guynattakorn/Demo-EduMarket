@@ -15,9 +15,9 @@ if (HOST) document.documentElement.classList.add('in-app'); /* พื้นห�
 const BLANK = {
   name: '', who: [], whoX: [],
   mode: null, fit: { wait: null, left: null, cost: null },
-  vc: [], fc: [], vcU: '', fcT: '', source: null, price: '', qtyR: '',
+  vc: [], fc: [], vcU: '', fcT: '', price: '', qtyR: '',
   pickup: '', dOpen: '', dPrep: '', qtyP: '',
-  img: '', imgs: [], cat: null, catX: [], place: null, placeX: [], slots: [], slotsX: [], desc: '', published: null,
+  img: '', imgs: [], cat: null, catX: [], place: [], placeX: [], slots: [], slotsX: [], desc: '', published: null,
   productId: null, roundId: null,
 };
 /* ตัวเลขสมมติในส่วน "ลองเลื่อนดู" แยกจากข้อมูลจริง ไม่ถูกนำไปลงขาย */
@@ -37,6 +37,8 @@ function load() {
       const d = { ...clone(BLANK), ...s.d, fit: { ...BLANK.fit, ...(s.d.fit || {}) } };
       if (!Array.isArray(d.imgs) || !d.imgs.length) d.imgs = d.img ? [d.img] : []; /* แผนเก่ามีรูปเดียว */
       d.img = d.imgs[0] || '';
+      /* v86: จุดนัดรับเลือกได้หลายที่ แผนเก่าที่เป็นที่เดียว แปลงเป็นรายการ */
+      if (!Array.isArray(d.place)) d.place = d.place ? [String(d.place)] : [];
       /* v81: ต้นทุนเหลือช่องเดียวต่อแบบ แผนเก่าที่ใส่หลายรายการ รวมเป็นตัวเลขเดียวให้ */
       const num = (v) => { if (v === '' || v == null) return null; const n = Number(v); return Number.isFinite(n) ? n : null; };
       const r2 = (n) => Math.round(n * 100) / 100;

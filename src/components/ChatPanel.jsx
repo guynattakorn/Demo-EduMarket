@@ -384,7 +384,7 @@ function AppointmentBar({ thread, activeOrder }) {
   const { data, user, dispatch, toast } = Q();
   const appt = data.chatAppointments.find((a) => a.threadKey === thread.key);
   const shop = thread.shop;
-  const shown = appt || (activeOrder ? { location: activeOrder.pickup, time: activeOrder.time, fromOrder: true } : null);
+  const shown = appt || (activeOrder?.pickup ? { location: activeOrder.pickup, time: activeOrder.time, fromOrder: true } : null);
   const [editing, setEditing] = useState(false);
   const locationOptions = [...new Set([shop?.boothLocation, ...MEETUP_POINTS].filter(Boolean))];
   const [loc, setLoc] = useState(shown?.location && locationOptions.includes(shown.location) ? shown.location : shown?.location ? CUSTOM_OPTION : locationOptions[0]);

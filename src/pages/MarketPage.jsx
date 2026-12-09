@@ -11,16 +11,22 @@ import { CATEGORIES, categoryOf } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
+import { ProductCard } from "../components/ProductCard.jsx";
+import { soldCountMap } from "../state/selectors.js";
 
 const ALL = "ทั้งหมด";
 
 /** หมวดในตลาดนัดใช้ภาพประกอบชุดเดียวกับหน้าปั้นร้าน */
 const CAT_ART = {
-  all: ["stall", "t-lime"],
-  food: ["bowl", "t-sky"],
-  drink: ["drink", "t-amb"],
-  sweet: ["sweet", "t-red"],
-  other: ["more", "t-vio"],
+  all: ["shopall", "t-sky"],
+  อาหาร: ["rice", "t-amb"],
+  ของกินเล่น: ["fries", "t-red"],
+  เครื่องดื่ม: ["tea", "t-tan"],
+  ขนม: ["cake", "t-vio"],
+  เครื่องเขียน: ["pencil", "t-sky"],
+  งานฝีมือ: ["yarn", "t-vio"],
+  ของใช้: ["items", "t-lime"],
+  อื่นๆ: ["more", "t-lime"],
 };
 
 /** หน้า "ตลาดนัด" แสดงแต่ละร้านพร้อมแถบเลื่อนสินค้า */
@@ -51,7 +57,7 @@ export function MarketPage() {
           const products =
             q && !shopText.includes(q)
               ? categoryProducts.filter((product) =>
-                  `${product.name} ${product.pickupPlace || shop.boothLocation || ""}`.toLowerCase().includes(q),
+                  `${product.name} ${(product.pickupPlaces || []).join(" ")} ${product.pickupPlace || shop.boothLocation || ""}`.toLowerCase().includes(q),
                 )
               : categoryProducts;
           return { shop, products, members };
@@ -59,6 +65,16 @@ export function MarketPage() {
         .filter(({ products }) => products.length > 0),
     [data, category, q],
   );
+
+  // v91: เลือกหมวด (ไม่ใช่ "ทั้งหมด") = แสดงสินค้าเรียงกันปกติ ไม่แยกเป็นร้าน · ขายดีขึ้นก่อน
+  const byCategory = category !== ALL;
+  const catProducts = useMemo(() => {
+    if (!byCategory) return [];
+    const sold = soldCountMap(data);
+    return shops
+      .flatMap(({ products }) => products)
+      .sort((x, y) => (sold.get(y.id) || 0) - (sold.get(x.id) || 0));
+  }, [shops, byCategory, data]);
 
   const hasFilter = category !== ALL || Boolean(q);
   const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
@@ -78,12 +94,7 @@ export function MarketPage() {
         setCategory(ALL);
       },
     },
-    ...[
-      ["food", CATEGORIES[0]],
-      ["drink", CATEGORIES[1]],
-      ["sweet", CATEGORIES[2]],
-      ["other", CATEGORIES[3]],
-    ].map(([key, c]) => ({ key, label: c, active: category === c, onClick: () => pickCat(c) })),
+    ...CATEGORIES.map((c) => ({ key: c, label: c, active: category === c, onClick: () => pickCat(c) })),
   ];
 
 
@@ -184,11 +195,33 @@ export function MarketPage() {
             <span className="m-icon-circle">
               <Art name={(CAT_ART[sc.key] || ["bag"])[0]} tint={(CAT_ART[sc.key] || [, "t-lime"])[1]} size="sm" />
             </span>
-            <span className="m-icon-label">{sc.label}</span>
+            <span className="m-icon-label">{sc.label.split("/").map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}/<wbr /></span> : <span key={i}>{part}</span>))}</span>
           </button>
         ))}
       </nav>
 
+      {byCategory ? (
+        <>
+          <div className="market-shop-count">{catProducts.length} รายการ</div>
+          {catProducts.length ? (
+            <div className="pgrid m-cat-grid" role="list" aria-label={`สินค้าหมวด ${category}`}>
+              {catProducts.map((p) => (
+                <ProductCard p={p} observer={isTeacher} key={p.id} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState>
+              <span>ยังไม่มีสินค้าในหมวดนี้</span>
+              <div style={{ marginTop: 12 }}>
+                <Button variant="outline small" onClick={resetAll}>
+                  ดูร้านทั้งหมด
+                </Button>
+              </div>
+            </EmptyState>
+          )}
+        </>
+      ) : (
+      <>
       <div className="market-shop-count">{shops.length} ร้าน</div>
       <div className="market-shop-sections" aria-label="ร้านค้าในตลาด">
         {shops.length ? (
@@ -204,7 +237,7 @@ export function MarketPage() {
                   <ShopLogo shop={shop} className="market-shop-logo" />
                   <span className="market-shop-copy">
                     <strong className="truncate">{shop.name}</strong>
-                    <small className="truncate">{shop.boothLocation || shop.tagline || `${members.length} สมาชิก`}</small>
+                    <small className="truncate">{shop.tagline || `${members.length} สมาชิก`}</small>
                   </span>
                 </button>
                 <button type="button" className="market-shop-more" onClick={() => setModal({ type: "store", id: shop.id })}>
@@ -252,6 +285,8 @@ export function MarketPage() {
           </EmptyState>
         )}
       </div>
+      </>
+      )}
     </div>
   );
 }

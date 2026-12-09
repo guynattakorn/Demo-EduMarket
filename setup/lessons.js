@@ -27,12 +27,9 @@ function wayCard(m) {
     <p class="way-fit"><span>เหมาะกับ</span>${w.fit}</p></div>`;
 }
 const FITK = [['wait', 't-amb', 'คนซื้อรอได้ไหม', 'อยากได้เลย เหมาะกับทำไว้ก่อน รอได้ เหมาะกับรับจอง'], ['box', 't-amb', 'ของเก็บได้นานไหม', 'เก็บได้ ถ้าเหลือก็ขายวันอื่น เก็บไม่ได้ ควรรับจอง'], ['coin', 't-tan', 'วัตถุดิบแพงไหม', 'แพง ถ้าทำเกินจะเสียเงินมาก จึงควรรับจอง']];
-/* v81: ทำเอง หรือซื้อมาขายต่อ (เปลี่ยนคำอธิบายเรื่องต้นทุนและการรับจอง) */
-const SRC = [['make', 'ทำเอง'], ['buy', 'ซื้อมาขายต่อ']];
 /* v81: ขั้นที่ 1 เหลือคำอธิบาย 2 รูปแบบ แล้วกรอกเลย (ไม่มีคำถามช่วยเลือก แถบแนะนำ และตัวอย่างใต้ตัวเลือก) */
 function sProd() {
   const pick = (m) => `<button type="button" class="ropt ${S.d.mode === m ? 'on' : ''}" data-set="d.mode" data-v="${m}"><span class="radio"></span><span class="ropt-t"><span class="t1">${MODE[m]}</span><span class="t2">${MODE_SUB[m]}</span></span></button>`;
-  const one = (k, t) => `<button type="button" class="ropt ${S.d.source === k ? 'on' : ''}" data-set="d.source" data-v="${k}"><span class="radio"></span><span class="ropt-t"><span class="t1">${t}</span></span></button>`;
   return `<div class="topic">${learn('การขายในแอป มี 2 รูปแบบ', `<p class="lead">ในแอปนี้ทุกคนขายของออนไลน์ คนซื้อเห็นประกาศ กดสั่งในแอป แล้วนัดรับของกันในโรงเรียน วิธีขายแบ่งเป็น 2 รูปแบบ ต่างกันที่ว่า เราลงมือทำของ<b>ก่อน</b>หรือ<b>หลัง</b>มีคนสั่ง</p>
       <div class="card defs2">
         <div class="d2"><span class="num">1</span><div><p class="d2-t">ทำของไว้ก่อน แล้วค่อยขาย</p><p>ทำของให้เสร็จก่อน แล้วลงประกาศแบบ "พร้อมส่ง" ใครกดสั่ง นัดรับได้เลย เหมือนมีของวางรอไว้แล้ว</p></div></div>
@@ -43,8 +40,7 @@ function sProd() {
       <p class="sub">เลือกแบบไหนดี ให้ดู 3 เรื่องนี้</p>
       <div class="card krows">${FITK.map(([k, t, h, s]) => `<div class="krow">${art(k, t, 'sm2')}<div><p class="kr-t">${h}</p><p>${s}</p></div></div>`).join('')}</div>` : ''}`)}
     ${mine('สินค้าของเรา', `<div class="card">${field('d.name', 'ขายอะไร', { type: 'text', ph: 'ชื่อสินค้า', max: 36 })}</div>
-      <p class="mh">เลือกวิธีขาย</p><div class="ropts">${pick('ready')}${pick('pre')}</div>
-      <p class="mh">ของชิ้นนี้ได้มาจากไหน</p><div class="ropts" data-anchor="source">${SRC.map(([k, t]) => one(k, t)).join('')}</div>`)}</div>`;
+      <p class="mh">เลือกวิธีขาย</p><div class="ropts">${pick('ready')}${pick('pre')}</div>`)}</div>`;
 }
 
 /* ===== 2. ต้นทุน ===== */
@@ -67,7 +63,7 @@ function myTypesPart() {
 }
 function sCost() {
   const c = costs();
-  const src = S.d.source === 'buy';
+  const src = false; /* v89: ตัดคำถามทำเอง/ซื้อมาขายต่อออกแล้ว */
   const types = `<div class="tiles">
       <div class="tile">${art('flour', 't-amb')}<p class="tile-t"><i class="k a"></i>ต้นทุนต่อชิ้น</p><p class="tile-en">ต้นทุนผันแปร (Variable cost)</p><p>ทำเพิ่ม 1 ชิ้น ต้องจ่ายเพิ่ม ยิ่งทำมาก ยิ่งจ่ายมาก</p><p class="tile-e">เช่น วัตถุดิบ ถุง กล่อง สติกเกอร์</p></div>
       <div class="tile">${art('mold', 't-sky')}<p class="tile-t"><i class="k b"></i>ต้นทุนครั้งเดียว</p><p class="tile-en">ต้นทุนคงที่ (Fixed cost)</p><p>จ่ายครั้งเดียว ทำ 1 ชิ้นหรือ 50 ชิ้นก็จ่ายเท่าเดิม</p><p class="tile-e">เช่น แม่พิมพ์ กรรไกร ค่ารถไปซื้อของ</p></div></div>`;
@@ -204,11 +200,11 @@ function qtyReady() {
       </div>
       ${exBox(`ราคา 20 บาท ต้นทุนต่อชิ้น 8 บาท มีคนอยากซื้อ ${EXD} ชิ้น`, `${P('made', exCasePart())}${slider('lab.diff', 'ร้านตัวอย่างทำเกินหรือทำขาดกี่ชิ้น', -15, 15, 1, diffTxt)}`, 'ร้านสมมติ ไม่ใช่ร้านเรา')}
       ${note('ในตัวอย่างนี้ ทำขาด 1 ชิ้นพลาดกำไร 12 บาท แต่ทำเกิน 1 ชิ้นเสียค่าวัตถุดิบ 8 บาท สองอย่างนี้เสียไม่เท่ากัน จึงต้องคิดทั้งสองด้าน รอบแรกอาจทำน้อยหน่อยก่อน แล้วค่อยเพิ่มรอบหน้า')}`)}
-    ${mine('จำนวนที่จะทำ', `<div class="card">${stepper('d.qtyR', S.d.source === 'buy' ? `จะซื้อ${esc(NM())}มาไว้รอบแรก` : `จะทำ${esc(NM())}ไว้รอบแรก`, { min: 0, max: 9999, suf: 'ชิ้น' })}<p class="hint">ลองนึกถึงคนในกลุ่มที่เลือกไว้${who} ว่าน่าจะสั่งประมาณกี่คน</p>${P('qr', qtyRPart())}</div>
+    ${mine('จำนวนที่จะทำ', `<div class="card">${stepper('d.qtyR', `จะทำ${esc(NM())}ไว้รอบแรก`, { min: 0, max: 9999, suf: 'ชิ้น' })}<p class="hint">ลองนึกถึงคนในกลุ่มที่เลือกไว้${who} ว่าน่าจะสั่งประมาณกี่คน</p>${P('qr', qtyRPart())}</div>
       ${ok ? `<div class="card our-case"><p class="mh0"><span class="pill-ours">ร้านเรา</span>ถ้าคนอยากซื้อ${esc(NM())} ไม่เท่ากับที่ร้านเราทำ</p><p class="hint0">คิดจากราคาและต้นทุนของร้านเรา ร้านเราทำขาด 1 ชิ้น พลาดกำไร ${fmt(p.P - p.V)} บาท ร้านเราทำเกิน 1 ชิ้น เสียค่าวัตถุดิบ ${fmt(p.V)} บาท</p>${P('mycase', myCasePart())}${slider('lab.myDiff', 'ร้านเราทำเกินหรือทำขาดกี่ชิ้น', myDiffRange(Q)[0], myDiffRange(Q)[1], 1, diffTxt, S.lab.myDiff == null ? 0 : S.lab.myDiff)}</div>` : ''}`)}</div>`;
 }
 /* v81: เรื่องการรับจองเขียนใหม่ ให้เห็นเป็นลำดับเวลา และแยกคำอธิบายตามที่มาของของ (ทำเอง / ซื้อมาขาย) */
-const BUY = () => S.d.source === 'buy';
+const BUY = () => false; /* v89: ไม่ถามที่มาของของแล้ว ใช้คำอธิบายแบบทำเองเสมอ */
 const PREP = () => (BUY() ? 'สั่งของ รอของมาส่ง และแพ็ก' : 'ซื้อวัตถุดิบ ทำ และแพ็ก');
 /* v82: รับจองตั้งแค่ 3 อย่าง เปิดรับจองกี่วัน · เตรียมของกี่วัน · ผลิตกี่ชิ้น
    รอบเปิดวันที่แอดมินอนุมัติ (ไม่ต้องเลือกวันเอง) ไม่มีช่องติ๊กเช็กลิสต์แล้ว */
@@ -246,7 +242,6 @@ function qtyPPart() {
   return good(`ถ้ามีคนจองเต็ม ${p.qP} ชิ้น ${sgnBt(r2(p.be.c * p.qP - p.F))}`);
 }
 function qtyPre() {
-  if (!S.d.source) return `<div class="topic">${note('ขั้นนี้อธิบายต่างกันระหว่างของที่ทำเองกับของที่ซื้อมาขาย ตอบในขั้นที่ 1 ก่อนว่าของชิ้นนี้ได้มาจากไหน')}<button type="button" class="btn-g" data-go="s-prod" data-focus='[data-anchor="source"]'>ไปตอบในขั้นที่ 1</button></div>`;
   const k = BUY() ? 'buy' : 'make', ex = EXPRE[k], verb = BUY() ? 'ซื้อของ' : 'ทำ';
   const steps = [
     ['phone', 't-sky', 'เปิดรับจอง', 'แอดมินอนุมัติแล้ว โพสต์ขึ้นตลาดนัด คนกดจองได้ทันที'],
@@ -272,46 +267,40 @@ function sQty() {
 }
 
 /* ===== 5. หน้าประกาศ ===== */
-const SLOTS = ['ก่อนเข้าเรียน', 'พักเช้า', 'พักเที่ยง', 'หลังเลิกเรียน'];
-/* เปิดในแอป: ใช้หมวดสินค้าและจุดนัดรับชุดเดียวกับตลาดนัดของแอป จะได้ค้นเจอและเทียบกับร้านอื่นในหมวดเดียวกันได้ */
-const CATS = (HOST && HOST.categories && HOST.categories.length) ? HOST.categories : ['อาหาร', 'น้ำ', 'ขนม', 'อื่นๆ'];
-const PLACES = (HOST && HOST.places && HOST.places.length) ? ['หน้าห้องเรียนของเรา', ...HOST.places] : ['หน้าห้องเรียนของเรา', 'โรงอาหาร', 'ใต้อาคารเรียน'];
+/* เปิดในแอป: ใช้หมวดสินค้าชุดเดียวกับตลาดนัด · v90: ไม่มีจุดนัดรับ/ช่วงเวลาในโพสต์แล้ว (นัดกันในแชท) */
+const CATS = (HOST && HOST.categories && HOST.categories.length) ? HOST.categories : ['อาหาร', 'ของกินเล่น', 'เครื่องดื่ม', 'ขนม', 'เครื่องเขียน', 'งานฝีมือ', 'ของใช้', 'อื่นๆ'];
 const TIPS = [
   ['camera', 't-red', 'รูปชัด เห็นของจริง', 'ถ่ายในที่สว่าง เห็นทั้งชิ้น คนซื้อดูรูปก่อนอ่านอย่างอื่น'],
   ['name', 't-lime', 'ชื่อบอกว่าเป็นอะไร', 'เช่น คุกกี้เนยสด ช็อกชิป ดีกว่าแค่ คุกกี้'],
   ['star', 't-amb', 'บอกจุดเด่น', 'ทำไมต้องซื้อของเรา เช่น อบใหม่ทุกเช้า ใช้เนยแท้'],
-  ['pin', 't-red', 'รับของที่ไหน เมื่อไร', 'บอกจุดนัดรับและช่วงเวลาให้ชัด คนซื้อไม่ต้องทักมาถาม'],
 ];
 function sampleAd() {
   const mk = (n) => `<span class="mk">${n}</span>`;
   return `<div class="listing sample"><div class="ls-img t-tan">${ART.bake}<span class="ls-badge ready">พร้อมส่ง</span>${mk(1)}</div><div class="ls-b">
     <p class="ls-cat">ขนม</p><h3>คุกกี้เนยสด ช็อกชิป ${mk(2)}</h3><p class="ls-price">15 บาท</p>
-    <p class="ls-meta">${I('pin', 16)}<span>นัดรับ โรงอาหาร · พักเที่ยง</span>${mk(4)}</p>
     <p class="ls-desc">อบใหม่ทุกเช้า ใช้เนยแท้ ถุงละ 3 ชิ้น ${mk(3)}</p></div></div>`;
 }
 function listing() {
   const d = S.d, p = plan();
-  const meet = [d.place ? esc(d.place) : '', d.slots.length ? esc(d.slots.join(', ')) : ''].filter(Boolean).join(' · ');
   const when = d.mode === 'pre' && p.pickDay ? `รับจอง ${p.open} วัน นัดรับวันที่ ${p.pickDay} นับจากวันลงขาย` : '';
   return `<div class="listing"><div class="ls-img">${d.img ? `<img src="${d.img}" alt="">` : I('img', 40, 1.4)}${d.mode ? `<span class="ls-badge ${d.mode}">${d.mode === 'pre' ? 'พรีออเดอร์' : 'พร้อมส่ง'}</span>` : ''}</div><div class="ls-b">
     ${d.cat ? `<p class="ls-cat">${esc(d.cat)}</p>` : ''}<h3>${d.name.trim() ? esc(d.name.trim()) : '<span class="muted">ชื่อสินค้า</span>'}</h3>
     <p class="ls-price">${p.P != null ? `${fmt(p.P)} บาท` : '<span class="muted">ยังไม่ได้ตั้งราคา</span>'}</p>
-    ${meet ? `<p class="ls-meta">${I('pin', 16)}<span>นัดรับ ${meet}</span></p>` : ''}${when ? `<p class="ls-meta">${I('cal', 16)}<span>${when}</span></p>` : ''}
+    ${when ? `<p class="ls-meta">${I('cal', 16)}<span>${when}</span></p>` : ''}
     ${d.mode === 'pre' && p.qP != null ? `<p class="ls-meta">${I('clip', 16)}<span>รับจองสูงสุด ${p.qP} ชิ้น</span></p>` : ''}
     ${d.desc.trim() ? `<p class="ls-desc">${esc(d.desc.trim())}</p>` : ''}</div></div>`;
 }
 function sAd() {
   const d = S.d;
-  return `<div class="topic">${learn('ประกาศแบบไหน คนอยากสั่ง', `<p class="lead">คนซื้อในแอปไม่ได้จับของจริง เขาตัดสินใจจากหน้าประกาศอย่างเดียว ถ้าอ่านแล้วยังสงสัย ต้องทักมาถาม เขาอาจเลื่อนไปดูของคนอื่นแทน ประกาศที่ดีจึงต้องมี 4 อย่างนี้</p>
+  return `<div class="topic">${learn('ประกาศแบบไหน คนอยากสั่ง', `<p class="lead">คนซื้อในแอปไม่ได้จับของจริง เขาตัดสินใจจากหน้าประกาศอย่างเดียว ถ้าอ่านแล้วยังสงสัย ต้องทักมาถาม เขาอาจเลื่อนไปดูของคนอื่นแทน ประกาศที่ดีจึงต้องมี 3 อย่างนี้</p>
       <div class="cons tips">${TIPS.map(([k, t, h, s], i) => `<div class="con">${art(k, t, 'sm2')}<p class="con-t"><span class="mk in">${i + 1}</span>${h}</p><p>${s}</p></div>`).join('')}</div>
-      ${exBox('ประกาศคุกกี้ที่ครบ 4 อย่าง', sampleAd(), 'ตัวเลขในวงกลมตรงกับ 4 ข้อด้านบน ไม่ใช่ประกาศของเรา')}`)}
+      ${exBox('ประกาศคุกกี้ที่ครบ 3 อย่าง', sampleAd(), 'ตัวเลขในวงกลมตรงกับ 3 ข้อด้านบน ไม่ใช่ประกาศของเรา')}`)}
     ${mine(`หน้าประกาศของ${esc(NM())}`, `<div class="card">
+      ${field('d.name', 'ชื่อสินค้า', { type: 'text', ph: 'เช่น คุกกี้เนยสด ช็อกชิป', max: 36 })}
       <span class="fl" data-anchor="img">รูปสินค้า<small>ได้สูงสุด ${MAXIMG} รูป</small></span>
       ${P('ph', `<div class="photos">${d.imgs.map((src, i) => `<div class="ph-t${i === 0 ? ' is-cover' : ''}"><button type="button" class="ph-img" data-imgcover="${i}" aria-label="${i === 0 ? 'รูปหลัก' : 'ตั้งเป็นรูปหลัก'}"><img src="${src}" alt=""></button>${i === 0 ? '<span class="ph-cover">รูปหลัก</span>' : ''}<button type="button" class="ph-x" data-imgdel="${i}" aria-label="ลบรูปนี้">×</button></div>`).join('')}${d.imgs.length < MAXIMG ? `<label class="ph-add">${I('img', 22, 1.5)}<span>${d.imgs.length ? 'เพิ่มรูป' : 'เลือกรูป'}</span><input type="file" accept="image/*" multiple data-img></label>` : ''}</div>`)}
-      <span class="fl" data-anchor="cat">หมวดสินค้า</span>${chipsOne('d.cat', CATS, 'd.catX', 'พิมพ์หมวดอื่น')}
-      <span class="fl" data-anchor="place">จุดนัดรับของ</span>${chipsOne('d.place', PLACES, 'd.placeX', 'พิมพ์จุดอื่น เช่น หน้าห้อง ม.2/3')}
-      <span class="fl" data-anchor="slots">นัดรับได้ช่วงไหน<small>เลือกได้หลายช่วง</small></span>${chipsMulti('d.slots', SLOTS, 'd.slotsX', 'พิมพ์ช่วงเวลาอื่น')}
-      ${field('d.desc', 'รายละเอียดและจุดเด่น', { area: true, ph: 'บอกจุดเด่น เช่น ทำใหม่ทุกเช้า ใช้เนยแท้ ไม่ใส่สี', max: 300 })}
+      <span class="fl" data-anchor="cat">หมวดสินค้า</span><div class="chips">${CATS.map((t) => `<button type="button" class="chip ${d.cat === t ? 'on' : ''}" data-set="d.cat" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+      ${field('d.desc', 'รายละเอียดสินค้า', { area: true, ph: 'เช่น ทำใหม่ทุกเช้า ใช้เนยแท้ ถุงละ 3 ชิ้น', max: 300 })}
     </div>
     <p class="mh">คนซื้อจะเห็นแบบนี้</p>${P('listing', listing())}`)}</div>`;
 }
@@ -321,7 +310,6 @@ function sAd() {
 function missing() {
   const d = S.d, p = plan(), m = [];
   if (!d.name.trim()) m.push(['s-prod', 'ชื่อสินค้า', '[data-k="d.name"]']);
-  if (!d.source) m.push(['s-prod', 'ทำเองหรือซื้อมาขาย', '[data-anchor="source"]']);
   if (!d.mode) m.push(['s-prod', 'วิธีขาย', '[data-set="d.mode"]']);
   if (p.V == null) m.push(['s-cost', 'ต้นทุนต่อชิ้น', '[data-anchor="vc"]']);
   if (p.P == null) m.push(['s-price', 'ราคาขาย', '[data-k="d.price"]']);
@@ -330,9 +318,7 @@ function missing() {
     if (!p.daysOk) m.push(['s-qty', 'จำนวนวันที่ใช้เตรียมของ', '[data-k="d.dPrep"]']);
   } else if (d.mode === 'ready' && p.qR == null) m.push(['s-qty', 'จำนวนที่จะทำ', '[data-k="d.qtyR"]']);
   if (!d.img) m.push(['s-ad', 'รูปสินค้า', '[data-anchor="img"]']);
-  if (!d.cat) m.push(['s-ad', 'หมวดสินค้า', '[data-anchor="cat"]']);
-  if (!d.place) m.push(['s-ad', 'จุดนัดรับของ', '[data-anchor="place"]']);
-  if (!d.slots.length) m.push(['s-ad', 'ช่วงเวลานัดรับ', '[data-anchor="slots"]']);
+  if (!CATS.includes(d.cat)) m.push(['s-ad', 'หมวดสินค้า', '[data-anchor="cat"]']);
   if (!d.desc.trim()) m.push(['s-ad', 'รายละเอียด', '[data-k="d.desc"]']);
   return m;
 }
@@ -357,11 +343,11 @@ function sReview() {
   const row = (l, v, go, mk) => `<button type="button" class="rv ${v ? 'ok' : 'no'}" ${jump(go, v ? '' : sel(mk || l))}><span class="rv-i">${I(v ? 'check' : 'alert', 15, v ? 3 : 2.4)}</span><span class="rv-l">${l}</span><span class="rv-v">${v ? esc(v) : 'ยังไม่ได้ใส่'}</span>${I('chev', 18)}</button>`;
   const grp = (t, rows) => `<h2 class="sec">${t}</h2><section class="card list">${rows}</section>`;
   const g = [];
-  g.push(grp('สินค้าและวิธีขาย', `${row('ชื่อสินค้า', d.name.trim(), 's-prod')}${row('ได้ของมาจาก', d.source ? (d.source === 'buy' ? 'ซื้อมาขายต่อ' : 'ทำเอง') : '', 's-prod', 'ทำเองหรือซื้อมาขาย')}${row('วิธีขาย', d.mode ? MODE[d.mode] : '', 's-prod')}`));
+  g.push(grp('สินค้าและวิธีขาย', `${row('ชื่อสินค้า', d.name.trim(), 's-prod')}${row('วิธีขาย', d.mode ? MODE[d.mode] : '', 's-prod')}`));
   g.push(grp('ต้นทุนและราคา', `${row('ต้นทุนต่อชิ้น', p.V != null ? bt(p.V) : '', 's-cost')}${row('ต้นทุนครั้งเดียว', p.V != null ? (p.F ? bt(p.F) : 'ไม่มี') : '', 's-cost', 'ต้นทุนต่อชิ้น')}${row('ราคา', p.P != null ? bt(p.P) : '', 's-price', 'ราคาขาย')}${row('คืนทุนเมื่อ', p.be ? beText(p.be) : '', 's-price', 'ราคาขาย')}`));
   if (d.mode === 'pre') g.push(grp('การรับจอง', `${row('เปิดรับจอง', p.openOk ? `${p.open} วัน` : '', 's-qty', 'จำนวนวันที่เปิดรับจอง')}${row('เตรียมของ', p.daysOk ? `${p.days} วัน` : '', 's-qty', 'จำนวนวันที่ใช้เตรียมของ')}${row('นัดรับของ', p.pickDay ? `วันที่ ${p.pickDay} นับจากวันที่อนุมัติ` : '', 's-qty', p.openOk ? 'จำนวนวันที่ใช้เตรียมของ' : 'จำนวนวันที่เปิดรับจอง')}${row('รับจองสูงสุด', p.qP != null ? `${p.qP} ชิ้น` : 'ไม่จำกัด', 's-qty')}`));
   else g.push(grp('จำนวนที่จะทำ', `${row('จะทำ', p.qR != null ? `${p.qR} ชิ้น` : '', 's-qty', d.mode ? 'จำนวนที่จะทำ' : 'วิธีขาย')}${row('เงินที่ต้องเตรียม', p.qR != null && p.V != null ? bt(r2(p.V * p.qR + p.F)) : '', 's-qty', 'จำนวนที่จะทำ')}`));
-  g.push(grp('หน้าประกาศ', `${row('รูป', d.imgs.length ? `${d.imgs.length} รูป` : '', 's-ad', 'รูปสินค้า')}${row('หมวด', d.cat || '', 's-ad', 'หมวดสินค้า')}${row('จุดนัดรับ', d.place || '', 's-ad', 'จุดนัดรับของ')}${row('ช่วงเวลา', d.slots.join(', '), 's-ad', 'ช่วงเวลานัดรับ')}${row('รายละเอียด', d.desc.trim() ? 'ใส่แล้ว' : '', 's-ad')}`));
+  g.push(grp('หน้าประกาศ', `${row('รูป', d.imgs.length ? `${d.imgs.length} รูป` : '', 's-ad', 'รูปสินค้า')}${row('หมวด', d.cat || '', 's-ad', 'หมวดสินค้า')}${row('รายละเอียด', d.desc.trim() ? 'ใส่แล้ว' : '', 's-ad')}`));
   const iss = (cls, go, t, s) => `<button type="button" class="rv iss ${cls}" ${jump(go, s)}>${I('alert', 18)}<span class="rv-v">${esc(t)}</span><span class="rv-go">ไปใส่</span>${I('chev', 18)}</button>`;
   const head = miss.length
     ? `<div class="rv-sum bad">${I('alert', 20)}<p><b>ยังลงขายไม่ได้ ขาดอีก ${miss.length} อย่าง</b>แตะแต่ละข้อเพื่อกระโดดไปใส่ แล้วกด "กลับไปหน้าตรวจแผน"</p></div><section class="card list">${miss.map(([go, t, s]) => iss('req', go, t, s)).join('')}</section>`
@@ -377,7 +363,6 @@ function exportPlan() {
   return {
     productId: d.productId || null, roundId: d.roundId || null,
     name: d.name.trim(), who: d.who.slice(), mode: d.mode, fit: { ...d.fit },
-    source: d.source || null,
     /* v81: ต้นทุนช่องเดียวต่อแบบ */
     costItems: [
       p.V != null ? { type: 'variable', label: 'ต้นทุนต่อชิ้น', what: '', amount: r2(p.V), coversUnits: 1 } : null,
@@ -388,6 +373,6 @@ function exportPlan() {
     qty: d.mode === 'pre' ? p.qP : p.qR,
     /* v82: วันปิดจอง/นัดรับยังไม่รู้ แอปคิดให้ตอนแอดมินอนุมัติ (lib/product-review.js stampPreorder) */
     pickupDate: null, closeDate: null, openDays: d.mode === 'pre' ? p.open : null, prepDays: d.mode === 'pre' ? p.days : null,
-    image: d.img || '', images: d.imgs.slice(), category: d.cat, place: d.place, slots: d.slots.slice(), description: d.desc.trim(),
+    image: d.img || '', images: d.imgs.slice(), category: d.cat, description: d.desc.trim(),
   };
 }

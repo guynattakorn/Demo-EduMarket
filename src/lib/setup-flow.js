@@ -6,6 +6,7 @@ import { NO_CAP_STOCK } from "../config/constants.js";
 
 /** คำที่ใช้เรียกขั้นตอนตั้งร้านทั้งเว็บ: เรียนรู้ไปพร้อมกับตั้งร้านและขายจริง
  *  (คำว่า "บทเรียน" ใช้เฉพาะส่วน "บทเรียนจากอาจารย์" ที่อาจารย์โพสต์เพิ่ม — เจ้าของงานยืนยัน 7 ธ.ค. 2026) */
+
 export const BUILD_TERM = "ปั้นร้าน";
 
 /**
@@ -54,7 +55,7 @@ export const SETUP_STEPS = [
     tint: "t-vio",
     title: "หน้าประกาศ",
     learn: "คนซื้อเห็นแค่หน้าประกาศ ต้องบอกอะไรให้ครบ",
-    decide: "รูป หมวด จุดนัดรับ ช่วงเวลา และรายละเอียด",
+    decide: "ชื่อ รูป หมวด และรายละเอียด",
   },
   {
     id: "s-review",
@@ -153,8 +154,10 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
     leadDays: isPre ? Math.max(1, Math.round(Number(plan.prepDays) || 1)) : 0,
     active: true,
     createdAt: existingProduct?.createdAt || now,
-    pickupPlace: plan.place || "",
-    pickupSlots: plan.slots || [],
+    // v90: ไม่มีจุดนัดรับ/ช่วงเวลาในโพสต์แล้ว ลูกค้ากับร้านนัดกันในแชท
+    pickupPlace: "",
+    pickupPlaces: [],
+    pickupSlots: [],
     fromSetup: true,
   };
 
@@ -201,15 +204,12 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
       who: plan.who || [],
       fit: plan.fit || {},
       mode: plan.mode,
-      source: plan.source || null, // v81: ทำเอง (make) หรือซื้อมาขาย (buy)
       variablePerUnit: cost,
       fixedCost: Number(plan.fixedCost) || 0,
       breakEvenUnits: plan.breakEvenUnits ?? null,
       qty,
       openDays: plan.openDays ?? null,
       category: plan.category,
-      place: plan.place || "",
-      slots: plan.slots || [],
       descriptionLength: (plan.description || "").length,
       hasImage: Boolean(image || existingProduct?.image),
     },

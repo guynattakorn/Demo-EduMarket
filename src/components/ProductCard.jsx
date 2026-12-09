@@ -1,6 +1,5 @@
 // components/ProductCard.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { pickupShort } from "../lib/pickup.js";
 import { isNoCap, leadDaysOf } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { dealsOf } from "../lib/deals.js";
@@ -13,15 +12,8 @@ import { Icon } from "./ui.jsx";
 export const stockLabel = (p) => (isNoCap(p) ? "รับจองไม่จำกัด" : p.stock <= 0 ? "หมด" : `เหลือ ${p.stock} ชิ้น`);
 const LOW_STOCK = 3;
 
-function shortBooth(location) {
-  if (!location) return "";
-  const s = String(location).trim();
-  const m = s.match(/บูธ\s*[A-Za-z0-9]+/);
-  return m ? m[0] : s;
-}
-
 /** การ์ดสินค้าในตลาดนัด: รูป 1:1 · ชื่อ · ราคา · โปรโมชัน · จุดนัดรับ · เหลือกี่ชิ้น · ดาว */
-export function ProductCard({ p, observer = false, soldCount }) {
+export function ProductCard({ p, observer = false, soldCount, hot = false }) {
   const { data, user, role, dispatch, setModal } = Q();
   const shop = data.shops.find((s) => s.id === p.shopId);
   const pricing = productPricing(data, p);
@@ -34,8 +26,6 @@ export function ProductCard({ p, observer = false, soldCount }) {
   const discount = deals.find((d) => d.kind === "discount");
   const voucher = deals.find((d) => d.kind === "voucher");
 
-  // v60: จุดนัดรับที่ร้านกำหนดในโพสต์ (ไม่ระบุ = บูธของร้าน)
-  const boothText = shortBooth(pickupShort(p, shop)) || shop?.name || "";
 
   const open = () => {
     dispatch({ type: "VIEW", id: p.id });
@@ -49,6 +39,11 @@ export function ProductCard({ p, observer = false, soldCount }) {
           <ProductImage p={p} />
         </button>
         {p.stock <= 0 && <span className="pcard-soldout">สินค้าหมด</span>}
+        {hot && p.stock > 0 && (
+          <span className="pcard-hot">
+            <Icon name="flame" size={13} /> คนสั่งเยอะ
+          </span>
+        )}
       </div>
 
       {/* v67: ทุกการ์ดมีแถวเท่ากันเป๊ะ (ชื่อ 2 บรรทัด · ราคา | ช่องส่วนลด · แถวโปร · จุดนัดรับ · เหลือ | ดาว) มีหรือไม่มีส่วนลดก็สูงเท่ากัน สีเดียวกัน */}
@@ -63,12 +58,12 @@ export function ProductCard({ p, observer = false, soldCount }) {
         <div className="pc3-row pc3-deal">{voucher ? <span className="pc3-slot">{voucher.text}</span> : null}</div>
         <div className="pc3-foot">
           <div className="pc3-row pc3-meta">
-            <Icon name="pin" size={13} />
-            <span className="truncate">{boothText || "-"}</span>
+            <Icon name="store" size={13} />
+            <span className="truncate">{shop?.name || "-"}</span>
           </div>
           <div className="pc3-row pc3-meta tabular">
             <span className="truncate">
-              {stockLabel(p)}
+              {soldCount > 0 ? `ขายแล้ว ${Nt(soldCount)} · ` : ""}{stockLabel(p)}
               {lead > 0 && p.stock > 0 ? ` · รอ ${lead} วัน` : ""}
             </span>
             <span className="pc3-star">{reviewCount > 0 ? `★ ${rating.toFixed(1)}` : "★ -"}</span>

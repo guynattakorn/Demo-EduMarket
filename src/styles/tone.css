@@ -2622,3 +2622,20 @@ a.wk-att { text-decoration: none; }
 .gm-badge.is-small, .ai-plain-badge.is-small { padding: 1px 8px 1px 6px; font-size: 11.5px; margin-bottom: 4px; }
 .ai-plain-badge { display: inline-flex; align-items: center; flex: none; padding: 3px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); background: var(--surface-2); }
 .ll2-ai-brand { align-items: center; flex-wrap: wrap; gap: 8px; }
+.ck-chat-note { display: flex; align-items: center; gap: 8px; margin: 4px 0 0; padding: 10px 12px; border-radius: 12px; background: #f7f8f4; color: var(--ink-2); font-size: 14px; }
+
+/* ===== v91: หมวดใหม่ · สินค้าตามหมวด · คนสั่งเยอะ · ปุ่มรายงานร้าน ===== */
+.m-icon-cat { flex: 0 0 82px; }
+.m-icon-label { white-space: normal; text-align: center; font-size: 11.5px; line-height: 1.25; max-width: 82px; }
+.m-cat-grid { padding: 0 12px 24px; }
+@media (min-width: 768px) { .m-cat-grid { padding: 0 24px 32px; } }
+.pcard-media { position: relative; }
+.pcard-hot { position: absolute; top: 8px; left: 8px; display: inline-flex; align-items: center; gap: 3px; padding: 3px 9px 3px 7px; border-radius: 999px; background: #fff1f0; color: #c2410c; font-size: 12px; font-weight: 700; box-shadow: 0 1px 4px rgb(0 0 0 / .08); }
+.sp-report-btn { display: inline-flex; align-items: center; gap: 5px; flex: none; min-height: 36px; padding: 0 12px; border: 1px solid #f3b4b4; border-radius: 10px; background: #fff5f5; color: #b42318; font: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer; }
+.sp-report-btn:hover { background: #ffe9e9; }
+.m-icon-label > span { display: block; white-space: nowrap; }
+/* v92: แถวสินค้าเลื่อนข้าง — ให้ทุกแถวเว้นขอบเท่ากัน (scroll-snap ต้องรู้ระยะขอบ ไม่งั้นการ์ดแรกชิดขอบจอ) */
+.market-shop-products { scroll-padding-inline: 14px; }
+.pp-more-row { scroll-padding-inline: 16px; }
+@media (min-width: 768px) { .market-shop-products { scroll-padding-inline: 24px; } }
+@media (min-width: 1024px) { .market-shop-products { scroll-padding-inline: 32px; } }

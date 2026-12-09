@@ -10,9 +10,8 @@ import { ProductImage } from "../components/ProductImage.jsx";
 import { dealsOf } from "../lib/deals.js";
 import { ReviewList } from "../components/ReviewList.jsx";
 import { Button, EmptyState, Field, Icon } from "../components/ui.jsx";
-import { categoryOf, isNoCap, leadDaysOf, readyByDate, shopThreadKey } from "../config/constants.js";
+import { categoryOf, isNoCap, shopThreadKey } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
-import { pickupOf } from "../lib/pickup.js";
 import { Q } from "../state/context.js";
 import { Xu, bl, na, productSold } from "../state/selectors.js";
 import { Nt, Pt, St, ct } from "../utils/format.js";
@@ -220,7 +219,6 @@ export function ProductDetailModal({ id }) {
   const inCart = cart.find((c) => c.productId === id)?.qty || 0;
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
   const wished = product.wishedBy.includes(user.id);
-  const lead = leadDaysOf(product);
   const deals = dealsOf(data, product, pricing);
   const toggle = (key) => setOpen((o) => ({ ...o, [key]: !o[key] }));
 
@@ -243,7 +241,6 @@ export function ProductDetailModal({ id }) {
     addToCart(id, 1);
   };
   // v60: ซื้อเลย = หน้าสั่งซื้อของชิ้นนี้ชิ้นเดียว (ของในตะกร้าไม่ถูกสั่งไปด้วย)
-  const meet = pickupOf(product, shop);
   const buyNowClick = () => {
     if (unavailable) return;
     openBuyNow(id);
@@ -346,18 +343,6 @@ export function ProductDetailModal({ id }) {
                 </ul>
               </section>
             )}
-            {/* v60: จุดนัดรับที่ร้านกำหนด แสดงชัดในหน้าโพสต์ */}
-            <section className="pp-meet" aria-label="นัดรับสินค้า">
-              <span className="pp-meet-ic" aria-hidden="true">
-                <Icon name="pin" size={20} />
-              </span>
-              <div className="pp-meet-body">
-                <small>นัดรับที่</small>
-                <strong>{meet.place || "ร้านยังไม่ระบุจุดนัดรับ"}</strong>
-                {meet.times.length > 0 && <p className="pp-meet-times">{meet.times.map((t) => t.label).join(" · ")}</p>}
-                <p className="pp-meet-lead">{lead > 0 ? `สั่งล่วงหน้า ${lead} วัน ได้ประมาณ ${Pt(readyByDate(lead))}` : "รับได้หลังร้านรับออเดอร์"}</p>
-              </div>
-            </section>
             {showBuy && !unavailable && <AskSeller product={product} shop={shop} own={isMember} key={product.id} />}
           </div>
         </div>

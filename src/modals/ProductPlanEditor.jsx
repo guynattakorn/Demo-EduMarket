@@ -5,9 +5,9 @@
 // กด "บันทึก" = แก้แผนของรอบล่าสุด · กด "ลงขายรอบที่ N" = ปิดรอบเดิมแล้วเปิดรอบใหม่ด้วยค่าชุดนี้
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../components/ui.jsx";
-import { CATEGORIES, DESC_MAX, MEETUP_POINTS, NAME_MAX, categoryOf } from "../config/constants.js";
+import { CATEGORIES, DESC_MAX, NAME_MAX, categoryOf } from "../config/constants.js";
 import { preorderDates } from "../lib/product-review.js";
-import { PLAN_SLOTS, breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
+import { breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
 import { Q } from "../state/context.js";
 import { ct } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -42,8 +42,6 @@ function initialForm(data, p) {
     prep: s(r?.preorderPlan?.prepDays ?? (pre ? p.leadDays : "")),
     images: p.images?.length ? p.images : p.image ? [p.image] : [],
     category: categoryOf(p),
-    place: p.pickupPlace || r?.setup?.place || "",
-    slots: p.pickupSlots?.length ? p.pickupSlots : r?.setup?.slots || [],
     desc: p.description || "",
   };
 }
@@ -130,11 +128,7 @@ export function ProductPlanEditor({ id, back = null }) {
     pre && !(openN >= 1) && "วันที่เปิดรับจอง",
     pre && n(f.prep) == null && "วันที่ใช้เตรียมของ",
     !f.category && "หมวด",
-    !String(f.place || "").trim() && "จุดนัดรับ",
-    !f.slots.length && "เวลานัดรับ",
   ].filter(Boolean);
-  // v60: จุดนัดรับให้ร้านกำหนดเอง (ลูกค้าเห็นในโพสต์ และใช้ตอนสั่งซื้อ) บูธของร้านขึ้นเป็นตัวเลือกแรก
-  const placeOptions = [...new Set([shop?.boothLocation, ...MEETUP_POINTS, f.place].map((x) => String(x || "").trim()).filter(Boolean))];
 
   const pickImages = async (e) => {
     const files = Array.from(e.target.files || []).slice(0, Math.max(0, MAX_IMAGES - f.images.length));
@@ -181,8 +175,6 @@ export function ProductPlanEditor({ id, back = null }) {
       openDays: pre ? openN : null,
       prepDays: pre ? prepN : null,
       category: f.category,
-      place: f.place,
-      slots: f.slots,
       description: f.desc.trim(),
     };
     return planToRecords(plan, { data, shop, user, image: f.images[0] || "", images: f.images });
@@ -391,19 +383,6 @@ export function ProductPlanEditor({ id, back = null }) {
           <div className="pe-field">
             <span className="pe-l">หมวด</span>
             <Chips options={CATEGORIES} value={f.category} onChange={set("category")} label="หมวด" />
-          </div>
-          <div className="pe-field">
-            <span className="pe-l">
-              นัดรับที่ไหน <small>ลูกค้าเห็นในโพสต์ และนัดรับที่นี่ตอนสั่งซื้อ</small>
-            </span>
-            <Chips options={placeOptions} value={f.place} onChange={set("place")} label="จุดนัดรับ" />
-            <input className="pe-text" value={f.place} onChange={(e) => set("place")(e.target.value)} maxLength={80} placeholder="หรือพิมพ์เอง เช่น ม้าหินหน้าตึก 2" aria-label="พิมพ์จุดนัดรับเอง" />
-          </div>
-          <div className="pe-field">
-            <span className="pe-l">
-              นัดรับได้ช่วงไหน <small>ลูกค้าเลือกได้ 1 ช่วงตอนสั่งซื้อ</small>
-            </span>
-            <Chips options={[...PLAN_SLOTS, ...f.slots.filter((x) => !PLAN_SLOTS.includes(x))]} value={f.slots} multi onChange={set("slots")} label="ช่วงเวลานัดรับ" />
           </div>
           <label className="pe-field">
             <span className="pe-l">รายละเอียด</span>

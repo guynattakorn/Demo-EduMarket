@@ -18,6 +18,7 @@ const SHOP_NEXT = {
 };
 
 export const pickupLine = (o) => {
+  if (!o.pickup) return "นัดรับกับร้านในแชท";
   return `${o.pickupType === "booth" ? "รับที่บูธ" : "นัดเจอที่"} ${o.pickup}${o.time ? ` · ${timeLabel(o.time)} น.` : ""}`;
 };
 
@@ -44,7 +45,7 @@ const PAY_TEXT = {
 
 /** บรรทัดบอกวิธีจ่าย / สถานะเงิน */
 function PaymentLine({ pay }) {
-  if (pay.method !== "promptpay") return <p className="pay-line">เงินสดตอนรับของ</p>;
+  if (pay.method !== "promptpay") return <p className="pay-line">เงินสดตอนรับของ (ออเดอร์เก่า)</p>;
   const [text, tone] = PAY_TEXT[pay.status] || PAY_TEXT.slip_sent;
   return <p className={"pay-line is-" + tone}>พร้อมเพย์ · {text}</p>;
 }
@@ -143,7 +144,7 @@ export function OrderCard({ order, compact = false }) {
 
       {active && order.status !== "awaiting" ? (
         <div className="pickup-alert">
-          <Icon name="clock" size={16} /> {order.pickup} · {timeLabel(order.time)} น.
+          <Icon name="clock" size={16} /> {order.pickup ? `${order.pickup}${order.time ? ` · ${timeLabel(order.time)} น.` : ""}` : "นัดรับกับร้านในแชท"}
         </div>
       ) : (
         <p className="order-card2-pickup">{pickupLine(order)}</p>

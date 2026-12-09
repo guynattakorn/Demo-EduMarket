@@ -18,14 +18,17 @@ const firstTime = (text) => String(text || "").match(/\d{1,2}[:.]\d{2}/)?.[0]?.r
 
 /** ข้อมูลนัดรับของโพสต์: สถานที่ + ช่วงเวลาที่เลือกได้ */
 export function pickupOf(product, shop) {
-  const place = String(product?.pickupPlace || shop?.boothLocation || "").trim();
+  // v86: ร้านตั้งได้หลายจุด (product.pickupPlaces) ลูกค้าเลือก 1 จุดตอนสั่งซื้อ
+  const listed = (product?.pickupPlaces?.length ? product.pickupPlaces : [product?.pickupPlace]).map((x) => String(x || "").trim()).filter(Boolean);
+  const places = listed.length ? [...new Set(listed)] : [String(shop?.boothLocation || "").trim()].filter(Boolean);
+  const place = places.join(" / ");
   const named = (product?.pickupSlots || []).filter(Boolean);
   const times = named.length
     ? named.map((name) => ({ name, value: SLOT_TIMES[name] || firstTime(name) || name, label: SLOT_TIMES[name] ? `${name} ${SLOT_TIMES[name]}` : name }))
     : shop?.openHours
       ? [{ name: shop.openHours, value: firstTime(shop.openHours) || "12:00", label: shop.openHours }]
       : [];
-  return { place, times, fromShop: !product?.pickupPlace };
+  return { place, places, times, fromShop: !listed.length };
 }
 
 /** ข้อความสั้นสำหรับการ์ดสินค้า */

@@ -28,9 +28,8 @@ export function ProductReviewCard({ product }) {
     ["ต้นทุนต่อชิ้น", baht(product.cost)],
     ["ต้นทุนครั้งเดียว", r ? baht(fixed) : "-"],
     ["วิธีขาย", pre ? `รับจอง ${product.noCap ? "ไม่จำกัดจำนวน" : `สูงสุด ${Nt(product.stock)} ชิ้น`}${r?.preorderPlan?.openDays ? ` · เปิดจอง ${r.preorderPlan.openDays} วัน · เตรียม ${r.preorderPlan.prepDays ?? 0} วัน` : r?.pickupDate ? ` · นัดรับ ${Pt(r.pickupDate)}` : ""}` : `พร้อมส่ง ${Nt(product.stock)} ชิ้น`],
-    ["ได้ของมาจาก", r?.setup?.source === "buy" ? "ซื้อมาขายต่อ" : r?.setup?.source === "make" ? "ทำเอง" : "-"],
     ["หมวด", product.category || "-"],
-    ["นัดรับ", [product.pickupPlace, (product.pickupSlots || []).join(", ")].filter(Boolean).join(" · ") || "-"],
+    ["นัดรับ", [(product.pickupPlaces?.length ? product.pickupPlaces : [product.pickupPlace]).filter(Boolean).join(" / "), (product.pickupSlots || []).join(", ")].filter(Boolean).join(" · ") || "-"],
   ];
   const review = (approve) => {
     dispatch({ type: "PRODUCT_REVIEW", productId: product.id, user: user.id, approve, reason });

@@ -21,7 +21,7 @@ const fmtPromptpay = (id) => {
 export function ShopVerifyInfo({ shop }) {
   const { data } = Q();
   const v = shop.verify;
-  if (!v) return <p className="sa-empty">ร้านนี้ยังไม่ได้ใส่บัญชีรับเงิน (ลูกค้าจ่ายเงินสด)</p>;
+  if (!v) return <p className="sa-empty">ร้านนี้ยังไม่ได้ใส่บัญชีรับเงิน (ลูกค้ายังซื้อไม่ได้)</p>;
   const name = (id) => data.users.find((u) => u.id === id)?.name || "-";
   // v81: เก็บแค่เลขบัญชี + รูป QR (ข้อมูลเก่ามีชื่อ/ชั้นก็ยังแสดง)
   const rows = [

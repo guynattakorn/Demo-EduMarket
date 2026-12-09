@@ -5,7 +5,7 @@
 //  - ไม่มีโค้ดส่วนลด (โปรลดราคา/คูปองซื้อครบของร้านยังคิดให้อัตโนมัติ)
 //  - จุดนัดรับมาจากโพสต์ของร้าน (lib/pickup.js) ลูกค้าเลือกแค่ช่วงเวลา
 //  - "ซื้อเลย" จากหน้าสินค้า = สั่งเฉพาะชิ้นนั้น (buyNowLine) ของในตะกร้าไม่ถูกสั่งไปด้วย
-//  - ขั้นจ่ายเงิน (v52): QR พร้อมเพย์ + แนบสลิป หรือเงินสดตอนรับของ
+//  - ขั้นจ่ายเงิน (v52): QR พร้อมเพย์ + แนบสลิป · v92: โอนอย่างเดียว ไม่มีเงินสดตอนรับของแล้ว
 import { isProductLive } from "../lib/product-review.js";
 import { voucherGapText, voucherNeedText, voucherText } from "../lib/deals.js";
 import { useState } from "react";
@@ -14,7 +14,6 @@ import { ProductImage } from "../components/ProductImage.jsx";
 import { PromptPayQr, SlipPicker } from "../components/PromptPayQr.jsx";
 import { Icon, Sheet } from "../components/ui.jsx";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
-import { pickupOf } from "../lib/pickup.js";
 import { cartTotals, productPricing } from "../lib/pricing.js";
 import { isShopOpen } from "../lib/shop-verify.js";
 import { Q } from "../state/context.js";
@@ -35,22 +34,20 @@ function Choice({ options, value, onChange, label }) {
 
 export function CartDrawer() {
   const { data, user, cart, setCart, setCartOpen, setModal, toast, dispatch, buyNowLine, setBuyNowLine } = Q();
-  const [times, setTimes] = useState({}); // เวลานัดรับที่ลูกค้าเลือก ต่อกลุ่ม
   const [step, setStep] = useState("cart");
   const [pay, setPay] = useState({});
   const close = () => setCartOpen(false);
   const quick = Boolean(buyNowLine);
   const lines = quick ? [buyNowLine] : cart;
 
-  // จัดกลุ่มตามร้าน + จุดนัดรับ (ร้านเดียวกันแต่โพสต์นัดคนละที่ = แยกออเดอร์)
+  // v90: จัดกลุ่มตามร้าน (ไม่มีจุดนัดรับ/เวลาในโพสต์แล้ว ลูกค้ากับร้านนัดกันในแชท)
   const byKey = new Map();
   for (const line of lines) {
     const product = data.products.find((x) => x.id === line.productId);
     if (!product) continue;
     const shop = data.shops.find((s) => s.id === product.shopId);
-    const meet = pickupOf(product, shop);
-    const key = `${product.shopId}|${meet.place}`;
-    if (!byKey.has(key)) byKey.set(key, { key, shopId: product.shopId, shop, meet, items: [] });
+    const key = product.shopId;
+    if (!byKey.has(key)) byKey.set(key, { key, shopId: product.shopId, shop, items: [] });
     byKey.get(key).items.push({ ...line, product, ...productPricing(data, product) });
   }
 
@@ -58,8 +55,6 @@ export function CartDrawer() {
   const allTotals = cartTotals(data, raw.map((g) => ({ shopId: g.shopId, items: g.items.map(({ productId, qty }) => ({ productId, qty })) })));
   const groups = raw.map((g, gi) => {
     const totals = allTotals[gi];
-    // ร้านไม่ได้ระบุช่วงเวลาเลย = ตกลงเวลากันในแชท
-    const time = g.meet.times.length ? times[g.key] ?? (g.meet.times.length === 1 ? g.meet.times[0].value : "") : "นัดเวลาในแชท";
     const problems = [];
     for (const it of g.items) {
       if (!isProductLive(it.product)) problems.push(`${it.product.name} ยังไม่เปิดขาย`);
@@ -67,8 +62,8 @@ export function CartDrawer() {
     }
     if (g.shop?.members.includes(user.id)) problems.push("สินค้าของร้านคุณเอง ซื้อเองไม่ได้");
     if (!isShopOpen(g.shop)) problems.push("ร้านนี้ยังไม่เปิดขาย");
-    if (!g.meet.place) problems.push("ร้านยังไม่ระบุจุดนัดรับ ทักแชทถามร้านก่อน");
-    return { ...g, totals, time, problems, needTime: !time };
+    if (isShopOpen(g.shop) && !g.shop?.verify?.promptpay) problems.push("ร้านนี้ยังไม่มีพร้อมเพย์ จ่ายเงินไม่ได้");
+    return { ...g, totals, problems };
   });
 
   const setQty = (productId, qty) => {
@@ -82,16 +77,16 @@ export function CartDrawer() {
   const count = lines.reduce((s, l) => s + l.qty, 0);
   const grandTotal = groups.reduce((s, g) => s + g.totals.total, 0);
   const saved = groups.reduce((s, g) => s + g.totals.productDiscount + g.totals.discountAmount, 0);
-  const blocked = !groups.length || groups.some((g) => g.problems.length || g.needTime);
+  const blocked = !groups.length || groups.some((g) => g.problems.length);
 
   // วิธีจ่ายของแต่ละกลุ่ม: ค่าเริ่มต้น = พร้อมเพย์ (ร้านที่อนุมัติแล้วมีพร้อมเพย์ทุกร้าน)
   const payOf = (g) => {
     const p = pay[g.key] || {};
     const canQr = Boolean(g.shop?.verify?.promptpay);
-    return { method: canQr ? p.method || "promptpay" : "cash", slipUrl: p.slipUrl || "", canQr };
+    return { method: "promptpay", slipUrl: p.slipUrl || "", canQr };
   };
   const setPayOf = (key, patch) => setPay((prev) => ({ ...prev, [key]: { ...(prev[key] || {}), ...patch } }));
-  const payReady = groups.every((g) => payOf(g).method === "cash" || payOf(g).slipUrl);
+  const payReady = groups.every((g) => payOf(g).canQr && payOf(g).slipUrl);
 
   const checkout = () => {
     if (blocked || !payReady) return;
@@ -101,11 +96,11 @@ export function CartDrawer() {
       groups: groups.map((g) => ({
         shopId: g.shopId,
         items: g.items.map((it) => ({ productId: it.productId, qty: it.qty })),
-        pickupType: g.meet.place === g.shop?.boothLocation ? "booth" : "meetup",
-        pickup: g.meet.place,
-        time: g.time,
+        pickupType: "meetup",
+        pickup: "",
+        time: "",
         promoCode: "",
-        payment: { method: payOf(g).method, slipUrl: payOf(g).method === "promptpay" ? payOf(g).slipUrl : "" },
+        payment: { method: "promptpay", slipUrl: payOf(g).slipUrl },
       })),
     });
     if (!quick) setCart([]);
@@ -116,7 +111,6 @@ export function CartDrawer() {
 
   const activeOrders = data.orders.filter((o) => o.buyer === user.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length;
   const openOrders = () => (close(), setModal({ type: "orders" }));
-  const timeText = (g) => g.meet.times.find((t) => t.value === g.time)?.label || g.time;
 
   // ---------------------------------------------------------------- ขั้นจ่ายเงิน
   if (step === "pay" && !blocked)
@@ -149,21 +143,7 @@ export function CartDrawer() {
                 <strong className="truncate">{g.shop?.name}</strong>
                 <b className="tabular">{Nt(g.totals.total)} บาท</b>
               </header>
-              <p className="ck-pay-meet">
-                <Icon name="pin" size={16} /> {g.meet.place} · {timeText(g)}
-              </p>
-              {p.canQr && (
-                <Choice
-                  label={`วิธีจ่ายร้าน ${g.shop?.name}`}
-                  value={p.method}
-                  onChange={(method) => setPayOf(g.key, { method })}
-                  options={[
-                    { value: "promptpay", label: "โอนพร้อมเพย์" },
-                    { value: "cash", label: "เงินสดตอนรับของ" },
-                  ]}
-                />
-              )}
-              {p.method === "promptpay" ? (
+              {p.canQr ? (
                 <div className="ck-qr">
                   <PromptPayQr id={g.shop.verify.promptpay} amount={g.totals.total} name={g.shop.verify.payName} image={g.shop.verify.qrImage} shopName={g.shop.name} />
                   <ol className="ck-steps">
@@ -174,12 +154,12 @@ export function CartDrawer() {
                   <SlipPicker url={p.slipUrl} toast={toast} onDone={(url) => setPayOf(g.key, { slipUrl: url })} />
                 </div>
               ) : (
-                <p className="ck-cash">เตรียมเงินสด {Nt(g.totals.total)} บาท จ่ายตอนรับของ</p>
+                <p className="ck-cash">ร้านนี้ยังไม่มีพร้อมเพย์ ยังซื้อไม่ได้</p>
               )}
             </section>
           );
         })}
-        <p className="ck-foot">สั่งแล้วยกเลิกไม่ได้ เช็กของและจุดนัดรับก่อนยืนยัน</p>
+        <p className="ck-foot">สั่งแล้วยกเลิกไม่ได้ เช็กของก่อนยืนยัน แล้วนัดรับกับร้านในแชท</p>
       </Sheet>
     );
 
@@ -249,21 +229,9 @@ export function CartDrawer() {
                 </div>
               ))}
 
-              <div className="ck-meet">
-                <div className="ck-meet-place">
-                  <Icon name="pin" size={18} />
-                  <div>
-                    <small>นัดรับที่ (ร้านกำหนด)</small>
-                    <strong>{g.meet.place || "ร้านยังไม่ระบุ"}</strong>
-                  </div>
-                </div>
-                {g.meet.times.length > 0 && (
-                  <>
-                    <span className="ck-label">{g.meet.times.length > 1 ? "เลือกเวลารับ" : "เวลารับ"}</span>
-                    <Choice label={`เวลารับของร้าน ${g.shop?.name}`} value={g.time} onChange={(v) => setTimes((t) => ({ ...t, [g.key]: v }))} options={g.meet.times} />
-                  </>
-                )}
-              </div>
+              <p className="ck-chat-note">
+                <Icon name="chat" size={16} /> นัดรับของกับร้านในแชทหลังสั่งซื้อ
+              </p>
 
               <div className="ck-sum">
                 {g.totals.voucher && (
@@ -277,12 +245,11 @@ export function CartDrawer() {
                 </p>
               </div>
 
-              {(g.problems.length > 0 || g.needTime) && (
+              {g.problems.length > 0 && (
                 <ul className="ck-warn">
                   {g.problems.map((p) => (
                     <li key={p}>{p}</li>
                   ))}
-                  {g.needTime && !g.problems.length && <li>เลือกเวลารับก่อน</li>}
                 </ul>
               )}
             </section>
