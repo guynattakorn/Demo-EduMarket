@@ -90,6 +90,15 @@ function guard(state, action, actor) {
     }
     case 'MESSAGE':
       return item.from && item.from !== actor.id ? 'not-allowed' : null;
+    // v111: นัดรับ: เฉพาะผู้ซื้อหรือสมาชิกร้านในห้องแชทนั้น
+    case 'APPOINTMENT_SET':
+    case 'APPOINTMENT_CONFIRM': {
+      const appt = (state.chatAppointments || []).find((x) => x.threadKey === action.threadKey);
+      const buyerId = appt?.buyerId ?? action.buyerId;
+      const shopId = appt?.shopId ?? action.shopId;
+      if (action.user && action.user !== actor.id) return 'not-allowed';
+      return actor.id === buyerId || memberOf(state, actor, shopId) ? null : 'not-allowed';
+    }
     case 'REVIEW':
       return item.userId !== actor.id ? 'not-allowed' : null;
     case 'FEEDBACK': {

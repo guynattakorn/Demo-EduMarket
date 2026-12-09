@@ -209,6 +209,8 @@ export function OrderCard({ order, compact = false }) {
       {active && order.status !== "awaiting" ? (
         <div className="pickup-alert">
           <Icon name="clock" size={16} /> {order.pickup ? `${order.pickup}${order.time ? ` · ${timeText(order.time)}` : ""}` : "นัดรับกับร้านในแชท"}
+          {/* v111: นัดรับที่ยืนยันกันในแชทแล้ว */}
+          {(data.chatAppointments || []).some((x) => x.threadKey === threadKey && x.confirmed && x.location === order.pickup) && <StatusChip color="green">ยืนยันนัดแล้ว</StatusChip>}
         </div>
       ) : (
         <p className="order-card2-pickup">{pickupLine(order)}</p>

@@ -694,6 +694,7 @@ function reduce(state, action) {
         from: user,
         senderName: userName(user),
         kind: "system",
+        appt: "proposal", // v111: แชทแสดงเป็นการ์ดนัดรับ มีปุ่มยืนยันให้อีกฝ่าย
         text: `เสนอนัดรับ: ${location.trim()} \xB7 ${timeLabel(time.trim())} น.`,
         date: ct(),
       });
@@ -704,7 +705,14 @@ function reduce(state, action) {
       break;
     }
     case "APPOINTMENT_CONFIRM": {
-      const appt = a.chatAppointments.find((x) => x.threadKey === action.threadKey);
+      let appt = a.chatAppointments.find((x) => x.threadKey === action.threadKey);
+      // v111: ยังไม่มีใครเสนอนัดในแชท แต่ผู้ซื้อเลือกจุดรับไว้ตอนสั่ง → ร้านยืนยันจุดรับของออเดอร์นั้นได้เลย
+      if (!appt && action.shopId && action.buyerId) {
+        const ord = a.orders.find((o) => o.shopId === action.shopId && o.buyer === action.buyerId && ACTIVE_ORDER_STATUSES.includes(o.status) && o.pickup);
+        if (!ord) return state;
+        appt = { id: St("appt"), threadKey: action.threadKey, shopId: action.shopId, buyerId: action.buyerId, location: ord.pickup, time: ord.time || "", proposedBy: action.buyerId, confirmed: false, confirmedBy: null, updatedAt: ct() };
+        a.chatAppointments.push(appt);
+      }
       if (!appt || appt.confirmed) return state;
       // Only the other side may confirm (buyer <-> any shop member).
       const sideOf = (uid) => (uid === appt.buyerId ? "buyer" : shopById(appt.shopId)?.members.includes(uid) ? "shop" : null);
@@ -730,7 +738,8 @@ function reduce(state, action) {
         from: action.user,
         senderName: userName(action.user),
         kind: "system",
-        text: `ยืนยันนัดรับแล้ว: ${appt.location} \xB7 ${timeLabel(appt.time)} น.`,
+        appt: "confirmed",
+        text: `ยืนยันนัดรับแล้ว: ${appt.location}${appt.time ? ` \xB7 ${timeLabel(appt.time)} น.` : ""}`,
         date: ct(),
       });
       notify(appt.proposedBy, "ยืนยันนัดรับแล้ว", `${appt.location} \xB7 ${timeLabel(appt.time)} น.`, "message", {

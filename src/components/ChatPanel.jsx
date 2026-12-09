@@ -292,6 +292,18 @@ function ChatRoom({ thread, onBack }) {
   const ctxOrderId = (inChatState && chat.contextOrderId) || (!(inChatState && chat.contextProductId) && lastCtx("contextOrderId")) || null;
   const ctxProductId = (inChatState && chat.contextProductId) || lastCtx("contextProductId") || null;
   const activeOrder = thread.kind === "shop" ? activeOrderBetween(data, thread.shopId, thread.buyerId) : null;
+  // v111: นัดรับ: การ์ดในแชทกด "เสนอเวลาอื่น" = เปิดฟอร์มนัดที่แถบด้านบน
+  const appt = thread.kind === "shop" ? data.chatAppointments.find((x) => x.threadKey === thread.key) : null;
+  const [apptEdit, setApptEdit] = useState(0);
+  const mySide = thread.as === "shop" ? "shop" : "buyer";
+  const apptSide = (uid) => (uid === thread.buyerId ? "buyer" : "shop");
+  // ข้อความเก่าก่อน v111 ไม่มี m.appt ดูจากข้อความแทน
+  const apptKind = (m) => m.appt || (m.kind === "system" ? (/^เสนอนัดรับ/.test(m.text || "") ? "proposal" : /^ยืนยันนัดรับ/.test(m.text || "") ? "confirmed" : null) : null);
+  const lastProposalId = [...messages].reverse().find((m) => apptKind(m) === "proposal")?.id;
+  const confirmAppt = () => {
+    dispatch({ type: "APPOINTMENT_CONFIRM", threadKey: thread.key, shopId: thread.shopId, buyerId: thread.buyerId, user: user.id });
+    toast("ยืนยันนัดรับแล้ว");
+  };
   const pinnedOrder = data.orders.find((o) => o.id === ctxOrderId) || (!ctxProductId ? activeOrder : null);
   const pinnedProduct = !pinnedOrder ? data.products.find((p) => p.id === ctxProductId) : null;
 
@@ -401,18 +413,33 @@ function ChatRoom({ thread, onBack }) {
         </div>
       )}
 
-      {thread.kind === "shop" && <AppointmentBar thread={thread} activeOrder={activeOrder} />}
+      {thread.kind === "shop" && <AppointmentBar thread={thread} activeOrder={activeOrder} editSignal={apptEdit} onConfirm={confirmAppt} />}
 
       <div className="chat-messages" role="log" aria-live="polite">
         {messages.length === 0 && <p className="chat-placeholder">เริ่มบทสนทนาได้เลย</p>}
         {messages.map((m) =>
           m.kind === "system" ? (
-            <div className="chat-system" key={m.id}>
+            <div className={"chat-system" + (apptKind(m) ? " is-appt is-" + apptKind(m) : "")} key={m.id}>
               <span>{m.text}</span>
               <small>
                 {m.senderName ? `${m.senderName} · ` : ""}
                 {fmtTime(m.date)}
               </small>
+              {/* v111: ข้อเสนอนัดรับล่าสุดที่ยังไม่ยืนยัน: อีกฝ่ายกดยืนยันหรือเสนอเวลาอื่นได้ในแชทเลย */}
+              {m.id === lastProposalId && appt && !appt.confirmed && (
+                apptSide(appt.proposedBy) !== mySide ? (
+                  <div className="chat-appt-btns">
+                    <Button variant="black small" onClick={confirmAppt}>
+                      ยืนยันนัดรับ
+                    </Button>
+                    <Button variant="outline small" onClick={() => setApptEdit((n) => n + 1)}>
+                      เสนอเวลาอื่น
+                    </Button>
+                  </div>
+                ) : (
+                  <em className="chat-appt-wait">รออีกฝ่ายยืนยัน</em>
+                )
+              )}
             </div>
           ) : (
             <div className={"bubble-row " + (isMine(m) ? "mine" : "theirs")} key={m.id}>
@@ -465,7 +492,7 @@ function ChatRoom({ thread, onBack }) {
 }
 
 /** แถบปักหมุดจุดนัดรับในโรงเรียน (อยู่ใต้หัวแชทเสมอ) */
-function AppointmentBar({ thread, activeOrder }) {
+function AppointmentBar({ thread, activeOrder, editSignal = 0, onConfirm }) {
   const { data, user, dispatch, toast } = Q();
   const appt = data.chatAppointments.find((a) => a.threadKey === thread.key);
   const shop = thread.shop;
@@ -489,10 +516,16 @@ function AppointmentBar({ thread, activeOrder }) {
     setEditing(true);
   };
 
+  useEffect(() => {
+    if (editSignal) startEdit();
+  }, [editSignal]);
+
   const sideOf = (uid) => (uid === thread.buyerId ? "buyer" : "shop");
   const mySide = thread.as === "shop" ? "shop" : "buyer";
-  const waitingForMe = appt && !appt.confirmed && sideOf(appt.proposedBy) !== mySide;
-  const waitingForOther = appt && !appt.confirmed && sideOf(appt.proposedBy) === mySide;
+  // v111: จุดรับที่ผู้ซื้อเลือกตอนสั่ง (ยังไม่มีนัดในแชท) = ร้านเป็นคนยืนยัน
+  const fromOrder = !appt && shown?.fromOrder;
+  const waitingForMe = (appt && !appt.confirmed && sideOf(appt.proposedBy) !== mySide) || (fromOrder && mySide === "shop");
+  const waitingForOther = (appt && !appt.confirmed && sideOf(appt.proposedBy) === mySide) || (fromOrder && mySide === "buyer");
 
   const save = (e) => {
     e.preventDefault();
@@ -501,7 +534,7 @@ function AppointmentBar({ thread, activeOrder }) {
     if (!location || !t) return toast("ระบุจุดนัดรับและเวลาให้ครบ");
     dispatch({ type: "APPOINTMENT_SET", threadKey: thread.key, shopId: thread.shopId, buyerId: thread.buyerId, location, time: t, user: user.id });
     setEditing(false);
-    toast("ปักหมุดนัดรับแล้ว รออีกฝ่ายยืนยัน");
+    toast("ส่งนัดรับแล้ว รออีกฝ่ายยืนยัน");
   };
 
   return (
@@ -518,8 +551,7 @@ function AppointmentBar({ thread, activeOrder }) {
                   <Icon name="clock" size={15} /> {timeText(shown.time)}
                 </span>
                 {appt?.confirmed && <StatusChip color="green">ยืนยันแล้ว</StatusChip>}
-                {waitingForOther && <StatusChip color="yellow">รออีกฝ่ายยืนยัน</StatusChip>}
-                {shown.fromOrder && <StatusChip color="gray">จากคำสั่งซื้อ</StatusChip>}
+                {waitingForOther && <StatusChip color="yellow">{fromOrder ? "รอร้านยืนยัน" : "รออีกฝ่ายยืนยัน"}</StatusChip>}
               </>
             ) : (
               <span className="muted appt-chip">
@@ -529,18 +561,12 @@ function AppointmentBar({ thread, activeOrder }) {
           </div>
           <div className="appt-actions">
             {waitingForMe && (
-              <Button
-                variant="black small"
-                onClick={() => {
-                  dispatch({ type: "APPOINTMENT_CONFIRM", threadKey: thread.key, user: user.id });
-                  toast("ยืนยันนัดรับแล้ว อัปเดตจุดนัดของออเดอร์ให้ตรงกัน");
-                }}
-              >
+              <Button variant="black small" onClick={onConfirm}>
                 ยืนยันนัดรับ
               </Button>
             )}
             <Button variant="outline small" onClick={startEdit}>
-              {shown && !shown.fromOrder ? "แก้ไขนัดรับ" : "นัดรับของ"}
+              {!shown ? "นัดรับของ" : appt?.confirmed ? "เปลี่ยนนัด" : waitingForMe ? "เสนอเวลาอื่น" : "แก้ไขนัดรับ"}
             </Button>
           </div>
         </>
@@ -574,7 +600,7 @@ function AppointmentBar({ thread, activeOrder }) {
             <Button variant="outline small" type="button" onClick={() => setEditing(false)}>
               ยกเลิก
             </Button>
-            <Button variant="black small">ปักหมุดนัดรับ</Button>
+            <Button variant="black small">ส่งนัดรับ</Button>
           </div>
         </form>
       )}

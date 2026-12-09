@@ -134,3 +134,12 @@
 /* v111: ป้ายสถานะบนการ์ดตรวจสินค้าไม่ตัดบรรทัด และชื่อสินค้ากินที่ที่เหลือ */
 .pr-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
 .pr-head .pr-state{white-space:nowrap;align-self:center}
+
+/* v111: การ์ดนัดรับในแชท */
+.chat-system.is-appt{background:#fff;border:1px solid var(--line,#e5e7eb);border-radius:14px;padding:10px 14px;max-width:min(92%,360px);margin-inline:auto;display:flex;flex-direction:column;align-items:center;gap:4px}
+.chat-system.is-appt > span{font-weight:600;color:var(--ink,#111827)}
+.chat-system.is-confirmed{border-color:#86efac;background:#f0fdf4}
+.chat-appt-btns{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap;justify-content:center}
+.chat-appt-btns .btn{min-height:40px}
+.chat-appt-wait{font-style:normal;font-size:.8rem;color:#92400e;margin-top:2px}
+.pickup-alert .status-chip{margin-left:auto}
