@@ -157,7 +157,21 @@ function Homework({ content, homework }) {
             ))}
           </ol>
         )}
-        <p className="ar-hw-count">ส่งแล้ว {answers.length} คน</p>
+        {(() => {
+          // v102: ครูเห็นทั้งคนที่ส่งแล้ว (พร้อมคำตอบด้านล่าง) และคนที่ยังไม่ส่ง
+          const cls = data.users.filter((u) => u.role === "student" && u.classId === content.classId);
+          const missing = cls.filter((u) => !answers.some((h) => h.userId === u.id));
+          return (
+            <>
+              <p className="ar-hw-count">
+                ส่งแล้ว {answers.length}
+                {cls.length ? `/${cls.length}` : ""} คน
+              </p>
+              {missing.length > 0 && <p className="ar-hw-missing">ยังไม่ส่ง: {missing.map((u) => u.name).join(", ")}</p>}
+              {!answers.length && <p className="hint">ยังไม่มีคำตอบ</p>}
+            </>
+          );
+        })()}
         {answers.map((h) => (
           <div className="ar-hw-answer" key={h.id}>
             <b>{data.users.find((u) => u.id === h.userId)?.name || "นักเรียน"}</b>

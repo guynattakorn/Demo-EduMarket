@@ -81,8 +81,8 @@ export function ModalRouter({ modal }) {
       wide = true;
       break;
     case "announce":
-      title = "ส่งประกาศ";
-      body = <AnnounceModal classId={modal.classId} />;
+      title = modal.id ? "แก้ประกาศ" : "ประกาศถึงห้อง";
+      body = <AnnounceModal classId={modal.classId} id={modal.id} />;
       break;
     case "image":
       title = "รูปภาพ";
@@ -142,7 +142,7 @@ export function ModalRouter({ modal }) {
       break;
     case "grade":
       title = "ตรวจงาน";
-      body = <GradeModal {...modal} />;
+      body = <GradeModal key={modal.id} {...modal} />;
       break;
     case "join":
       title = "เข้าร่วมห้องเรียน";

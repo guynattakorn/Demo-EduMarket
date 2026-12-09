@@ -1,6 +1,7 @@
 // modals/UserFormModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { useState } from "react";
+import { sortClasses } from "../lib/classwork.js";
 import { Button, Field } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
 
@@ -137,7 +138,7 @@ export function UserFormModal({
         <Field label="ห้องเรียน">
           <select value={r} onChange={(f) => v(f.target.value)}>
             <option value="">ยังไม่เข้าห้องเรียน</option>
-            {n.classes.map((f) => (
+            {sortClasses(n.classes).map((f) => (
               <option value={f.id} key={f.id}>
                 {f.name}
               </option>

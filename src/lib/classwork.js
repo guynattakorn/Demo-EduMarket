@@ -19,3 +19,33 @@ export function workStatus(asg, sub) {
   if (isPastDue(asg.due)) return { key: "missing", color: "red", label: "เลยกำหนด" };
   return { key: "todo", color: "yellow", label: "ยังไม่ส่ง" };
 }
+
+/** v102: เรียงห้องตามเลขจริง ม.<ชั้น>/<ห้อง> เช่น ม.1/2 → ม.4/1 → ม.4/2 → ม.4/10 → ม.5/1 (ชื่อที่ไม่มีรูปแบบนี้ต่อท้าย เรียงตามตัวอักษรไทย) */
+const levelOf = (name) => {
+  const m = String(name || "").match(/ม\.?\s*(\d+)\s*\/\s*(\d+)/);
+  return m ? [Number(m[1]), Number(m[2])] : null;
+};
+export function sortClasses(classes) {
+  return [...(classes || [])].sort((x, y) => {
+    const a = levelOf(x.name), b = levelOf(y.name);
+    if (a && b) return a[0] - b[0] || a[1] - b[1] || String(x.name).localeCompare(String(y.name), "th");
+    if (a) return -1;
+    if (b) return 1;
+    return String(x.name || "").localeCompare(String(y.name || ""), "th");
+  });
+}
+
+/** ห้องที่ครูเลือกล่าสุด (จำไว้ใน sessionStorage สลับแท็บแล้วไม่เด้งกลับห้องแรก) */
+const CLASS_KEY = "edumarket_teacher_class";
+export const lastClass = () => {
+  try {
+    return sessionStorage.getItem(CLASS_KEY) || "";
+  } catch {
+    return "";
+  }
+};
+export const rememberClass = (id) => {
+  try {
+    sessionStorage.setItem(CLASS_KEY, id || "");
+  } catch {}
+};

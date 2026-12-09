@@ -4,6 +4,7 @@
 // v47: บทความที่มีงานผูกอยู่ไม่ขึ้นเป็นแถวแยกแล้ว เนื้อหาอยู่ในไฟล์แนบ (ใบความรู้ PDF) ของงานนั้น
 // ตั้งร้าน/ลงขายสินค้าใหม่ และขายอีกรอบ ย้ายไปอยู่ในร้านของฉันแล้ว (ปุ่ม "เพิ่มสินค้า" และแท็บ "สินค้า")
 import { RoadRow } from "../components/SetupRoad.jsx";
+import { AnnounceMedia } from "../modals/AnnounceModal.jsx";
 import { Icon } from "../components/ui.jsx";
 import { articleOf, dueLabel, isLate } from "../data/teacher-articles.js";
 import { workOf, workStatus } from "../lib/classwork.js";
@@ -45,8 +46,9 @@ export function LearnPage() {
                 <Icon name="megaphone" size={18} />
               </span>
               <div>
-                <strong>{a.title}</strong>
-                <p>{a.text}</p>
+                {a.title && <strong>{a.title}</strong>}
+                <p className="pre-wrap">{a.text}</p>
+                <AnnounceMedia item={a} />
                 <small>{timeAgo(a.date)}</small>
               </div>
             </div>

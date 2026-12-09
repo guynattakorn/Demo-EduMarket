@@ -80,9 +80,42 @@ function guard(state, action, actor) {
       const shop = (state.shops || []).find((x) => x.id === action.shopId);
       return action.user === actor.id && shop && (shop.members || []).includes(actor.id) ? null : 'not-allowed';
     }
+    // v102: งานฝั่งครู = แอดมิน หรือครูประจำห้องของรายการนั้นเท่านั้น (เดิมหลุดไปที่ default ใครยิงก็ได้)
+    case 'ANNOUNCE':
+    case 'ASSIGN':
+    case 'CONTENT': {
+      const table = { ANNOUNCE: 'announcements', ASSIGN: 'assignments', CONTENT: 'contents' }[action.type];
+      const old = (state[table] || []).find((x) => x.id === item.id);
+      // แก้ของเดิม: ต้องเป็นครูของห้องเดิม และย้ายไปห้องที่ตัวเองไม่ได้สอนไม่ได้
+      if (old && !teaches(state, actor, old.classId)) return 'not-allowed';
+      if (!admin && !old && item.teacherId !== actor.id) return 'not-allowed';
+      return teaches(state, actor, item.classId ?? old?.classId) ? null : 'not-allowed';
+    }
+    case 'ANNOUNCE_DELETE':
+    case 'ASSIGN_DELETE':
+    case 'CONTENT_DELETE': {
+      const table = { ANNOUNCE_DELETE: 'announcements', ASSIGN_DELETE: 'assignments', CONTENT_DELETE: 'contents' }[action.type];
+      const old = (state[table] || []).find((x) => x.id === action.id);
+      if (!old) return admin || actor.role === 'teacher' ? null : 'not-allowed';
+      return teaches(state, actor, old.classId) ? null : 'not-allowed';
+    }
+    case 'GRADE': {
+      const sub = (state.submissions || []).find((x) => x.id === action.id);
+      const asg = sub && (state.assignments || []).find((x) => x.id === sub.assignmentId);
+      if (!asg) return admin ? null : 'not-allowed';
+      return teaches(state, actor, asg.classId) ? null : 'not-allowed';
+    }
     default:
       return null;
   }
+}
+
+/** แอดมิน หรือครูที่เป็นครูประจำห้องนี้ */
+function teaches(state, actor, classId) {
+  if (actor.role === 'admin') return true;
+  if (actor.role !== 'teacher' || !classId) return false;
+  const cls = (state.classes || []).find((c) => c.id === classId);
+  return Boolean(cls && cls.teacherId === actor.id);
 }
 
 /** ทำงานทีละงานตามลำดับ (กันสอง action แก้ข้อมูลพร้อมกัน) */

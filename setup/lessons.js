@@ -20,7 +20,7 @@ function sProd() {
   const BIG = { pre: ['wait', 't-vio', 'พรีออเดอร์', 'รับจองก่อน แล้วค่อยทำตามจำนวน'], ready: ['box', 't-amb', 'ทำของเตรียมไว้ขาย', 'ทำเสร็จก่อน ใครสั่งรับได้เลย'] };
   const pick = (m) => `<button type="button" class="bigpick ${S.d.mode === m ? 'on' : ''}" data-set="d.mode" data-v="${m}" aria-pressed="${S.d.mode === m}">${art(BIG[m][0], BIG[m][1])}<span class="bp-t">${BIG[m][2]}</span><span class="bp-s">${BIG[m][3]}</span><span class="bp-ck">${I('check', 14, 3)}</span></button>`;
   /* v97: สั้นลง เหลือหัวข้อ + 2 รูปแบบ อย่างละบรรทัด */
-  return `<div class="topic">${learn('การขายมี 2 รูปแบบ', `<div class="card defs2">
+  return `<div class="topic">${learn('การขายภายในแอปมี 2 รูปแบบ', `<div class="card defs2">
         <div class="d2"><span class="num">1</span><div><p class="d2-t">ทำไว้ก่อน</p><p>ทำของเสร็จแล้วค่อยขาย ใครสั่งรับได้เลย</p></div></div>
         <div class="d2"><span class="num">2</span><div><p class="d2-t">รับจองก่อน</p><p>ให้คนจองก่อน ได้จำนวนแล้วค่อยทำ</p></div></div>
       </div>`)}
@@ -117,6 +117,25 @@ function priceRes() {
   return `<div class="stats">${stat('ขาย 1 ชิ้นเหลือ', bt(b.c))}${stat('คืนทุนเมื่อ', b.units === 0 ? 'ชิ้นแรก' : `ขายได้ ${b.units} ชิ้น`, 'hl')}</div>
     ${good(b.units === 0 ? 'ได้กำไรตั้งแต่ชิ้นแรก' : `ขายได้ตั้งแต่ชิ้นที่ ${b.units + 1} ขึ้นไป ถึงจะเริ่มได้กำไร`)}`;
 }
+/* v101: อ่านกราฟจากแกน 2 แกน แล้วไล่ตัวเลขจริงของกราฟข้างล่าง (ราคาที่เลื่อนอยู่) ทีละจุด ไม่อิงสี */
+function readPart() {
+  const src = calcSrc(), { P0, q } = calcVals(src), V = src.V, F = src.F;
+  const c = r2(P0 - V), pf = (x) => r2(c * x - F), b = beCalc(P0, V, F);
+  const row = (n, v, t) => `<div class="hr-step"><span class="hr-n">ขาย ${n} ชิ้น</span><b class="${sgnCls(v)}">${v > 0 ? '+' : ''}${tnum(v)} บาท</b><p>${t}</p></div>`;
+  const rows = [row(0, pf(0), F > 0 ? `จ่ายต้นทุนครั้งเดียว ${fmt(F)} บาทไปแล้ว แต่ยังไม่มีเงินเข้า เส้นจึงเริ่มต่ำกว่า 0` : 'ยังไม่มีเงินเข้าและไม่มีเงินออก')];
+  if (b.none) rows.push(`<p class="hr-bad">ราคา ${fmt(P0)} บาท ไม่สูงกว่าต้นทุนต่อชิ้น ${fmt(V)} บาท ขายเพิ่มกี่ชิ้นเงินก็ไม่เพิ่ม เส้นไม่มีวันขึ้นถึง 0</p>`);
+  else {
+    rows.push(row(1, pf(1), `ขายได้ 1 ชิ้น เงินเพิ่ม ${fmt(c)} บาท (ราคา ${fmt(P0)} − ต้นทุนต่อชิ้น ${fmt(V)}) ขายทุกชิ้นเส้นก็ขึ้นทีละ ${fmt(c)} บาท`));
+    if (b.units > 1) rows.push(row(b.units, pf(b.units), `เส้น${b.exact ? 'ขึ้นมาถึงเลข 0 พอดี' : 'ข้ามเลข 0 เป็นครั้งแรก'} = ได้ทุนคืนครบ นี่คือ <b>จุดคุ้มทุน</b> (ที่กราฟเขียนว่า "คืนทุนที่ ${b.units} ชิ้น")`));
+    const base = Math.max(1, b.units), q2 = q > base ? q : Math.min(src.qMax, base + Math.max(5, Math.ceil(base / 2)));
+    if (q2 > base) rows.push(row(q2, pf(q2), `เลยจุดคุ้มทุนไปแล้ว เส้นอยู่สูงกว่า 0 ตัวเลขบนแกนตั้งคือ<b>กำไร</b>`));
+  }
+  return `<div class="card howread">
+    <div class="hr-axes"><p><b>แกนนอน</b> ขายได้ (ชิ้น) = ขายไปแล้วกี่ชิ้น</p><p><b>แกนตั้ง</b> เงินที่เหลือ (บาท) = เงินที่ขายได้ หักต้นทุนทั้งหมดแล้ว ติดลบแปลว่ายังขาดทุน</p></div>
+    <p class="hr-how">เลือกจำนวนชิ้นบนแกนนอน มองขึ้นไปหาเส้น แล้วดูตัวเลขบนแกนตั้ง เช่น ราคา ${fmt(P0)} บาท</p>
+    ${rows.join('')}
+  </div>`;
+}
 function sPrice() {
   const src = calcSrc();
   const sliders = `${slider(src.pk, 'ราคาต่อชิ้น', 1, src.pMax, src.pMax > 100 ? 5 : 1, (v) => `${v} บาท`, calcVals(src).P0)}${slider(src.qk, 'ขายได้', 0, src.qMax, src.qMax > 200 ? 5 : 1, (v) => `${v} ชิ้น`, calcVals(src).q)}`;
@@ -125,13 +144,7 @@ function sPrice() {
       `${P('lab', labPart())}${P('sliders', sliders)}${P('use', usePart())}`)
     : exBox('ต้นทุนต่อชิ้น 8 บาท ต้นทุนครั้งเดียว 120 บาท', `${P('lab', labPart())}${sliders}<div class="ms"><p class="ms-h">ลองทำดู</p>${P('ms', missionsPart())}</div>`,
       'ตัวเลขสมมติ ใส่ต้นทุนในขั้นที่ 2 แล้วกล่องนี้จะใช้ต้นทุนของเราแทน');
-  /* v99: อ่านกราฟแบบภาษาคน ผูกกับสีที่เห็นในกราฟจริง */
-  const read = `<div class="card howread">
-    <p class="hr-ax">ยิ่งไปทางขวา = ขายได้มากขึ้น · ยิ่งสูง = เงินเหลือมากขึ้น</p>
-    <div class="hr-row"><span class="hr-sw loss"></span><p><b>ช่วงสีแดง</b> ขายยังน้อย ยังไม่ได้ทุนคืน</p></div>
-    <div class="hr-row"><span class="hr-sw be"></span><p><b>จุดสีฟ้า</b> ได้ทุนคืนพอดี = จุดคุ้มทุน</p></div>
-    <div class="hr-row"><span class="hr-sw gain"></span><p><b>ช่วงสีเขียว</b> ขายเกินจุดคุ้มทุน เริ่มได้กำไร</p></div>
-  </div>`;
+  const read = P('read', readPart());
   /* พับเนื้อหาแล้ว ตัวช่วยคำนวณที่ใช้ต้นทุนของเรายังอยู่ข้างนอก */
   const toolOut = FOLD() && src.own;
   return `<div class="topic">${learn('ราคาและจุดคุ้มทุน', `<p class="lead">ขายครบจำนวนที่ได้ทุนคืน เรียกว่า <b>จุดคุ้มทุน</b> ขายเกินจากนั้นคือกำไร</p>

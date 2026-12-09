@@ -165,12 +165,28 @@ function reduce(state, action) {
       break;
     }
     case "ANNOUNCE": {
-      a.announcements.unshift(action.item);
+      // v102: id เดิม = แก้ประกาศ (ไม่แจ้งซ้ำ) · หัวข้อไม่บังคับแล้ว แจ้งเตือนใช้ข้อความต้นแทน
+      const old = a.announcements.find((x) => x.id === action.item.id);
+      if (old) {
+        Object.assign(old, action.item);
+        break;
+      }
+      a.announcements.unshift({ images: [], attachments: [], ...action.item });
       studentsOf(action.item.classId).forEach((s) =>
-        notify(s.id, `ประกาศ: ${action.item.title}`, action.item.text, "teacher", { targetType: "announcement", targetId: action.item.id }),
+        notify(s.id, `ประกาศ: ${action.item.title || String(action.item.text || "").slice(0, 40)}`, action.item.text, "teacher", { targetType: "announcement", targetId: action.item.id }),
       );
       break;
     }
+    case "ANNOUNCE_DELETE":
+      a.announcements = a.announcements.filter((x) => x.id !== action.id);
+      a.notifications = a.notifications.filter((n) => !(n.targetType === "announcement" && n.targetId === action.id));
+      break;
+    case "ASSIGN_DELETE":
+      // v102: ลบงานที่สร้างผิด พร้อมงานที่นักเรียนส่งมาและแจ้งเตือนที่ผูกกับงานนี้
+      a.assignments = a.assignments.filter((x) => x.id !== action.id);
+      a.submissions = a.submissions.filter((x) => x.assignmentId !== action.id);
+      a.notifications = a.notifications.filter((n) => !(n.targetType === "assignment" && n.targetId === action.id));
+      break;
     case "SUBMIT": {
       const asg = a.assignments.find((x) => x.id === action.item.assignmentId);
       if (!asg) return state;

@@ -17,6 +17,7 @@ export function GradeModal({ id, back, queue = null }) {
   const list = Array.isArray(queue) ? queue : [];
   const at = list.indexOf(id);
   const nextId = at >= 0 ? list[at + 1] : null;
+  const prevId = at > 0 ? list[at - 1] : null;
   const student = data.users.find((g) => g.id === sub.userId);
   const save = (goNext) => {
     dispatch({ type: "GRADE", id, score: Number(score), feedback: text.trim() });
@@ -58,6 +59,11 @@ export function GradeModal({ id, back, queue = null }) {
           <textarea required value={text} onChange={(e) => setText(e.target.value)} />
         </Field>
         <div className="grade-acts">
+          {prevId && (
+            <Button type="button" variant="outline" onClick={() => setModal({ type: "grade", id: prevId, queue: list })}>
+              ‹ คนก่อนหน้า
+            </Button>
+          )}
           <Button variant={nextId ? "outline" : "black"} disabled={!ok}>
             บันทึก
           </Button>

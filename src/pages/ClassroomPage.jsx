@@ -2,11 +2,14 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // v85: หน้า "ห้องเรียน" ของครูแบบ Google Classroom 3 แท็บ (สตรีม · งานของชั้นเรียน · นักเรียน)
 // รายชื่อห้องและนักเรียนมาจากฐานข้อมูลโรงเรียน ครูไม่ต้องสร้างห้อง ไม่มีรหัสเชิญ และนำนักเรียนออกเองไม่ได้ (งานของแอดมิน)
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AttachmentList } from "../components/Attachments.jsx";
+import { MoreMenu } from "../components/MoreMenu.jsx";
+import { AnnounceForm, AnnounceMedia } from "../modals/AnnounceModal.jsx";
 import { Avatar } from "../components/Avatar.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { articleOf, dueLabel } from "../data/teacher-articles.js";
+import { lastClass, rememberClass, sortClasses } from "../lib/classwork.js";
 import { Q } from "../state/context.js";
 import { Pt, timeAgo } from "../utils/format.js";
 
@@ -36,9 +39,10 @@ function splitWork(data, a, students) {
 }
 
 export function ClassroomPage() {
-  const { data, user, account, setModal, dispatch, toast, openChat, classFocus, setClassFocus } = Q();
-  const classes = data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id);
-  const [classId, setClassId] = useState(classes[0]?.id || "");
+  const { data, user, account, setModal, dispatch, toast, openChat, classFocus, setClassFocus, setTab: setAppTab } = Q();
+  const classes = sortClasses(data.classes.filter((c) => account?.role === "admin" || c.teacherId === user.id));
+  const [classId, setClassIdRaw] = useState(() => (classes.some((c) => c.id === lastClass()) ? lastClass() : classes[0]?.id || ""));
+  const setClassId = (id) => (setClassIdRaw(id), rememberClass(id));
   const [tab, setTab] = useState("stream");
   const [openId, setOpenId] = useState(null); // งานที่เปิดดูรายละเอียด (แท็บงานของชั้นเรียน)
   useEffect(() => {
@@ -71,6 +75,19 @@ export function ClassroomPage() {
   const announcements = (data.announcements || []).filter((a) => a.classId === cls.id).sort((x, y) => String(y.date).localeCompare(String(x.date)));
   const opened = assignments.find((a) => a.id === openId);
 
+  const askDeleteAssign = (a) =>
+    setModal({
+      type: "confirm",
+      title: "ลบงานมอบหมายนี้?",
+      confirmLabel: "ลบงาน",
+      body: `"${a.title}" และงานที่นักเรียนส่งมาแล้วจะหายไปทั้งหมด`,
+      action: () => {
+        dispatch({ type: "ASSIGN_DELETE", id: a.id });
+        setOpenId(null);
+        toast("ลบงานแล้ว");
+      },
+    });
+
   const pickTab = (key) => {
     setTab(key);
     setOpenId(null);
@@ -81,12 +98,7 @@ export function ClassroomPage() {
       <div className="page-head gc-head">
         <h1>ห้องเรียน</h1>
         <div className="actions">
-          <Button variant="outline small" icon="megaphone" onClick={() => setModal({ type: "announce", classId: cls.id })}>
-            ประกาศ
-          </Button>
-          <Button variant="black small" icon="plus" onClick={() => setModal({ type: "assignForm", classId: cls.id })}>
-            เพิ่มงานมอบหมาย
-          </Button>
+          <CreateMenu onPick={(type) => setModal({ type, classId: cls.id })} />
         </div>
       </div>
 
@@ -117,7 +129,20 @@ export function ClassroomPage() {
         ))}
       </div>
 
-      {tab === "stream" && <Stream data={data} announcements={announcements} assignments={assignments} students={students} onOpen={(id) => (setTab("work"), setOpenId(id))} />}
+      {tab === "stream" && (
+        <Stream
+          data={data}
+          user={user}
+          cls={cls}
+          announcements={announcements}
+          assignments={assignments}
+          students={students}
+          setModal={setModal}
+          dispatch={dispatch}
+          toast={toast}
+          onOpen={(id) => (setTab("work"), setOpenId(id))}
+        />
+      )}
 
       {tab === "work" && !opened && (
         <ClassWork
@@ -130,24 +155,89 @@ export function ClassroomPage() {
           setModal={setModal}
           dispatch={dispatch}
           toast={toast}
+          onDeleteAssign={askDeleteAssign}
         />
       )}
-      {tab === "work" && opened && <WorkDetail data={data} a={opened} cls={cls} students={students} onBack={() => setOpenId(null)} setModal={setModal} />}
+      {tab === "work" && opened && <WorkDetail data={data} a={opened} cls={cls} students={students} onBack={() => setOpenId(null)} setModal={setModal} onDelete={() => askDeleteAssign(opened)} />}
 
-      {tab === "people" && <People data={data} cls={cls} students={students} assignments={assignments} openChat={openChat} />}
+      {tab === "people" && (
+        <People
+          data={data}
+          cls={cls}
+          students={students}
+          assignments={assignments}
+          openChat={openChat}
+          onShop={(shopId) => {
+            setClassFocus({ shopId });
+            setAppTab("analytics");
+          }}
+        />
+      )}
     </div>
   );
 }
 
-/** แท็บ 1: สตรีม = ประกาศล่าสุด + งานที่ใกล้ครบกำหนด (แบบที่นักเรียนเห็น) */
-function Stream({ data, announcements, assignments, students, onOpen }) {
+/** ปุ่ม "+ สร้าง" ปุ่มเดียว (แบบ Google Classroom): เลือกงานมอบหมาย หรือสื่อการสอน / บทความ */
+const CREATE = [
+  ["assignForm", "file", "งานมอบหมาย", "ส่งงาน + ให้คะแนน"],
+  ["contentForm", "book", "สื่อการสอน / บทความ", "โพสต์ให้อ่าน มีคำถามท้ายบทได้"],
+  ["announce", "megaphone", "ประกาศ", "ข้อความถึงทั้งห้อง แนบรูปได้"],
+];
+function CreateMenu({ onPick }) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    document.addEventListener("pointerdown", close);
+    return () => document.removeEventListener("pointerdown", close);
+  }, [open]);
+  return (
+    <span className="gc-create" ref={ref}>
+      <Button variant="black small" icon="plus" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+        สร้าง
+      </Button>
+      {open && (
+        <span className="gc-create-pop" role="menu">
+          {CREATE.map(([type, icon, label, sub]) => (
+            <button type="button" role="menuitem" key={type} onClick={() => (setOpen(false), onPick(type))}>
+              <Icon name={icon} size={18} />
+              <span>
+                <b>{label}</b>
+                <small>{sub}</small>
+              </span>
+            </button>
+          ))}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** แท็บ 1: สตรีม = กล่องโพสต์ประกาศ + งานที่ใกล้ครบกำหนด + ประกาศ (แก้/ลบได้ผ่านเมนู ⋯) */
+function Stream({ data, user, cls, announcements, assignments, students, setModal, dispatch, toast, onOpen }) {
+  const [composing, setComposing] = useState(false);
   const now = new Date().toISOString().slice(0, 10);
   const upcoming = assignments
     .filter((a) => !a.due || String(a.due).slice(0, 10) >= now)
     .sort((x, y) => String(x.due || "9").localeCompare(String(y.due || "9")))
     .slice(0, 3);
+  const nameOf = (id) => data.users.find((u) => u.id === id)?.name || "ครู";
+  const canEdit = (a) => a.teacherId === user.id || user.role === "admin";
+  const short = String(cls.name || "").match(/ม\.?\s*\d+\s*\/\s*\d+/)?.[0] || cls.name;
   return (
     <div className="gc-stream">
+      <section className="card gc-compose">
+        {composing ? (
+          <AnnounceForm classId={cls.id} autoFocus onDone={() => setComposing(false)} onCancel={() => setComposing(false)} />
+        ) : (
+          <button type="button" className="gc-compose-btn" onClick={() => setComposing(true)}>
+            <Avatar name={user.name} size="small" />
+            <span>ประกาศอะไรถึงห้อง {short}...</span>
+          </button>
+        )}
+      </section>
+
       {upcoming.length > 0 && (
         <section className="card gc-upcoming" aria-label="งานที่ใกล้ครบกำหนด">
           <h2 className="section-h">ใกล้ครบกำหนด</h2>
@@ -163,7 +253,7 @@ function Stream({ data, announcements, assignments, students, onOpen }) {
                   <small>{a.due ? `ส่ง ${Pt(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
                 </span>
                 <small className="gc-up-stat tabular">
-                  ส่งแล้ว {w.subs.length}/{students.length}
+                  {w.subs.length}/{students.length}
                 </small>
               </button>
             );
@@ -171,119 +261,143 @@ function Stream({ data, announcements, assignments, students, onOpen }) {
         </section>
       )}
 
-      {announcements.length === 0 && assignments.length === 0 && (
-        <EmptyState icon="megaphone" hint="กด ประกาศ หรือ เพิ่มงานมอบหมาย ด้านบน นักเรียนจะเห็นที่หน้าการบ้าน">
-          ยังไม่มีโพสต์ในห้องนี้
-        </EmptyState>
-      )}
+      {announcements.length === 0 && assignments.length === 0 && !composing && <p className="hint gc-empty-hint">ยังไม่มีโพสต์ในห้องนี้</p>}
 
       {announcements.map((a) => (
         <article className="card gc-post" key={a.id}>
           <header className="gc-post-h">
-            <Avatar name={data.users.find((u) => u.id === a.teacherId)?.name || "ครู"} size="small" />
+            <Avatar name={nameOf(a.teacherId)} size="small" />
             <div>
-              <strong>{data.users.find((u) => u.id === a.teacherId)?.name || "ครู"}</strong>
-              <small>{timeAgo(a.date)}</small>
+              <strong>{nameOf(a.teacherId)}</strong>
+              <small>
+                {timeAgo(a.date)}
+                {a.editedAt ? " · แก้แล้ว" : ""}
+              </small>
             </div>
+            {canEdit(a) && (
+              <MoreMenu
+                label="ตัวเลือกของประกาศ"
+                items={[
+                  { label: "แก้ไข", icon: "edit", onClick: () => setModal({ type: "announce", id: a.id, classId: a.classId }) },
+                  {
+                    label: "ลบ",
+                    icon: "trash",
+                    danger: true,
+                    onClick: () =>
+                      setModal({
+                        type: "confirm",
+                        title: "ลบประกาศนี้?",
+                        confirmLabel: "ลบประกาศ",
+                        body: "นักเรียนในห้องจะไม่เห็นประกาศนี้อีก",
+                        action: () => {
+                          dispatch({ type: "ANNOUNCE_DELETE", id: a.id });
+                          toast("ลบประกาศแล้ว");
+                        },
+                      }),
+                  },
+                ]}
+              />
+            )}
           </header>
           {a.title && <h3>{a.title}</h3>}
           <p className="pre-wrap">{a.text}</p>
+          <AnnounceMedia item={a} />
         </article>
       ))}
     </div>
   );
 }
 
-/** แท็บ 2: งานของชั้นเรียน = งานมอบหมาย (สรุปส่งแล้ว/รอตรวจ) + การบ้านที่โพสต์ */
-function ClassWork({ data, cls, assignments, posts, students, onOpen, setModal, dispatch, toast }) {
+/** แท็บ 2: งานของชั้นเรียน = งานมอบหมาย + สื่อการสอน/บทความ · แตะทั้งแถวเพื่อเปิด · แก้ไข/ลบอยู่ในเมนู ⋯ */
+function ClassWork({ data, cls, assignments, posts, students, onOpen, setModal, dispatch, toast, onDeleteAssign }) {
   return (
     <div className="gc-work">
       <section className="card gc-list" aria-label="งานมอบหมาย">
-        <div className="gc-list-h">
-          <h2 className="section-h">งานมอบหมาย</h2>
-          <Button variant="link small" icon="plus" onClick={() => setModal({ type: "assignForm", classId: cls.id })}>
-            เพิ่มงานมอบหมาย
-          </Button>
-        </div>
-        {assignments.length === 0 && <p className="hint">ยังไม่มีงานมอบหมาย</p>}
+        <h2 className="section-h">งานมอบหมาย</h2>
+        {assignments.length === 0 && <p className="hint">ยังไม่มีงานมอบหมาย กด สร้าง ด้านบน</p>}
         {assignments.map((a) => {
           const w = splitWork(data, a, students);
           return (
-            <button type="button" className="gc-row" onClick={() => onOpen(a.id)} key={a.id} aria-label={`${a.title} ส่งแล้ว ${w.subs.length} จาก ${students.length} รอตรวจ ${w.toGrade.length}`}>
-              <span className="gc-ico" aria-hidden="true">
-                <Icon name="file" size={18} />
-              </span>
-              <span className="gc-row-main">
-                <strong className="truncate">{a.title}</strong>
-                <small>{a.due ? `ส่ง ${Pt(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
-              </span>
-              <span className="gc-row-stat tabular">
-                ส่งแล้ว {w.subs.length}/{students.length}
-                {w.toGrade.length > 0 && <b> · รอตรวจ {w.toGrade.length}</b>}
-              </span>
-              <Icon name="chevronRight" size={18} />
-            </button>
+            <div className="gc-row" key={a.id}>
+              <button type="button" className="gc-row-open" onClick={() => onOpen(a.id)} aria-label={`${a.title} ส่งแล้ว ${w.subs.length} จาก ${students.length} รอตรวจ ${w.toGrade.length}`}>
+                <span className="gc-ico" aria-hidden="true">
+                  <Icon name="file" size={18} />
+                </span>
+                <span className="gc-row-main">
+                  <strong className="truncate">{a.title}</strong>
+                  <small>{a.due ? `ส่ง ${Pt(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
+                </span>
+                <span className="gc-row-stat tabular">
+                  {w.subs.length}/{students.length}
+                  {w.toGrade.length > 0 && <b className="gc-wait">รอตรวจ {w.toGrade.length}</b>}
+                </span>
+              </button>
+              <MoreMenu
+                label={`ตัวเลือกของ ${a.title}`}
+                items={[
+                  { label: "แก้ไข", icon: "edit", onClick: () => setModal({ type: "assignForm", id: a.id, classId: cls.id }) },
+                  { label: "ลบ", icon: "trash", danger: true, onClick: () => onDeleteAssign(a) },
+                ]}
+              />
+            </div>
           );
         })}
       </section>
 
-      <section className="card gc-list" aria-label="การบ้านที่โพสต์">
-        <div className="gc-list-h">
-          <h2 className="section-h">การบ้านที่โพสต์</h2>
-          <Button variant="link small" icon="plus" onClick={() => setModal({ type: "contentForm", classId: cls.id })}>
-            โพสต์การบ้าน
-          </Button>
-        </div>
-        {posts.length === 0 && <p className="hint">ยังไม่มีการบ้านที่โพสต์</p>}
-        {posts.map((c) => (
-          <div className="gc-post-row" key={c.id}>
-            <div className="gc-row-main">
-              <strong className="truncate">{c.title}</strong>
-              <small>
-                {[
-                  c.date && `โพสต์ ${timeAgo(c.date)}`,
-                  articleOf(c).homework?.due && `กำหนดส่ง ${dueLabel(articleOf(c).homework.due)}`,
-                  articleOf(c).homework && `ส่งแล้ว ${(data.homework || []).filter((h) => h.contentId === c.id).length} คน`,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </small>
+      <section className="card gc-list" aria-label="สื่อการสอน / บทความ">
+        <h2 className="section-h">สื่อการสอน / บทความ</h2>
+        {posts.length === 0 && <p className="hint">ยังไม่มีสื่อการสอน</p>}
+        {posts.map((c) => {
+          const hw = articleOf(c).homework;
+          const sent = (data.homework || []).filter((h) => h.contentId === c.id).length;
+          return (
+            <div className="gc-row" key={c.id}>
+              <button type="button" className="gc-row-open" onClick={() => setModal({ type: "content", id: c.id })}>
+                <span className="gc-ico is-book" aria-hidden="true">
+                  <Icon name="book" size={18} />
+                </span>
+                <span className="gc-row-main">
+                  <strong className="truncate">{c.title}</strong>
+                  <small>{[c.date && `โพสต์ ${timeAgo(c.date)}`, hw?.due && `ส่ง ${dueLabel(hw.due)}`].filter(Boolean).join(" · ")}</small>
+                </span>
+                {hw && (
+                  <span className="gc-row-stat tabular">
+                    {sent}/{students.length}
+                  </span>
+                )}
+              </button>
+              <MoreMenu
+                label={`ตัวเลือกของ ${c.title}`}
+                items={[
+                  { label: "แก้ไข", icon: "edit", onClick: () => setModal({ type: "contentForm", id: c.id, classId: cls.id }) },
+                  {
+                    label: "ลบ",
+                    icon: "trash",
+                    danger: true,
+                    onClick: () =>
+                      setModal({
+                        type: "confirm",
+                        title: "ลบสื่อการสอนนี้?",
+                        confirmLabel: "ลบ",
+                        body: `"${c.title}" จะหายจากหน้าการบ้านของนักเรียนทุกคนในห้อง`,
+                        action: () => {
+                          dispatch({ type: "CONTENT_DELETE", id: c.id });
+                          toast("ลบแล้ว");
+                        },
+                      }),
+                  },
+                ]}
+              />
             </div>
-            <div className="gc-post-acts">
-              <Button variant="link small" onClick={() => setModal({ type: "content", id: c.id })}>
-                ดู
-              </Button>
-              <Button variant="link small" icon="edit" onClick={() => setModal({ type: "contentForm", id: c.id, classId: cls.id })}>
-                แก้ไข
-              </Button>
-              <Button
-                variant="link small"
-                icon="trash"
-                onClick={() =>
-                  setModal({
-                    type: "confirm",
-                    title: "ลบการบ้านนี้",
-                    confirmLabel: "ลบการบ้าน",
-                    body: `"${c.title}" จะหายจากหน้าการบ้านของนักเรียนทุกคนในห้อง`,
-                    action: () => {
-                      dispatch({ type: "CONTENT_DELETE", id: c.id });
-                      toast("ลบการบ้านแล้ว");
-                    },
-                  })
-                }
-              >
-                ลบ
-              </Button>
-            </div>
-          </div>
-        ))}
+          );
+        })}
       </section>
     </div>
   );
 }
 
 /** รายละเอียดงาน: นักเรียนแยก รอตรวจ | ยังไม่ส่ง | ตรวจแล้ว · ตรวจต่อกันได้ทีละคน */
-function WorkDetail({ data, a, cls, students, onBack, setModal }) {
+function WorkDetail({ data, a, cls, students, onBack, setModal, onDelete }) {
   const w = splitWork(data, a, students);
   const [group, setGroup] = useState(w.toGrade.length ? "toGrade" : w.missing.length ? "missing" : "graded");
   const list = w[group];
@@ -295,9 +409,13 @@ function WorkDetail({ data, a, cls, students, onBack, setModal }) {
         <Button variant="text" icon="back" onClick={onBack}>
           งานทั้งหมด
         </Button>
-        <Button variant="outline small" icon="edit" onClick={() => setModal({ type: "assignForm", id: a.id, classId: cls.id })}>
-          แก้ไขงาน
-        </Button>
+        <MoreMenu
+          label="ตัวเลือกของงานนี้"
+          items={[
+            { label: "แก้ไขงาน", icon: "edit", onClick: () => setModal({ type: "assignForm", id: a.id, classId: cls.id }) },
+            { label: "ลบงาน", icon: "trash", danger: true, onClick: onDelete },
+          ]}
+        />
       </div>
       <section className="card gc-detail-card">
         <h2>{a.title}</h2>
@@ -351,11 +469,15 @@ function WorkDetail({ data, a, cls, students, onBack, setModal }) {
   );
 }
 
-/** แท็บ 3: นักเรียน = รายชื่อจากฐานข้อมูล + อยู่ร้านไหน / ยังไม่มีร้าน + ทักแชท */
-function People({ data, cls, students, assignments, openChat }) {
+/** แท็บ 3: นักเรียน = รายชื่อจากฐานข้อมูล + อยู่ร้านไหน (แตะเพื่อเปิดร้านในแท็บร้านนักเรียน) + ทักแชท */
+function People({ data, cls, students, assignments, openChat, onShop }) {
+  const [query, setQuery] = useState("");
   const shopOf = (id) => data.shops.find((s) => s.members.includes(id));
   const noShop = students.filter((s) => !shopOf(s.id)).length;
-  const sorted = [...students].sort((x, y) => Number(Boolean(shopOf(x.id))) - Number(Boolean(shopOf(y.id))) || x.name.localeCompare(y.name, "th"));
+  const q = query.trim().toLowerCase();
+  const sorted = [...students]
+    .filter((s) => !q || s.name.toLowerCase().includes(q) || (shopOf(s.id)?.name || "").toLowerCase().includes(q))
+    .sort((x, y) => Number(Boolean(shopOf(x.id))) - Number(Boolean(shopOf(y.id))) || x.name.localeCompare(y.name, "th"));
   if (!students.length) return <EmptyState icon="users">ยังไม่มีนักเรียนในห้องนี้</EmptyState>;
   return (
     <section className="card gc-list" aria-label={`นักเรียน ${cls.name}`}>
@@ -365,6 +487,13 @@ function People({ data, cls, students, assignments, openChat }) {
         </h2>
         {noShop > 0 && <StatusChip color="yellow">ยังไม่มีร้าน {noShop} คน</StatusChip>}
       </div>
+      {students.length > 8 && (
+        <label className="ts2-search gc-search">
+          <Icon name="search" size={18} />
+          <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาชื่อนักเรียน หรือชื่อร้าน" aria-label="ค้นหาชื่อนักเรียน" />
+        </label>
+      )}
+      {q && !sorted.length && <p className="hint">ไม่พบนักเรียนชื่อนี้</p>}
       {sorted.map((s) => {
         const shop = shopOf(s.id);
         const sent = data.submissions.filter((x) => x.userId === s.id && x.turnedIn !== false && assignments.some((a) => a.id === x.assignmentId)).length;
@@ -377,7 +506,14 @@ function People({ data, cls, students, assignments, openChat }) {
                 ส่งงาน {sent}/{assignments.length}
               </small>
             </div>
-            <StatusChip color={shop ? "lime" : "yellow"}>{shop ? `อยู่ร้าน: ${shop.name}` : "ยังไม่มีร้าน"}</StatusChip>
+            {shop ? (
+              <button type="button" className="gc-shop-link" onClick={() => onShop(shop.id)} aria-label={`เปิดร้าน ${shop.name}`}>
+                <span className="truncate">อยู่ร้าน: {shop.name}</span>
+                <Icon name="chevronRight" size={14} />
+              </button>
+            ) : (
+              <StatusChip color="yellow">ยังไม่มีร้าน</StatusChip>
+            )}
             <button type="button" className="gc-chat" onClick={() => openChat({ peerId: s.id })} aria-label={`ทักแชท ${s.name}`}>
               <Icon name="chat" size={18} />
             </button>

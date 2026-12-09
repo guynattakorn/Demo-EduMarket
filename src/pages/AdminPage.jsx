@@ -1,6 +1,7 @@
 // pages/AdminPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { ShopReports } from "../components/ShopReports.jsx";
+import { sortClasses } from "../lib/classwork.js";
 import { ProductReviews } from "../components/ProductReviews.jsx";
 import { reviewOf } from "../lib/product-review.js";
 import { useEffect, useState } from "react";
@@ -102,7 +103,7 @@ export function AdminPage() {
           ))}
         {tab === "classes" &&
           (data.classes.length ? (
-            data.classes.map((c) => (
+            sortClasses(data.classes).map((c) => (
               <div className="admin-row2" key={c.id}>
                 <div className="admin-row2-main">
                   <strong>{c.name}</strong>

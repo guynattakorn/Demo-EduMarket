@@ -2850,3 +2850,82 @@ a.wk-att { text-decoration: none; }
 .lp-com-meta b { color: var(--ink); font-size: 14px; }
 .lp-full .lp-bar { margin: -14px -14px 16px; border-radius: 0; }
 .lp-unit > .lp-note { justify-content: flex-start; align-items: flex-start; }
+
+/* =====================================================================
+   v102: ฝั่งครู รอบ 2 — เมนู ⋯, ปุ่มสร้าง, กล่องโพสต์ประกาศ, แถวงานแตะได้ทั้งแถว, ร้านนักเรียนแบบกะทัดรัด
+   ===================================================================== */
+.more-menu { position: relative; flex: none; display: inline-flex; }
+.more-btn { width: 32px; height: 32px; display: grid; place-items: center; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.more-btn:hover, .more-btn[aria-expanded="true"] { background: var(--surface-2); }
+.more-pop, .gc-create-pop { position: absolute; top: calc(100% + 4px); right: 0; z-index: 30; min-width: 148px; display: grid; padding: 6px; border-radius: 12px; background: #fff; border: 1px solid var(--border-soft); box-shadow: 0 10px 28px rgb(17 19 21 / 0.14); }
+.more-pop button, .gc-create-pop button { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14.5px; color: var(--ink); text-align: left; cursor: pointer; white-space: nowrap; }
+.more-pop button:hover, .gc-create-pop button:hover { background: var(--surface-2); }
+.more-pop .is-danger { color: #b42318; }
+.gc-create { position: relative; display: inline-flex; }
+.gc-create-pop { min-width: 250px; }
+.gc-create-pop span { display: grid; }
+.gc-create-pop small { font-size: 12.5px; color: var(--muted); }
+
+/* กล่องโพสต์ประกาศ */
+.gc-compose { padding: 0; overflow: visible; }
+.gc-compose .announce-form { padding: 14px 16px; }
+.gc-compose-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; border: 0; background: none; font: inherit; font-size: 15px; color: var(--muted); text-align: left; cursor: text; border-radius: inherit; }
+.gc-compose-btn:hover span { color: var(--ink-2); }
+.gc-empty-hint { text-align: center; padding: 18px 0; }
+.ann-acts { display: flex; gap: 8px; justify-content: flex-end; }
+.ann-thumbs { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 8px; }
+.ann-thumb { position: relative; width: 72px; height: 72px; border-radius: 10px; overflow: hidden; background: var(--surface-2); }
+.ann-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ann-thumb button { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; display: grid; place-items: center; border: 0; border-radius: 50%; background: rgb(17 19 21 / 0.72); color: #fff; cursor: pointer; }
+.ann-addimg { align-self: flex-start; }
+.ann-imgs { display: grid; gap: 6px; margin: 10px 0 4px; grid-template-columns: 1fr; }
+.ann-imgs.n2 { grid-template-columns: 1fr 1fr; }
+.ann-imgs.n3 { grid-template-columns: repeat(3, 1fr); }
+.ann-imgs button { padding: 0; border: 0; border-radius: 10px; overflow: hidden; cursor: zoom-in; background: var(--surface-2); aspect-ratio: 4 / 3; }
+.ann-imgs.n1 button { aspect-ratio: auto; max-height: 360px; }
+.ann-imgs img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.gc-post-h > div { flex: 1; min-width: 0; }
+.announce .attach-list { margin-top: 8px; }
+
+/* แถวงาน: แตะทั้งแถว + ⋯ */
+.gc-row { cursor: default; padding: 0 8px 0 0; gap: 0; }
+.gc-row:hover { background: none; }
+.gc-row-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 8px 10px 16px; border: 0; background: none; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.gc-row-open:hover { background: var(--surface-2); }
+.gc-row-open:focus-visible { outline: 2px solid var(--ink); outline-offset: -2px; }
+.gc-row-stat { display: flex; align-items: center; gap: 6px; }
+.gc-wait { padding: 2px 8px; border-radius: 999px; background: #fdeccd; color: #9a5b00 !important; font-size: 12px; white-space: nowrap; }
+.gc-ico.is-book { background: #ece5ff; color: #6d4bd8; }
+.ar-hw-missing { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+
+/* นักเรียน: ค้นหา + ลิงก์ไปร้าน */
+.gc-search { margin: 0 16px 8px; min-height: 40px; }
+.gc-shop-link { flex: none; max-width: 46%; display: inline-flex; align-items: center; gap: 2px; padding: 4px 8px 4px 10px; border: 0; border-radius: 999px; background: #ecf9cc; color: #3f5700; font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; }
+.gc-shop-link:hover { background: #dff3a8; }
+
+/* ร้านนักเรียน แบบกะทัดรัด */
+.ts2 .page-head { margin-bottom: 8px; }
+.ts2-tools { flex-wrap: nowrap; gap: 8px; margin-bottom: 8px; }
+.ts2-tools .class-picker { flex: 0 1 42%; min-width: 0; min-height: 40px; }
+.ts2-tools .ts2-search { flex: 1 1 auto; min-height: 40px; }
+.ts2-snap { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 8px 12px; margin: 0 0 8px; border-radius: 12px; background: #fff; border: 1px solid var(--border-soft); font-size: 13px; color: var(--muted); grid-template-columns: none; overflow: visible; }
+.ts2-snap span { white-space: nowrap; }
+.ts2-snap b { color: var(--ink); font-size: 14px; }
+.ts2-pills .gc-pill { min-height: 34px; padding-top: 4px; padding-bottom: 4px; }
+.ts2-pills { margin-bottom: 10px; }
+.ts2-grid { gap: 8px; grid-template-columns: 1fr; }
+@media (min-width: 768px) { .ts2-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .ts2-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.ts2-card { gap: 6px; padding: 10px 12px; border-radius: 12px; }
+.ts2-card-h { gap: 10px; }
+.ts2-card-h .avatar, .ts2-card-h .shop-logo { width: 36px; height: 36px; }
+.ts2-card-h .status-chip { flex: none; font-size: 11.5px; }
+.ts2-card-t strong { font-size: 15px; }
+.ts2-card-t small { font-size: 12.5px; }
+.ts2-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 12px; padding-left: 46px; font-size: 13px; color: var(--muted); }
+.ts2-line b { color: var(--ink); }
+.ts2-line .error { color: #b42318; }
+.ts2-line .ok { color: #0d7a3a; }
+.ts2-alert { padding: 1px 8px; border-radius: 999px; background: #fde3df; color: #b42318; font-size: 12px; font-weight: 600; font-style: normal; }
+.tsd-line { margin: 10px 0 12px; }
+.gc-list > .section-h { margin: 0; padding: 14px 16px 8px; }

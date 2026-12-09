@@ -610,3 +610,13 @@ html.in-app,html.in-app body{background:transparent}
 .hr-sw.loss{background:#f6d5d1;box-shadow:inset 0 0 0 1px #e8a9a1}
 .hr-sw.gain{background:#dfe9cf;box-shadow:inset 0 0 0 1px #b9cc9a}
 .hr-sw.be{width:14px;height:14px;margin:0 4px;border-radius:50%;background:#7cc3ea;box-shadow:inset 0 0 0 2px #1e3a4c}
+
+/* v101: อ่านกราฟจากแกน + ตัวเลขทีละจุด */
+.hr-axes{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--bg,#f5f6f8)}
+.hr-axes p,.hr-how,.hr-bad{margin:0;font-size:13.5px;line-height:1.5}
+.hr-how{color:var(--muted)}
+.hr-bad{color:#c2412d}
+.hr-step{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:baseline;padding-top:8px;border-top:1px solid rgba(0,0,0,.07)}
+.hr-n{font-size:13.5px;font-weight:700}
+.hr-step>b{justify-self:end;font-size:15px}
+.hr-step p{grid-column:1/-1;margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
