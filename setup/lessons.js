@@ -55,14 +55,11 @@ function sCost() {
   return `<div class="topic">${learn('ต้นทุนมี 2 แบบ', `<p class="lead">ถามตัวเองว่า <b>ทำเพิ่ม 1 ชิ้น ต้องจ่ายเพิ่มไหม</b> ถ้าใช่ คือต้นทุนต่อชิ้น ถ้าไม่ คือต้นทุนครั้งเดียว</p>${types}
       ${exBox('ทำคุกกี้ขาย', `<p class="ex-p">ค่าวัตถุดิบ (แป้ง เนย น้ำตาล ถุง) ตกชิ้นละ <b>8 บาท</b> ทำกี่ชิ้นก็ต้องจ่ายเพิ่มชิ้นละ 8 บาท ส่วนแม่พิมพ์กับค่ารถไปซื้อของ รวม <b>120 บาท</b> จ่ายครั้งเดียว ทำ 10 ชิ้นหรือ 50 ชิ้นก็ 120 บาทเท่าเดิม</p>
         <p class="ex-q">ลองเลื่อน "ทำกี่ชิ้น" แล้วดูว่าแถบไหนยาวขึ้น แถบไหนเท่าเดิม</p>${P('types', typesPart(8, 120, q, 50, 'ค่าวัตถุดิบ', 'แม่พิมพ์ ค่ารถ'))}${slider('lab.cq', 'ทำกี่ชิ้น', 5, 50, 5, (v) => `${v} ชิ้น`)}`)}`)}
-    ${mine(`ต้นทุนของ${esc(NM())}`, `<p class="mlead">คิดรวมเองก่อน แล้วใส่ตัวเลขเดียวในแต่ละช่อง</p>
-      <section class="card cost1" data-anchor="vc"><p class="mh0"><i class="k a"></i>ต้นทุนต่อชิ้น</p>
-        ${field('d.vcU', src ? 'ซื้อมาขาย 1 ชิ้น จ่ายรวมชิ้นละ' : 'ทำเพิ่ม 1 ชิ้น ต้องจ่ายรวม', { suf: 'บาท' })}
-        <p class="hint">${src ? 'รวมราคาที่ซื้อมาต่อชิ้น กับค่าถุงหรือกล่องที่ใส่ เช่น ซื้อมาแพ็กละ 60 บาท ได้ 12 ชิ้น = 5 บาท ถุงใบละ 1 บาท รวม 6 บาท' : 'รวมทุกอย่างที่ต้องจ่ายเพิ่มเมื่อทำเพิ่ม 1 ชิ้น เช่น แป้ง 45 บาท ทำได้ 30 ชิ้น = 1.50 บาท ถุง 1 บาท สติกเกอร์ 0.50 บาท รวม 3 บาท'}</p></section>
+    ${mine(`ต้นทุนของ${esc(NM())}`, `      <section class="card cost1" data-anchor="vc"><p class="mh0"><i class="k a"></i>ต้นทุนต่อชิ้น</p>
+        ${field('d.vcU', src ? 'ซื้อมาขาย 1 ชิ้น จ่ายรวมชิ้นละ' : 'ทำเพิ่ม 1 ชิ้น ต้องจ่ายรวม', { suf: 'บาท' })}</section>
       <section class="card cost1"><p class="mh0"><i class="k b"></i>ต้นทุนครั้งเดียว</p>
-        ${field('d.fcT', 'จ่ายครั้งเดียวรวม', { suf: 'บาท' })}
-        <p class="hint">${src ? 'เช่น ค่าส่งที่ร้านเก็บครั้งเดียว 30 บาท ค่ารถไปรับของ 40 บาท รวม 70 บาท' : 'เช่น แม่พิมพ์ 80 บาท ค่ารถไปซื้อของ 40 บาท รวม 120 บาท'} ถ้าไม่มี เว้นว่างไว้ได้</p></section>
-      <p class="mh">ลองเลื่อนดูกับต้นทุนของเรา<small>เหมือนตัวอย่างด้านบน แต่ใช้ตัวเลขที่เราใส่</small></p>
+        ${field('d.fcT', 'จ่ายครั้งเดียวรวม', { suf: 'บาท' })}</section>
+      <p class="mh mh-big">ลองเลื่อนดูกับต้นทุนของเรา</p>
       <div class="card">${P('mytypes', myTypesPart())}${c.V != null ? slider('lab.myCq', 'ทำกี่ชิ้น', 1, MYQ_MAX, 1, (v) => `${v} ชิ้น`) : ''}</div>`)}</div>`;
 }
 
@@ -117,42 +114,32 @@ function priceRes() {
   return `<div class="stats">${stat('ขาย 1 ชิ้นเหลือ', bt(b.c))}${stat('คืนทุนเมื่อ', b.units === 0 ? 'ชิ้นแรก' : `ขายได้ ${b.units} ชิ้น`, 'hl')}</div>
     ${good(b.units === 0 ? 'ได้กำไรตั้งแต่ชิ้นแรก' : `ขายได้ตั้งแต่ชิ้นที่ ${b.units + 1} ขึ้นไป ถึงจะเริ่มได้กำไร`)}`;
 }
-/* v101: อ่านกราฟจากแกน 2 แกน แล้วไล่ตัวเลขจริงของกราฟข้างล่าง (ราคาที่เลื่อนอยู่) ทีละจุด ไม่อิงสี */
+/* v104: อ่านกราฟการ์ดเดียว: แกน 2 แกน แล้วจุดคุ้มทุน (ความหมาย + วิธีคิด) อยู่ที่เดียว ไม่พูดซ้ำกับหัวข้อ */
 function readPart() {
-  const src = calcSrc(), { P0, q } = calcVals(src), V = src.V, F = src.F;
-  const c = r2(P0 - V), pf = (x) => r2(c * x - F), b = beCalc(P0, V, F);
-  const row = (n, v, t) => `<div class="hr-step"><span class="hr-n">ขาย ${n} ชิ้น</span><b class="${sgnCls(v)}">${v > 0 ? '+' : ''}${tnum(v)} บาท</b><p>${t}</p></div>`;
-  const rows = [row(0, pf(0), F > 0 ? `จ่ายต้นทุนครั้งเดียว ${fmt(F)} บาทไปแล้ว แต่ยังไม่มีเงินเข้า เส้นจึงเริ่มต่ำกว่า 0` : 'ยังไม่มีเงินเข้าและไม่มีเงินออก')];
-  if (b.none) rows.push(`<p class="hr-bad">ราคา ${fmt(P0)} บาท ไม่สูงกว่าต้นทุนต่อชิ้น ${fmt(V)} บาท ขายเพิ่มกี่ชิ้นเงินก็ไม่เพิ่ม เส้นไม่มีวันขึ้นถึง 0</p>`);
-  else {
-    rows.push(row(1, pf(1), `ขายได้ 1 ชิ้น เงินเพิ่ม ${fmt(c)} บาท (ราคา ${fmt(P0)} − ต้นทุนต่อชิ้น ${fmt(V)}) ขายทุกชิ้นเส้นก็ขึ้นทีละ ${fmt(c)} บาท`));
-    if (b.units > 1) rows.push(row(b.units, pf(b.units), `เส้น${b.exact ? 'ขึ้นมาถึงเลข 0 พอดี' : 'ข้ามเลข 0 เป็นครั้งแรก'} = ได้ทุนคืนครบ นี่คือ <b>จุดคุ้มทุน</b> (ที่กราฟเขียนว่า "คืนทุนที่ ${b.units} ชิ้น")`));
-    const base = Math.max(1, b.units), q2 = q > base ? q : Math.min(src.qMax, base + Math.max(5, Math.ceil(base / 2)));
-    if (q2 > base) rows.push(row(q2, pf(q2), `เลยจุดคุ้มทุนไปแล้ว เส้นอยู่สูงกว่า 0 ตัวเลขบนแกนตั้งคือ<b>กำไร</b>`));
-  }
   return `<div class="card howread">
-    <div class="hr-axes"><p><b>แกนนอน</b> ขายได้ (ชิ้น) = ขายไปแล้วกี่ชิ้น</p><p><b>แกนตั้ง</b> เงินที่เหลือ (บาท) = เงินที่ขายได้ หักต้นทุนทั้งหมดแล้ว ติดลบแปลว่ายังขาดทุน</p></div>
-    <p class="hr-how">เลือกจำนวนชิ้นบนแกนนอน มองขึ้นไปหาเส้น แล้วดูตัวเลขบนแกนตั้ง เช่น ราคา ${fmt(P0)} บาท</p>
-    ${rows.join('')}
+    <div class="hr-axes2"><p><b>แกนนอน</b>ขายได้กี่ชิ้น</p><p><b>แกนตั้ง</b>เงินที่ได้</p></div>
+    <div class="hr-be">
+      <p class="hr-be-t"><span class="hr-sw be"></span>จุดวงกลมสีเขียว = จุดคุ้มทุน</p>
+      <p>ขายถึงจุดนี้ เงินที่ได้ชดเชยค่าใช้จ่ายทั้งหมดพอดี ขายเกินจากนี้คือกำไร</p>
+    </div>
   </div>`;
 }
 function sPrice() {
   const src = calcSrc();
   const sliders = `${slider(src.pk, 'ราคาต่อชิ้น', 1, src.pMax, src.pMax > 100 ? 5 : 1, (v) => `${v} บาท`, calcVals(src).P0)}${slider(src.qk, 'ขายได้', 0, src.qMax, src.qMax > 200 ? 5 : 1, (v) => `${v} ชิ้น`, calcVals(src).q)}`;
   const box = src.own
-    ? calcBox(`ใช้ต้นทุนของ${esc(NM())}: ต่อชิ้น ${fmt(src.V)} บาท ครั้งเดียว ${fmt(src.F)} บาท`, 'ลองเลื่อนราคาและจำนวน หรือพิมพ์ราคาขายในกรอบด้านล่าง กราฟจะขยับตามราคาที่พิมพ์',
+    ? calcBox(`ใช้ต้นทุนของ${esc(NM())}: ต่อชิ้น ${fmt(src.V)} บาท ครั้งเดียว ${fmt(src.F)} บาท`, '',
       `${P('lab', labPart())}${P('sliders', sliders)}${P('use', usePart())}`)
     : exBox('ต้นทุนต่อชิ้น 8 บาท ต้นทุนครั้งเดียว 120 บาท', `${P('lab', labPart())}${sliders}<div class="ms"><p class="ms-h">ลองทำดู</p>${P('ms', missionsPart())}</div>`,
       'ตัวเลขสมมติ ใส่ต้นทุนในขั้นที่ 2 แล้วกล่องนี้จะใช้ต้นทุนของเราแทน');
   const read = P('read', readPart());
   /* พับเนื้อหาแล้ว ตัวช่วยคำนวณที่ใช้ต้นทุนของเรายังอยู่ข้างนอก */
   const toolOut = FOLD() && src.own;
-  return `<div class="topic">${learn('ราคาและจุดคุ้มทุน', `<p class="lead">ขายครบจำนวนที่ได้ทุนคืน เรียกว่า <b>จุดคุ้มทุน</b> ขายเกินจากนั้นคือกำไร</p>
-      <div class="card formula"><div class="fm"><span class="fm-n">1</span><p><b>ขาย 1 ชิ้นเหลือ</b> = ราคา − ต้นทุนต่อชิ้น</p></div><div class="fm"><span class="fm-n">2</span><p><b>จุดคุ้มทุน</b> = ต้นทุนครั้งเดียว ÷ เงินที่เหลือต่อชิ้น (ปัดขึ้น)</p></div></div>
-      <p class="sub">ดูกราฟยังไง</p>${read}
+  return `<div class="topic">${learn('ราคาและจุดคุ้มทุน', `<p class="lead">ตั้งราคาแล้ว ต้องขายกี่ชิ้นถึงจะคืนทุน ดูได้จากกราฟ</p>
+      ${read}
       ${toolOut ? '' : box}`)}
     ${toolOut ? box : ''}
-    ${mine(`ราคาของ${esc(NM())}`, `<div class="card">${field('d.price', 'ราคาขาย', { suf: 'บาทต่อชิ้น' })}<p class="hint">${src.own ? 'ลองเลื่อนราคาในตัวช่วยคำนวณด้านบน จนเจอราคาที่คนซื้อน่าจะยอมจ่าย และได้กำไรที่พอใจ แล้วกด "ใช้ราคา" หรือพิมพ์ราคานั้นลงที่นี่' : 'ใส่ต้นทุนในขั้นที่ 2 ก่อน กล่องด้านบนจะกลายเป็นตัวช่วยคำนวณที่ใช้ต้นทุนของเรา แล้วค่อยเลื่อนหาราคาที่พอใจ'}</p>${P('pres', priceRes())}</div>`)}</div>`;
+    ${mine(`ราคาของ${esc(NM())}`, `<div class="card">${field('d.price', 'ราคาขาย', { suf: 'บาทต่อชิ้น' })}${P('pres', priceRes())}</div>`)}</div>`;
 }
 
 /* ===== 4. จำนวนที่จะทำ (ทำของไว้ก่อน) / การรับจอง (รับจองก่อน) ===== */
@@ -199,7 +186,7 @@ function qtyReady() {
         <section class="card two-case miss">${art('people', 't-amb', 'sm2')}<p class="case-k">ทำขาด</p><h3 class="duo-t">ค่าเสียโอกาส</h3><p>ของหมด แต่ยังมีคนอยากซื้อ กำไรที่ควรได้จึงหายไป</p><p class="duo-f">มองไม่เห็น คนจึงมักลืม</p></section>
       </div>
       ${exBox(`ราคา 20 บาท ต้นทุนต่อชิ้น 8 บาท มีคนอยากซื้อ ${EXD} ชิ้น`, `${P('made', exCasePart())}${slider('lab.diff', 'ร้านตัวอย่างทำเกินหรือทำขาดกี่ชิ้น', -15, 15, 1, diffTxt)}`, 'ร้านสมมติ ไม่ใช่ร้านเรา')}`)}
-    ${mine('จำนวนที่จะทำ', `<div class="card">${stepper('d.qtyR', `จะทำ${esc(NM())}ไว้รอบแรก`, { min: 0, max: 9999, suf: 'ชิ้น' })}<p class="hint">ลองนึกถึงคนในกลุ่มที่เลือกไว้${who} ว่าน่าจะสั่งประมาณกี่คน</p>${P('qr', qtyRPart())}</div>
+    ${mine('จำนวนที่จะทำ', `<div class="card">${stepper('d.qtyR', `จะทำ${esc(NM())}ไว้รอบแรก`, { min: 0, max: 9999, suf: 'ชิ้น' })}${P('qr', qtyRPart())}</div>
       ${ok ? `<div class="card our-case"><p class="mh0"><span class="pill-ours">ร้านเรา</span>ถ้าคนอยากซื้อ${esc(NM())} ไม่เท่ากับที่ร้านเราทำ</p><p class="hint0">คิดจากราคาและต้นทุนของร้านเรา ร้านเราทำขาด 1 ชิ้น พลาดกำไร ${fmt(p.P - p.V)} บาท ร้านเราทำเกิน 1 ชิ้น เสียค่าวัตถุดิบ ${fmt(p.V)} บาท</p>${P('mycase', myCasePart())}${slider('lab.myDiff', 'ร้านเราทำเกินหรือทำขาดกี่ชิ้น', myDiffRange(Q)[0], myDiffRange(Q)[1], 1, diffTxt, S.lab.myDiff == null ? 0 : S.lab.myDiff)}</div>` : ''}`)}</div>`;
 }
 /* v81: เรื่องการรับจองเขียนใหม่ ให้เห็นเป็นลำดับเวลา และแยกคำอธิบายตามที่มาของของ (ทำเอง / ซื้อมาขาย) */
@@ -229,7 +216,7 @@ function closePart() {
   if (!p.openOk) return '<p class="hint need">ยังไม่ได้ใส่จำนวนวันที่เปิดรับจอง</p>';
   if (!p.daysOk) return '<p class="hint need">ยังไม่ได้ใส่จำนวนวันที่ใช้เตรียมของ</p>';
   const bar = p.open + p.days + 1 <= 10 ? dayBar(p.open, p.days, BUY() ? 'เตรียมของ' : 'ทำ แพ็ก') : '';
-  return `<div class="stats">${stat('ปิดรับจอง', `วันที่ ${p.open}`)}${stat('นัดรับของ', `วันที่ ${p.pickDay}`, 'hl')}</div>${bar}<p class="hint">วันที่ 1 คือวันที่แอดมินอนุมัติ โพสต์ขึ้นตลาดนัดแล้วเปิดรับจองทันที</p>`;
+  return `<div class="stats">${stat('ปิดรับจอง', `วันที่ ${p.open}`)}${stat('นัดรับของ', `วันที่ ${p.pickDay}`, 'hl')}</div>${bar}`;
 }
 function qtyPPart() {
   const p = plan();
@@ -255,8 +242,8 @@ function qtyPre() {
       ${exBox(ex.t, `<div class="kvs ex-kv"><div class="kv"><span>เปิดรับจอง</span><b>${ex.open} วัน</b></div><div class="kv"><span>เตรียมของ</span><b>${ex.prep} วัน</b></div><div class="kv"><span>รับจองสูงสุด</span><b>${ex.qty} ชิ้น</b></div></div>
         ${dayBar(ex.open, ex.prep, ex.prepL)}
         <div class="sumline"><span>ปิดรับจองวันที่ ${ex.open}</span><b>นัดรับวันที่ ${ex.open + ex.prep + 1}</b></div>`, 'ตัวอย่างการคิด ไม่ใช่ข้อมูลของเรา')}`)}
-    ${mine('การรับจองของเรา', `<div class="card">${stepper('d.dOpen', 'เปิดรับจองกี่วัน', { min: 1, max: 14, suf: 'วัน' })}${stepper('d.dPrep', 'ใช้เวลาเตรียมของกี่วัน', { min: 0, max: 30, suf: 'วัน' })}<p class="hint">นับวันที่ใช้${PREP()} รวมกัน</p>${P('close', closePart())}</div>
-      <div class="card">${stepper('d.qtyP', 'จำนวนชิ้นสูงสุดที่รับจอง', { min: 0, max: 9999, suf: 'ชิ้น' })}<p class="hint">จองครบแล้วแอปปิดรับให้เอง ถ้าไม่กรอก รับจองเท่าไรก็ได้</p>${P('qp', qtyPPart())}</div>`)}</div>`;
+    ${mine('การรับจองของเรา', `<div class="card">${stepper('d.dOpen', 'เปิดรับจองกี่วัน', { min: 1, max: 14, suf: 'วัน' })}${stepper('d.dPrep', 'ใช้เวลาเตรียมของกี่วัน', { min: 0, max: 30, suf: 'วัน' })}${P('close', closePart())}</div>
+      <div class="card">${stepper('d.qtyP', 'จำนวนชิ้นสูงสุดที่รับจอง', { min: 0, max: 9999, suf: 'ชิ้น' })}${P('qp', qtyPPart())}</div>`)}</div>`;
 }
 function sQty() {
   if (S.d.mode === 'pre') return qtyPre();

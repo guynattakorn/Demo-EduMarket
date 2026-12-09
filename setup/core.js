@@ -250,7 +250,7 @@ function learn(title, inner) {
 }
 const mine = (title, inner) => `<section class="mine"><div class="sh"><span class="pill po">${I('pen', 13)}ของเรา</span><h2>${title}</h2></div>${inner}</section>`;
 const exBox = (title, inner, sub = 'ตัวเลขสมมติ ลองเลื่อนดูได้ ไม่ใช่ข้อมูลของเรา') => `<div class="ex"><div class="ex-h"><span class="pill pe">ตัวอย่าง</span><span class="ex-t">${title}</span></div><p class="ex-s">${sub}</p>${inner}</div>`;
-const calcBox = (title, sub, inner) => `<div class="ex calc"><div class="ex-h"><span class="pill pc">${I('tag', 13)}ตัวช่วยคำนวณ</span><span class="ex-t">${title}</span></div><p class="ex-s">${sub}</p>${inner}</div>`;
+const calcBox = (title, sub, inner) => `<div class="ex calc"><div class="ex-h"><span class="pill pc">${I('tag', 13)}ตัวช่วยคำนวณ</span><span class="ex-t">${title}</span></div>${sub ? `<p class="ex-s">${sub}</p>` : ''}${inner}</div>`;
 const art = (k, tint, cls = '') => `<span class="art ${tint} ${cls}" aria-hidden="true">${ART[k]}</span>`;
 
 /* ---------- ภาพประกอบเล็ก ๆ: อยู่ใน art.js (ใช้ร่วมกับแอปหลัก) ---------- */
@@ -287,7 +287,7 @@ function profitChart(id, P0, V, F, q, qMax) {
   const xb = c > 0 ? F / c : Infinity;
   const b = beCalc(P0, V, F);
   const hasLoss = F > 0 || c < 0;
-  return chart({ id, xMax: qMax, yMin, yMax, yn: 5, xl: 'ขายได้ (ชิ้น)', yl: 'เงินที่เหลือ (บาท)', label: 'กราฟเงินที่เหลือ ตามจำนวนชิ้นที่ขายได้',
+  return chart({ id, xMax: qMax, yMin, yMax, yn: 5, xl: 'ขายได้กี่ชิ้น', yl: 'เงินที่ได้', label: 'กราฟเงินที่ได้ ตามจำนวนชิ้นที่ขายได้',
     draw: (X, Y) => {
       const xe = Math.min(xb, qMax);
       let s = '';
@@ -301,11 +301,12 @@ function profitChart(id, P0, V, F, q, qMax) {
       let s = '';
       if (hasLoss && Math.min(xb, qMax) > qMax * 0.16) s += `<text class="zone loss" x="${X(0) + 6}" y="${Y(0) + 15}">ขาดทุน</text>`;
       if (xb < qMax * 0.8) s += `<text class="zone gain" x="${X(qMax) - 6}" y="${Y(0) - 7}" text-anchor="end">กำไร</text>`;
+      /* จุดของตัวเลื่อนวาดก่อน จุดคืนทุนสีเขียวจะได้อยู่บนสุดเสมอ */
+      if (q != null) s += `<circle class="pt" cx="${X(q)}" cy="${Y(clamp(pf(q), yMin, yMax))}" r="5.5"/>`;
       if (b && !b.none && b.units > 0 && xb <= qMax) {
         const far = X(xb) > 150;
         s += `<circle class="be" cx="${X(xb)}" cy="${Y(0)}" r="6"/><text class="lb" x="${X(xb) + (far ? -11 : 11)}" y="${Y(0) + (far ? -10 : 18)}" text-anchor="${far ? 'end' : 'start'}">คืนทุนที่ ${b.units} ชิ้น</text>`;
       }
-      if (q != null) s += `<circle class="pt" cx="${X(q)}" cy="${Y(clamp(pf(q), yMin, yMax))}" r="5.5"/>`;
       return s;
     } });
 }

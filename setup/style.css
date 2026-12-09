@@ -385,7 +385,7 @@ i.miss{background:repeating-linear-gradient(135deg,var(--amber-bar) 0 4px,#fde04
 .ex .sld input[type=range]::-moz-range-progress{background:var(--sky-bar)}
 .ex .hb-t,.ex .bar-t{background:#fff}
 .ex .case.off{background:rgba(255,255,255,.6)}
-.ex .chart .be{fill:#7dd3fc}
+.ex .chart .be{fill:var(--lime)}
 .ms{margin-top:14px;padding-top:12px;border-top:1px solid var(--sky-line)}
 .ms-h{font-size:14px;font-weight:600;color:var(--ink);margin:0 0 2px}
 .ex .todo .tick{background:#fff}
@@ -609,7 +609,7 @@ html.in-app,html.in-app body{background:transparent}
 .hr-sw{flex:none;width:22px;height:14px;border-radius:4px}
 .hr-sw.loss{background:#f6d5d1;box-shadow:inset 0 0 0 1px #e8a9a1}
 .hr-sw.gain{background:#dfe9cf;box-shadow:inset 0 0 0 1px #b9cc9a}
-.hr-sw.be{width:14px;height:14px;margin:0 4px;border-radius:50%;background:#7cc3ea;box-shadow:inset 0 0 0 2px #1e3a4c}
+.hr-sw.be{width:14px;height:14px;margin:3px 4px 0;border-radius:50%;background:var(--lime);box-shadow:inset 0 0 0 1.5px var(--ink)}
 
 /* v101: อ่านกราฟจากแกน + ตัวเลขทีละจุด */
 .hr-axes{display:grid;gap:4px;padding:10px 12px;border-radius:10px;background:var(--bg,#f5f6f8)}
@@ -620,3 +620,20 @@ html.in-app,html.in-app body{background:transparent}
 .hr-n{font-size:13.5px;font-weight:700}
 .hr-step>b{justify-self:end;font-size:15px}
 .hr-step p{grid-column:1/-1;margin:0;font-size:13px;line-height:1.5;color:var(--muted)}
+.hr-row{align-items:flex-start}
+.hr-ax-k{flex:none;min-width:52px;font-size:13px;font-weight:700;color:var(--muted)}
+/* v104 อ่านกราฟการ์ดเดียว */
+.hr-axes2{margin:0;display:flex;flex-wrap:wrap;gap:4px 18px;font-size:14px}
+.hr-axes2 b{color:var(--muted);font-weight:700;margin-right:4px}
+.hr-be{display:grid;gap:4px;padding-top:10px;border-top:1px solid rgba(0,0,0,.07)}
+.hr-be p{margin:0;font-size:14px;line-height:1.5}
+.hr-be-t{display:flex;align-items:center;gap:8px;font-weight:700}
+.hr-be-t .hr-sw.be{margin:0}
+.hr-fm{font-size:13px !important;color:var(--muted)}
+/* v105 แกนนอน | แกนตั้ง แบ่ง 2 ฝั่งชัด ๆ */
+.hr-axes2{display:grid;grid-template-columns:1fr 1fr;gap:0}
+.hr-axes2 p{margin:0;display:grid;gap:2px;padding:2px 12px;font-size:15px;font-weight:600}
+.hr-axes2 p:first-child{padding-left:0}
+.hr-axes2 p+p{border-left:2px solid rgba(0,0,0,.12)}
+.hr-axes2 b{margin:0;font-size:12.5px;color:var(--muted)}
+.mh.mh-big{font-size:18px;font-weight:800;line-height:1.35}

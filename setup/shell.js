@@ -38,6 +38,7 @@ function stepList(L, cur) {
 }
 
 /* ---------- โครงหน้า ---------- */
+/* v106: เปิดในแอป ปุ่ม "ทุกขั้น" = กลับไปหน้าภาพรวมปั้นร้าน (ขั้นที่ 1–6 แบบไอคอน) แทนแผ่นรายการขั้น (บันทึกที่ใส่ไว้ก่อนออก) */
 function topBar(L, i) {
   const sc = L[i], c = CH[sc.ch];
   const pct = (c.n / CH_TOTAL) * 100;
@@ -45,7 +46,7 @@ function topBar(L, i) {
     : i === 0 && HOST ? `<button type="button" class="icon-btn" data-exit aria-label="กลับไปหน้าภาพรวม">${I('back', 22)}</button>`
     : `<button type="button" class="icon-btn" data-nav="prev" aria-label="ย้อนกลับ" ${i === 0 ? 'disabled' : ''}>${I('back', 22)}</button>`;
   return `<header class="top"><div class="top-row">${back}
-    <div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" data-toc>${I('list', 16)}<span>ทุกขั้น</span></button></div>
+    <div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" ${HOST ? 'data-exit' : 'data-toc'}>${I('list', 16)}<span>ทุกขั้น</span></button></div>
     <div class="prog" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div></header>`;
 }
 function footer(L, i) {

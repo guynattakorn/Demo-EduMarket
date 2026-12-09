@@ -2929,3 +2929,26 @@ a.wk-att { text-decoration: none; }
 .ts2-alert { padding: 1px 8px; border-radius: 999px; background: #fde3df; color: #b42318; font-size: 12px; font-weight: 600; font-style: normal; }
 .tsd-line { margin: 10px 0 12px; }
 .gc-list > .section-h { margin: 0; padding: 14px 16px 8px; }
+
+/* v107: Learning Loop หน้าเดียว + พื้นหลังเทาเรียบ */
+body.lp-plain::before { background: #eceef3; filter: none; }
+body.lp-plain::after { background: none; }
+.lp-sub-row { margin: 0; display: flex; justify-content: space-between; align-items: baseline; }
+.lp-sub-row b { font-size: 16px; }
+.lp-sub-row span { font-size: 13.5px; color: var(--ink-2); }
+.lp-pick { display: grid; gap: 8px; }
+.lp-pcard { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px 10px 10px; border: 1.5px solid transparent; border-radius: var(--radius); background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgb(17 19 21 / 0.05); }
+.lp-pcard.is-on { background: #f3fde0; border-color: #4d6b00; }
+.lp-pcard-img { flex: none; width: 52px; height: 52px; border-radius: 12px; object-fit: cover; }
+.lp-pcard-img.is-empty { display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); }
+.lp-pcard-t { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.lp-pcard-t strong { font-size: 16px; }
+.lp-pcard-t small { font-size: 14px; color: var(--muted); font-weight: 600; }
+.lp-radio { flex: none; width: 26px; height: 26px; border-radius: 50%; border: 2px solid #c9ccd3; display: grid; place-items: center; color: #fff; }
+.lp-pcard.is-on .lp-radio { border-color: #4d6b00; background: #4d6b00; }
+.lp-detail { display: grid; gap: 14px; scroll-margin-top: 80px; padding-top: 22px; border-top: 1px solid var(--border-soft); }
+.lp-detail-h { padding: 0 4px; }
+.lp-detail-h small { font-size: 13px; color: var(--muted); }
+.lp-detail-h h2 { margin: 0; font-size: 21px; font-weight: 800; }
+.lp-tabs { background: #fff; border-radius: var(--radius); }
+.lp-detail > .lp-groups { gap: 22px; }

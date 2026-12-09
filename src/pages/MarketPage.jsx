@@ -88,7 +88,7 @@ export function MarketPage() {
   const shortcuts = [
     {
       key: "all",
-      label: "ทั้งหมด",
+      label: "ร้านค้า", // v103: ปุ่มแรกของหมวด = ดูแยกเป็นร้าน (เดิมเขียนว่า "ทั้งหมด")
       active: category === ALL,
       onClick: () => {
         setCategory(ALL);
