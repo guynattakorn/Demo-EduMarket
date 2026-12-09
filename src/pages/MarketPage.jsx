@@ -1,17 +1,15 @@
 // pages/MarketPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { isProductLive } from "../lib/product-review.js";
-import { voucherText } from "../lib/deals.js";
 import { isShopOpen } from "../lib/shop-verify.js";
 import { Art } from "../components/Art.jsx";
 import { useMemo, useState } from "react";
-import { Avatar } from "../components/Avatar.jsx";
-import { ProductCard } from "../components/ProductCard.jsx";
+import { Avatar, ShopLogo } from "../components/Avatar.jsx";
+import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
-import { ACTIVE_ORDER_STATUSES, CATEGORIES, categoryOf, leadDaysOf } from "../config/constants.js";
+import { CATEGORIES, categoryOf } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
-import { Xu, soldCountMap } from "../state/selectors.js";
 import { Nt } from "../utils/format.js";
 
 const ALL = "ทั้งหมด";
@@ -25,127 +23,49 @@ const CAT_ART = {
   other: ["more", "t-vio"],
 };
 
-/** หน้า "ตลาดนัด" — Grab-style Clean White Header + Circular Monochrome SVG Categories + 4-Tab Sort Bar + Tight 2-Col Grid */
+/** หน้า "ตลาดนัด" แสดงแต่ละร้านพร้อมแถบเลื่อนสินค้า */
 export function MarketPage() {
-  const { data, user, role, cart, setCartOpen, setModal, logout, openMyOrders } = Q();
+  const { data, user, role, cart, setCartOpen, setModal, dispatch } = Q();
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState(ALL);
-  const [sort, setSort] = useState("recommended"); // recommended | popular | price_asc | price_desc | rating
-  const [readyToday, setReadyToday] = useState(false);
-  const [onSale, setOnSale] = useState(false);
-  const [wishedOnly, setWishedOnly] = useState(false);
-  const [myClassOnly, setMyClassOnly] = useState(false);
-  const [posterIdx, setPosterIdx] = useState(0);
 
   const isTeacher = role === "teacher";
-  const myClassIds = useMemo(
-    () => data.classes.filter((c) => c.teacherId === user.id).map((c) => c.id),
-    [data.classes, user.id],
-  );
-  const soldMap = useMemo(() => soldCountMap(data), [data.orders]);
   const q = query.trim().toLowerCase();
-  const shopOf = (p) => data.shops.find((s) => s.id === p.shopId);
 
-  const products = useMemo(() => {
-    const list = data.products.filter((p) => {
-      if (!isProductLive(p) || !isShopOpen(shopOf(p))) return false; // v52: ร้านที่ครูยังไม่อนุมัติไม่ขึ้นในตลาด
-      if (category !== ALL && categoryOf(p) !== category) return false;
-      const shop = shopOf(p);
-      if (q && !`${p.name} ${shop?.name || ""} ${p.pickupPlace || shop?.boothLocation || ""}`.toLowerCase().includes(q)) return false;
-      if (myClassOnly && !myClassIds.includes(shop?.classId)) return false;
-      if (readyToday && (leadDaysOf(p) > 0 || p.stock <= 0)) return false;
-      if (onSale && productPricing(data, p).discount <= 0) return false;
-      if (wishedOnly && !p.wishedBy.includes(user.id)) return false;
-      return true;
-    });
-
-    if (sort === "popular") {
-      return [...list].sort((a, b) => (soldMap.get(b.id) || 0) - (soldMap.get(a.id) || 0) || Xu(data, b.id) - Xu(data, a.id));
-    }
-    if (sort === "price_asc") {
-      return [...list].sort((a, b) => productPricing(data, a).price - productPricing(data, b).price);
-    }
-    if (sort === "price_desc") {
-      return [...list].sort((a, b) => productPricing(data, b).price - productPricing(data, a).price);
-    }
-    if (sort === "rating") {
-      return [...list].sort((a, b) => Xu(data, b.id) - Xu(data, a.id) || (soldMap.get(b.id) || 0) - (soldMap.get(a.id) || 0));
-    }
-    // Recommended: prioritize photo-rich, high-engagement & discounted items first
-    return [...list].sort((a, b) => {
-      const imgDiff = Number(Boolean(b.image)) - Number(Boolean(a.image));
-      if (imgDiff !== 0) return imgDiff;
-      const scoreA = (soldMap.get(a.id) || 0) * 2 + (productPricing(data, a).discount > 0 ? 12 : 0) + Xu(data, a.id) * 2;
-      const scoreB = (soldMap.get(b.id) || 0) * 2 + (productPricing(data, b).discount > 0 ? 12 : 0) + Xu(data, b.id) * 2;
-      return scoreB - scoreA;
-    });
-  }, [data, category, q, myClassOnly, myClassIds, readyToday, onSale, wishedOnly, user.id, sort, soldMap]);
-
-  const hasFilter = category !== ALL || readyToday || onSale || wishedOnly || myClassOnly || sort !== "recommended" || Boolean(q);
-  const showInGridPoster = false; // เจ้าของสั่งเอาการ์ดไฮไลต์ (ดีลเด็ดวันนี้) ออกจากฟีด
-
-  const posters = useMemo(() => {
-    const active = data.products.filter((p) => isProductLive(p) && p.stock > 0 && isShopOpen(shopOf(p)));
-    const saleItems = active.map((p) => ({ p, pr: productPricing(data, p) })).filter((x) => x.pr.discount > 0);
-    const readyItems = active.filter((p) => leadDaysOf(p) === 0);
-    const voucherPromo = (data.promotions || []).find((pr) => !pr.deleted && pr.active !== false && pr.type === "voucher");
-    const voucherShop = voucherPromo ? data.shops.find((s) => s.id === voucherPromo.shopId) : null;
-    const list = [];
-    if (saleItems.length > 0) {
-      const firstGridId = products[0]?.id;
-      const hero = saleItems.find((x) => x.p.id !== firstGridId && x.p.image)?.p || saleItems.find((x) => x.p.image)?.p || saleItems[0].p;
-      list.push({
-        id: "sale",
-        tag: "ดีลเด็ดวันนี้",
-        headline: `ลดสูงสุด 15%`,
-        sub: `${saleItems.length} รายการ · เริ่ม ${Nt(Math.min(...saleItems.map((x) => x.pr.price)))} บาท`,
-        cta: "ดูโปรลด ›",
-        image: hero.image,
-        onClick: () => setOnSale(true),
-      });
-    }
-    if (readyItems.length > 0) {
-      const hero = readyItems.find((p) => p.id === "p19" && p.image) || readyItems.find((p) => p.image);
-      list.push({
-        id: "ready",
-        tag: "รับที่บูธทันที",
-        headline: "พร้อมส่งวันนี้",
-        sub: `${readyItems.length} เมนูและของใช้ ไม่ต้องรอพรี`,
-        cta: "ดูของพร้อมรับ ›",
-        image: hero?.image,
-        onClick: () => setReadyToday(true),
-      });
-    }
-    if (voucherShop && voucherPromo) {
-      const hero = active.find((p) => p.shopId === voucherShop.id && p.image);
-      list.push({
-        id: "voucher",
-        tag: "ซื้อครบลด",
-        headline: voucherShop.name,
-        sub: voucherText(voucherPromo),
-        cta: "เข้าร้านเลย ›",
-        image: hero?.image,
-        onClick: () => setModal({ type: "store", id: voucherShop.id }),
-      });
-    }
-    return list;
-  }, [data, setModal]);
-
-  const activePoster = posters[posterIdx % Math.max(1, posters.length)];
-  const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
-  const myActiveOrdersCount = useMemo(
-    () => (isTeacher ? 0 : data.orders.filter((o) => o.buyer === user.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length),
-    [data.orders, user.id, isTeacher],
+  const shops = useMemo(
+    () =>
+      data.shops
+        .filter(isShopOpen)
+        .map((shop) => {
+          const members = (shop.members || []).map((id) => data.users.find((member) => member.id === id)).filter(Boolean);
+          const shopText = [shop.name, shop.tagline, shop.boothLocation, ...members.map((member) => member.name)]
+            .filter(Boolean)
+            .join(" ")
+            .toLowerCase();
+          const categoryProducts = data.products.filter(
+            (product) =>
+              product.shopId === shop.id &&
+              isProductLive(product) &&
+              (category === ALL || categoryOf(product) === category),
+          );
+          const products =
+            q && !shopText.includes(q)
+              ? categoryProducts.filter((product) =>
+                  `${product.name} ${product.pickupPlace || shop.boothLocation || ""}`.toLowerCase().includes(q),
+                )
+              : categoryProducts;
+          return { shop, products, members };
+        })
+        .filter(({ products }) => products.length > 0),
+    [data, category, q],
   );
+
+  const hasFilter = category !== ALL || Boolean(q);
+  const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
 
   const resetAll = () => {
     setQuery("");
     setCategory(ALL);
-    setSort("recommended");
-    setReadyToday(false);
-    setOnSale(false);
-    setWishedOnly(false);
-    setMyClassOnly(false);
   };
 
   const pickCat = (c) => setCategory((cur) => (cur === c ? ALL : c));
@@ -156,10 +76,6 @@ export function MarketPage() {
       active: category === ALL,
       onClick: () => {
         setCategory(ALL);
-        setOnSale(false);
-        setReadyToday(false);
-        setWishedOnly(false);
-        setMyClassOnly(false);
       },
     },
     ...[
@@ -228,8 +144,8 @@ export function MarketPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="ค้นหาอาหาร ขนม ร้าน หรือจุดนัดรับ..."
-              aria-label="ค้นหาสินค้าหรือร้านค้า"
+              placeholder="ค้นหาร้านหรือสินค้าภายในร้าน..."
+              aria-label="ค้นหาร้านค้า"
               enterKeyHint="search"
             />
             {query && (
@@ -255,8 +171,8 @@ export function MarketPage() {
         </div>
       </div>
 
-      {/* หมวดสินค้า: ภาพประกอบชุดเดียวกับหน้าปั้นร้าน */}
-      <nav className="m-icon-cats" aria-label="หมวดหมู่และตัวกรองด่วน">
+      {/* หมวดสินค้าที่ร้านขาย: ใช้กรองร้านตามประเภทสินค้า */}
+      <nav className="m-icon-cats" aria-label="กรองร้านตามประเภทสินค้า">
         {shortcuts.map((sc) => (
           <button
             type="button"
@@ -273,55 +189,69 @@ export function MarketPage() {
         ))}
       </nav>
 
-      {/* Dense 2-Column Marketplace Grid (+ Full-Bleed In-Grid Poster Card in Slot 1) */}
-      {products.length ? (
-        <div className="pgrid" role="list">
-          {showInGridPoster && activePoster && (
-            <article className="promo-poster" role="listitem">
-              <button type="button" className="promo-poster-hit" onClick={activePoster.onClick}>
-                {activePoster.image && <img className="promo-poster-bg" src={activePoster.image} alt="" />}
-                <div className="promo-poster-overlay" aria-hidden="true" />
-                <span className="promo-poster-tag">{activePoster.tag}</span>
-                <div className="promo-poster-foot">
-                  <strong>{activePoster.headline}</strong>
-                  <small>{activePoster.sub}</small>
-                  <span className="promo-poster-cta">{activePoster.cta}</span>
-                </div>
-              </button>
-              {posters.length > 1 && (
-                <div className="promo-poster-dots" role="group" aria-label="สลับไฮไลต์">
-                  {posters.map((ps, i) => (
-                    <button
-                      type="button"
-                      className={"promo-poster-dot" + (i === posterIdx % posters.length ? " active" : "")}
-                      aria-label={`ไฮไลต์ ${i + 1}: ${ps.headline}`}
-                      onClick={(ev) => {
-                        ev.stopPropagation();
-                        setPosterIdx(i);
-                      }}
-                      key={ps.id}
-                    />
-                  ))}
-                </div>
-              )}
-            </article>
-          )}
-          {products.map((p) => (
-            <ProductCard p={p} observer={isTeacher} soldCount={soldMap.get(p.id) || 0} key={p.id} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState>
-          <span>ไม่พบสินค้าที่ตรงกับตัวกรอง</span>
-          {hasFilter && (
-            <div style={{ marginTop: 12 }}>
-              <Button variant="outline small" onClick={resetAll}>
-                ดูสินค้าทั้งหมด
-              </Button>
-            </div>
-          )}
-        </EmptyState>
-      )}
+      <div className="market-shop-count">{shops.length} ร้าน</div>
+      <div className="market-shop-sections" aria-label="ร้านค้าในตลาด">
+        {shops.length ? (
+          shops.map(({ shop, products, members }) => (
+            <section className="market-shop-section" aria-label={`ร้าน ${shop.name}`} key={shop.id}>
+              <div className="market-shop-heading">
+                <button
+                  type="button"
+                  className="market-shop-brand"
+                  aria-label={`เปิดร้าน ${shop.name}`}
+                  onClick={() => setModal({ type: "store", id: shop.id })}
+                >
+                  <ShopLogo shop={shop} className="market-shop-logo" />
+                  <span className="market-shop-copy">
+                    <strong className="truncate">{shop.name}</strong>
+                    <small className="truncate">{shop.boothLocation || shop.tagline || `${members.length} สมาชิก`}</small>
+                  </span>
+                </button>
+                <button type="button" className="market-shop-more" onClick={() => setModal({ type: "store", id: shop.id })}>
+                  ดูร้าน <span aria-hidden="true">›</span>
+                </button>
+              </div>
+              <div className="market-shop-products" role="list" aria-label={`สินค้าในร้าน ${shop.name}`}>
+                {products.map((product) => {
+                  const pricing = productPricing(data, product);
+                  const openProduct = () => {
+                    dispatch({ type: "VIEW", id: product.id });
+                    setModal({ type: "product", id: product.id });
+                  };
+                  return (
+                    <article className="market-product" role="listitem" key={product.id}>
+                      <button type="button" className="market-product-image" onClick={openProduct} aria-label={`ดู ${product.name}`}>
+                        <ProductImage p={product} />
+                        {pricing.discount > 0 && <span className="market-product-discount">{pricing.label}</span>}
+                      </button>
+                      <div className="market-product-details">
+                        <div className="market-product-price">
+                          <strong className={pricing.discount > 0 ? "is-discounted" : ""}>{Nt(pricing.price)} ฿</strong>
+                          {pricing.discount > 0 && <del>{Nt(pricing.originalPrice)} ฿</del>}
+                        </div>
+                        <button type="button" className="market-product-name line-clamp-2" onClick={openProduct}>
+                          {product.name}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          ))
+        ) : (
+          <EmptyState>
+            <span>ไม่พบร้านที่ตรงกับการค้นหา</span>
+            {hasFilter && (
+              <div style={{ marginTop: 12 }}>
+                <Button variant="outline small" onClick={resetAll}>
+                  ดูร้านทั้งหมด
+                </Button>
+              </div>
+            )}
+          </EmptyState>
+        )}
+      </div>
     </div>
   );
 }

@@ -119,7 +119,8 @@ const TABLES = [
     toRow: (u) => ({
       id: String(u.id), name: u.name, role: u.role, avatar: u.avatar || null, class_id: u.classId || null,
       approval: u.approval || null, registered_at: u.registeredAt || null, phone: u.phone || null,
-      gender: u.gender || null, grade: u.grade || null,
+      gender: u.gender || null, grade: u.grade || null, email: u.email || null,
+      supervising_teacher_id: u.supervisingTeacherId || null,
     }),
     fromRow: (u) => ({
       id: u.id, name: u.name, role: u.role, avatar: u.avatar, classId: u.class_id,
@@ -128,6 +129,8 @@ const TABLES = [
       ...(u.phone ? { phone: u.phone } : {}),
       ...(u.gender ? { gender: u.gender } : {}),
       ...(u.grade ? { grade: u.grade } : {}),
+      ...(u.email ? { email: u.email } : {}),
+      ...(u.supervising_teacher_id ? { supervisingTeacherId: u.supervising_teacher_id } : {}),
     }),
     legacy: ['id', 'name', 'role', 'avatar', 'class_id'],
   },

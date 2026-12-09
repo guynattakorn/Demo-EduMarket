@@ -8,6 +8,26 @@ const getState = async () => (await store.snapshot()).state;
 const DATA_DIR = path.join(__dirname, '..', 'data');
 const AUTH_FILE = path.join(DATA_DIR, 'auth-credentials.json');
 
+const DEFAULT_EMAILS = {
+  student1: 'mint.student1@example.test',
+  student2: 'pun.student2@example.test',
+  student3: 'fah.student3@example.test',
+  student4: 'ton.student4@example.test',
+  student5: 'namfon.student5@example.test',
+  student6: 'karn.student6@example.test',
+  student7: 'praew.student7@example.test',
+  student8: 'peem.student8@example.test',
+  student9: 'khaohom.student9@example.test',
+  student10: 'new.student10@example.test',
+  student11: 'bella.student11@example.test',
+  student12: 'joe.student12@example.test',
+  teacher1: 'ploy.teacher@example.test',
+  teacher2: 'nont.teacher@example.test',
+  teacher3: 'may.teacher@example.test',
+  teacher4: 'ek.teacher@example.test',
+  admin1: 'admin@example.test',
+};
+
 // Default credentials for existing users
 const DEFAULT_ACCOUNTS = [
   // Students
@@ -37,14 +57,22 @@ function loadCredentials() {
     fs.mkdirSync(DATA_DIR, { recursive: true });
   }
   if (!fs.existsSync(AUTH_FILE)) {
-    fs.writeFileSync(AUTH_FILE, JSON.stringify(DEFAULT_ACCOUNTS, null, 2), 'utf8');
-    return DEFAULT_ACCOUNTS;
+    const accounts = withDefaultEmails(DEFAULT_ACCOUNTS);
+    fs.writeFileSync(AUTH_FILE, JSON.stringify(accounts, null, 2), 'utf8');
+    return accounts;
   }
   try {
-    return JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8'));
+    return withDefaultEmails(JSON.parse(fs.readFileSync(AUTH_FILE, 'utf8')));
   } catch (e) {
-    return DEFAULT_ACCOUNTS;
+    return withDefaultEmails(DEFAULT_ACCOUNTS);
   }
+}
+
+function withDefaultEmails(credentials) {
+  return credentials.map((credential) => ({
+    ...credential,
+    email: credential.email || DEFAULT_EMAILS[credential.id],
+  }));
 }
 
 function saveCredentials(creds) {
@@ -57,25 +85,45 @@ function saveCredentials(creds) {
 /**
  * Perform login check
  */
-async function login(username, password) {
-  if (!username || !password) {
-    return { success: false, error: 'กรุณากรอกชื่อผู้ใช้และรหัสผ่าน' };
+async function login(email, password) {
+  if (!email || !password) {
+    return { success: false, error: 'กรุณากรอกอีเมลและรหัสผ่าน' };
   }
 
-  const cleanUser = username.trim().toLowerCase();
+  const cleanEmail = String(email).trim().toLowerCase();
   const cleanPass = password.trim();
 
   // 1. Check local credential registry
   const creds = loadCredentials();
-  const matched = creds.find(
-    c => (c.username.toLowerCase() === cleanUser || c.id.toLowerCase() === cleanUser) && c.password === cleanPass
+  let state = null;
+  let matched = creds.find(
+    (c) =>
+      (String(c.email || '').toLowerCase() === cleanEmail ||
+        String(c.username || '').toLowerCase() === cleanEmail ||
+        String(c.id || '').toLowerCase() === cleanEmail) &&
+      c.password === cleanPass
   );
+
+  if (!matched) {
+    state = await getState();
+    const profile = (state?.users || []).find(
+      (user) => String(user.email || '').toLowerCase() === cleanEmail
+    );
+    if (profile) {
+      matched = creds.find((credential) => credential.id === profile.id && credential.password === cleanPass);
+      if (matched && !matched.email) matched.email = cleanEmail;
+    }
+  }
 
   if (!matched) {
     // Also check Supabase users table if columns exist
     if (sb) {
       try {
-        const { data: su } = await sb.from('users').select('*').or(`username.eq.${cleanUser},id.eq.${cleanUser}`).single();
+        const { data: su } = await sb
+          .from('users')
+          .select('*')
+          .or(`email.eq.${cleanEmail},username.eq.${cleanEmail},id.eq.${cleanEmail}`)
+          .single();
         if (su && su.password && su.password === cleanPass) {
           return {
             success: true,
@@ -91,7 +139,7 @@ async function login(username, password) {
         }
       } catch (e) {}
     }
-    return { success: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+    return { success: false, error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' };
   }
 
   // v55: ครูที่สมัครเองต้องรอแอดมินอนุมัติก่อนเข้าแอป (แอดมินกดอนุมัติในแอป -> users[].approval ใน state)
@@ -107,20 +155,23 @@ async function login(username, password) {
     role: matched.role,
     avatar: matched.avatar,
     classId: matched.classId,
+    email: matched.email || cleanEmail,
     ...(matched.phone ? { phone: matched.phone } : {}),
   };
 
   // v73: บัญชีที่แอดมินลบแล้ว / ชื่อ-ห้องที่แอดมินแก้ ใช้ข้อมูลล่าสุดของแอป
   // v78: ข้อมูลของแอป (db/store.js) คือตัวจริงเสมอ ทั้งโหมดไฟล์และ Supabase
-  const state = await getState();
+  if (!state) state = await getState();
   const row = (state?.users || []).find((u) => u.id === matched.id);
-  if (!row) return { success: false, error: 'ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง' };
+  if (!row) return { success: false, error: 'อีเมลหรือรหัสผ่านไม่ถูกต้อง' };
   userRecord = {
     ...userRecord,
     name: row.name,
     role: row.role,
     avatar: row.avatar ?? userRecord.avatar,
     classId: row.classId ?? null,
+    email: row.email || userRecord.email,
+    ...(row.supervisingTeacherId ? { supervisingTeacherId: row.supervisingTeacherId } : {}),
     ...(row.phone ? { phone: row.phone } : {}),
   };
 
@@ -138,6 +189,7 @@ const pendingTeacherRow = (c) => ({
   role: 'teacher',
   avatar: c.avatar || '',
   classId: null,
+  ...(c.email ? { email: c.email } : {}),
   ...(c.phone ? { phone: c.phone } : {}),
   approval: 'pending',
   registeredAt: c.registeredAt || new Date().toISOString(),
@@ -175,9 +227,17 @@ async function teacherGate(matched, creds) {
  * v55: สมัครได้แค่นักเรียนกับครู · นักเรียนเข้าแอปได้ทันที ยังไม่ต้องมีห้องเรียน
  *      ครูต้องรอแอดมินอนุมัติก่อน (คืน pending: true ไม่ล็อกอินให้)
  */
-async function register({ name, username, password, phone = '', role = 'student', avatar = '' }) {
-  if (!name || !username || !password) {
+async function register({ name, email, password, phone = '', role = 'student', avatar = '' }) {
+  if (!name || !email || !password) {
     return { success: false, error: 'กรุณากรอกข้อมูลให้ครบถ้วน' };
+  }
+  const cleanEmail = String(email).trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    return { success: false, error: 'กรุณากรอกอีเมลให้ถูกต้อง' };
+  }
+  const cleanPass = String(password).trim();
+  if (cleanPass.length < 6) {
+    return { success: false, error: 'รหัสผ่านอย่างน้อย 6 ตัว' };
   }
   // v63: เบอร์โทรใช้กับปุ่มโทรในแชท
   const cleanPhone = String(phone || '').replace(/\D/g, '');
@@ -188,12 +248,9 @@ async function register({ name, username, password, phone = '', role = 'student'
     return { success: false, error: 'สมัครได้เฉพาะนักเรียนหรือครู' };
   }
 
-  const cleanUser = username.trim().toLowerCase();
-  const cleanPass = password.trim();
-
   const creds = loadCredentials();
-  if (creds.some(c => c.username.toLowerCase() === cleanUser || c.id.toLowerCase() === cleanUser)) {
-    return { success: false, error: 'ชื่อผู้ใช้นี้มีคนใช้แล้ว กรุณาเลือกชื่ออื่น' };
+  if (creds.some((c) => String(c.email || '').toLowerCase() === cleanEmail)) {
+    return { success: false, error: 'อีเมลนี้มีบัญชีผู้ใช้แล้ว กรุณาเข้าสู่ระบบ' };
   }
 
   const newId = `u_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
@@ -204,9 +261,10 @@ async function register({ name, username, password, phone = '', role = 'student'
     role,
     avatar: avatar || '',
     classId: null,
+    email: cleanEmail,
     phone: cleanPhone,
   };
-  const cred = { ...newUser, username: cleanUser, password: cleanPass };
+  const cred = { ...newUser, username: cleanEmail, password: cleanPass };
   if (teacher) {
     cred.status = 'pending';
     cred.registeredAt = new Date().toISOString();

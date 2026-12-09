@@ -125,8 +125,8 @@ const server = http.createServer(async (req, res) => {
 
       // 1.1 Authentication Endpoints
       if (cleanUrl === '/api/auth/login' && req.method === 'POST') {
-        const { username, password } = await parseBody(req);
-        const result = await auth.login(username, password);
+        const { email, username, password } = await parseBody(req);
+        const result = await auth.login(email || username, password);
         return sendJson(res, result.success ? 200 : 401, result);
       }
 

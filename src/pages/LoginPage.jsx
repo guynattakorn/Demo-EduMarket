@@ -2,7 +2,6 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { cleanPhone, formatPhone, isPhone } from "../lib/phone.js";
 import { useState } from "react";
-import { Avatar } from "../components/Avatar.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
 
 const ROLES = [
@@ -14,33 +13,22 @@ const ROLES = [
 const REGISTER_ROLES = ROLES.filter(([key]) => key !== "admin");
 
 const QUICK_USERS = [
-  { label: "มินต์ · ม.4/1", u: "mint", p: "password123", role: "student", id: "student1", name: "มินต์", classId: "c1" },
-  { label: "ปัน · ม.4/1", u: "pun", p: "password123", role: "student", id: "student2", name: "ปัน", classId: "c1" },
-  { label: "ฟ้า · ม.4/1", u: "fah", p: "password123", role: "student", id: "student3", name: "ฟ้า", classId: "c1" },
-  { label: "ต้น · ม.4/2", u: "ton", p: "password123", role: "student", id: "student4", name: "ต้น", classId: "c2" },
-  { label: "ครูพลอย · ม.4/1", u: "ploy", p: "password123", role: "teacher", id: "teacher1", name: "ครูพลอย", classId: "c1" },
-  { label: "ครูนนท์ · ม.4/2", u: "nont", p: "password123", role: "teacher", id: "teacher2", name: "ครูนนท์", classId: "c2" },
-  { label: "ผู้ดูแลระบบ", u: "admin", p: "admin123", role: "admin", id: "admin1", name: "ผู้ดูแลระบบ", classId: null },
+  { u: "mint", email: "mint.student1@example.test", p: "password123", role: "student", id: "student1", name: "มินต์", classId: "c1" },
+  { u: "pun", email: "pun.student2@example.test", p: "password123", role: "student", id: "student2", name: "ปัน", classId: "c1" },
+  { u: "fah", email: "fah.student3@example.test", p: "password123", role: "student", id: "student3", name: "ฟ้า", classId: "c1" },
+  { u: "ton", email: "ton.student4@example.test", p: "password123", role: "student", id: "student4", name: "ต้น", classId: "c2" },
+  { u: "ploy", email: "ploy.teacher@example.test", p: "password123", role: "teacher", id: "teacher1", name: "ครูพลอย", classId: "c1" },
+  { u: "nont", email: "nont.teacher@example.test", p: "password123", role: "teacher", id: "teacher2", name: "ครูนนท์", classId: "c2" },
+  { u: "admin", email: "admin@example.test", p: "admin123", role: "admin", id: "admin1", name: "ผู้ดูแลระบบ", classId: null },
 ];
 
-/** v79: ป้ายบัญชีทดลองบอกห้องตามข้อมูลจริง (เดิมเขียนตายตัว ย้ายห้องแล้วป้ายยังเป็นห้องเดิม) */
-function quickLabel(qu, data) {
-  if (!data?.classes || qu.role === "admin") return qu.label;
-  const cls =
-    qu.role === "teacher"
-      ? data.classes.find((c) => c.teacherId === qu.id)
-      : data.classes.find((c) => c.id === data.users?.find((u) => u.id === qu.id)?.classId);
-  const room = cls ? cls.name.split(" · ").pop() : qu.role === "teacher" ? "ยังไม่มีห้องประจำ" : "ยังไม่มีห้อง";
-  return `${qu.name} · ${room}`;
-}
-
 /** ไม่มีเซิร์ฟเวอร์ (เช่น เปิดจากเว็บโฮสติ้งแบบไฟล์อย่างเดียว): บัญชีทดลองยังเข้าได้ */
-function demoLogin(username, password) {
-  const u = String(username || "").trim().toLowerCase();
-  const qu = QUICK_USERS.find((q) => (q.u === u || q.id === u) && q.p === String(password || "").trim());
+function demoLogin(email, password) {
+  const normalizedEmail = String(email || "").trim().toLowerCase();
+  const qu = QUICK_USERS.find((q) => q.email === normalizedEmail && q.p === String(password || "").trim());
   return qu
-    ? { success: true, user: { id: qu.id, name: qu.name, role: qu.role, avatar: "", classId: qu.classId } }
-    : { success: false, error: "ตอนนี้ใช้ได้เฉพาะบัญชีทดลองด้านล่าง" };
+    ? { success: true, user: { id: qu.id, name: qu.name, role: qu.role, avatar: "", classId: qu.classId, email: qu.email } }
+    : { success: false, error: "อีเมลหรือรหัสผ่านไม่ถูกต้อง" };
 }
 
 async function postJson(url, body) {
@@ -55,9 +43,9 @@ async function postJson(url, body) {
 }
 
 /** หน้า Login / สมัครสมาชิก (เชื่อม /api/auth/login, /api/auth/register) — เดิมชื่อ Vh */
-export function LoginPage({ onLogin, data }) {
+export function LoginPage({ onLogin }) {
   const [role, setRole] = useState("student");
-  const [username, setUsername] = useState("");
+  const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -77,33 +65,19 @@ export function LoginPage({ onLogin, data }) {
     else setError(data.error || fallbackError);
   };
 
-  const quickLogin = async (qu) => {
-    setUsername(qu.u);
-    setPassword(qu.p);
-    setRole(qu.role);
-    setError("");
-    setLoading(true);
-    try {
-      handleResult(await postJson("/api/auth/login", { username: qu.u, password: qu.p }), "เข้าสู่ระบบไม่สำเร็จ");
-    } catch (ex) {
-      handleResult(demoLogin(qu.u, qu.p), "เข้าสู่ระบบไม่สำเร็จ");
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const submit = async (ev) => {
     ev.preventDefault();
     setError("");
     setLoading(true);
     try {
+      const demoAccount = QUICK_USERS.find((user) => user.email === email.trim().toLowerCase());
       const data = registering
-        ? await postJson("/api/auth/register", { name: regName, phone: cleanPhone(regPhone), username, password, role })
-        : await postJson("/api/auth/login", { username, password });
+        ? await postJson("/api/auth/register", { name: regName, email, phone: cleanPhone(regPhone), password, role })
+        : await postJson("/api/auth/login", { email, username: demoAccount?.u || email, password });
       handleResult(data, "เกิดข้อผิดพลาด กรุณาลองใหม่");
     } catch (ex) {
       if (registering) setError("สมัครสมาชิกได้เมื่อเชื่อมต่อเซิร์ฟเวอร์");
-      else handleResult(demoLogin(username, password), "เข้าสู่ระบบไม่สำเร็จ");
+      else handleResult(demoLogin(email, password), "เข้าสู่ระบบไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
@@ -190,17 +164,17 @@ export function LoginPage({ onLogin, data }) {
                 placeholder="08x-xxx-xxxx"
                 required
               />
-              <small className="auth-hint">คนที่แชทกับคุณกดโทรหาเบอร์นี้ได้</small>
             </Field>
           )}
-          <Field label="ชื่อผู้ใช้">
+          <Field label="อีเมล">
             <input
-              name="username"
-              autoComplete="username"
+              name="email"
+              type="email"
+              autoComplete="email"
               autoCapitalize="none"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="เช่น mint"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@example.com"
               required
             />
           </Field>
@@ -224,8 +198,16 @@ export function LoginPage({ onLogin, data }) {
               </button>
             </div>
           </Field>
-          {registering && <p className="auth-note">{role === "teacher" ? "บัญชีครูใช้ได้เมื่อแอดมินอนุมัติแล้ว" : "เข้าใช้ได้ทันที เข้าห้องเรียนทีหลังด้วยรหัสจากครู"}</p>}
-          <Button variant="black full" disabled={loading || !username.trim() || !password || (registering && (!regName.trim() || !isPhone(regPhone)))}>
+          {registering && role === "teacher" && <p className="auth-note">บัญชีครูใช้ได้เมื่อแอดมินอนุมัติแล้ว</p>}
+          <Button
+            variant="black full"
+            disabled={
+              loading ||
+              !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+              !password ||
+              (registering && (!regName.trim() || !isPhone(regPhone) || password.length < 6))
+            }
+          >
             {loading ? "กำลังดำเนินการ…" : registering ? "สมัครสมาชิก" : "เข้าสู่ระบบ"}
           </Button>
         </form>
@@ -244,20 +226,6 @@ export function LoginPage({ onLogin, data }) {
             {registering ? "เข้าสู่ระบบ" : "สมัครสมาชิก"}
           </button>
         </p>
-
-        {!registering && (
-          <div className="auth-quick">
-            <span className="auth-quick-title">บัญชีทดลอง ({ROLES.find(([k]) => k === role)?.[1]})</span>
-            <div className="auth-quick-list">
-              {QUICK_USERS.filter((q) => q.role === role).map((qu) => (
-                <button type="button" className="auth-quick-btn" onClick={() => quickLogin(qu)} disabled={loading} key={qu.u}>
-                  <Avatar name={qu.name} size="tiny" />
-                  {quickLabel(qu, data)}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
