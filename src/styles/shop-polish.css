@@ -143,3 +143,8 @@
 .chat-appt-btns .btn{min-height:40px}
 .chat-appt-wait{font-style:normal;font-size:.8rem;color:#92400e;margin-top:2px}
 .pickup-alert .status-chip{margin-left:auto}
+
+/* v112: ตัวกรองแชทเรียงแถวเดียวแนวนอน (เดิม 2×2) · จอแคบเลื่อนซ้าย-ขวาได้ */
+.chat-filter { display: flex; flex-wrap: nowrap; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.chat-filter::-webkit-scrollbar { display: none; }
+.chat-filter button { flex: 1 0 auto; min-height: 36px; padding: 6px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
