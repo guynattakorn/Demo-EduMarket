@@ -27,8 +27,8 @@ export function SetupFlowPage({ startAt = null }) {
       categories: CATEGORIES,
       places: MEETUP_POINTS,
       shopName: shop?.name || "",
-      // v81: ผ่านการลงขายครั้งแรกแล้ว = พับเนื้อหาเรียนรู้เก็บไว้ เหลือช่องกรอกและตัวช่วยคำนวณ
-      returning: hasPassedSetup(data, user),
+      // v81: ลงขายรอบสอง (ผ่านครั้งแรกแล้ว หรือร้านมีสินค้าอยู่แล้ว) = เนื้อหาเรียนรู้พับใน "ทวนเนื้อหา" เหลือช่องกรอกและตัวช่วยคำนวณ
+      returning: hasPassedSetup(data, user) || Boolean(shop && data.products.some((p) => p.shopId === shop.id)),
       exit: () => latest.current.closeSetup(),
       openShop: () => {
         const c = latest.current;

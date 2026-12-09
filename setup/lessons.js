@@ -14,23 +14,20 @@ const CH = {
 };
 
 /* ===== 1. สินค้าและวิธีขาย ===== */
-/* v81: กลุ่มลูกค้า ไม่มีคำอธิบายตัวอย่างใต้ตัวเลือกแล้ว */
-const WHO = [['เพื่อนในห้อง', ''], ['เพื่อนต่างห้องหรือต่างชั้น', ''], ['ครูและบุคลากร', ''], ['ผู้ปกครอง', '']];
 /* v81: ทำเอง หรือซื้อมาขายต่อ (เปลี่ยนคำอธิบายเรื่องต้นทุนและการรับจอง) */
 const SRC = [['make', 'ทำเอง'], ['buy', 'ซื้อมาขายต่อ']];
 /* v81: ขั้นที่ 1 เหลือคำอธิบาย 2 รูปแบบ แล้วกรอกเลย (ไม่มีคำถามช่วยเลือก แถบแนะนำ และตัวอย่างใต้ตัวเลือก) */
 function sProd() {
   const pick = (m) => `<button type="button" class="ropt ${S.d.mode === m ? 'on' : ''}" data-set="d.mode" data-v="${m}"><span class="radio"></span><span class="ropt-t"><span class="t1">${MODE[m]}</span><span class="t2">${MODE_SUB[m]}</span></span></button>`;
   const one = (k, t) => `<button type="button" class="ropt ${S.d.source === k ? 'on' : ''}" data-set="d.source" data-v="${k}"><span class="radio"></span><span class="ropt-t"><span class="t1">${t}</span></span></button>`;
-  return `<div class="topic">${FOLD() ? good('คุณผ่านการลงขายครั้งแรกแล้ว เนื้อหาของแต่ละขั้นพับเก็บไว้ กด "ทวนเนื้อหา" เมื่ออยากอ่านอีกครั้ง') : ''}${learn('การขายในแอป มี 2 รูปแบบ', `<p class="lead">ในแอปนี้ทุกคนขายของออนไลน์ คนซื้อเห็นประกาศ กดสั่งในแอป แล้วนัดรับของกันในโรงเรียน วิธีขายแบ่งเป็น 2 รูปแบบ ต่างกันที่ว่า เราลงมือทำของ<b>ก่อน</b>หรือ<b>หลัง</b>มีคนสั่ง</p>
+  return `<div class="topic">${learn('การขายในแอป มี 2 รูปแบบ', `<p class="lead">ในแอปนี้ทุกคนขายของออนไลน์ คนซื้อเห็นประกาศ กดสั่งในแอป แล้วนัดรับของกันในโรงเรียน วิธีขายแบ่งเป็น 2 รูปแบบ ต่างกันที่ว่า เราลงมือทำของ<b>ก่อน</b>หรือ<b>หลัง</b>มีคนสั่ง</p>
       <div class="card defs2">
         <div class="d2"><span class="num">1</span><div><p class="d2-t">ทำของไว้ก่อน แล้วค่อยขาย</p><p>ทำของให้เสร็จก่อน แล้วลงประกาศแบบ "พร้อมส่ง" ใครกดสั่ง นัดรับได้เลย เหมือนมีของวางรอไว้แล้ว</p></div></div>
         <div class="d2"><span class="num">2</span><div><p class="d2-t">รับจองก่อน แล้วค่อยทำ</p><p>ลงประกาศแบบ "พรีออเดอร์" ให้คนจองไว้ก่อน พอปิดรับจองก็รู้จำนวนแน่นอน แล้วค่อยซื้อของมาทำตามจำนวนนั้น</p></div></div>
       </div>`)}
     ${mine('สินค้าของเรา', `<div class="card">${field('d.name', 'ขายอะไร', { type: 'text', ph: 'ชื่อสินค้า', max: 36 })}</div>
       <p class="mh">เลือกวิธีขาย</p><div class="ropts">${pick('ready')}${pick('pre')}</div>
-      <p class="mh">ของชิ้นนี้ได้มาจากไหน</p><div class="ropts" data-anchor="source">${SRC.map(([k, t]) => one(k, t)).join('')}</div>
-      <p class="mh">กลุ่มลูกค้า<small>เลือกได้หลายกลุ่ม</small></p>${rowsMulti('d.who', WHO, 'd.whoX', 'เพิ่มกลุ่มอื่นเอง')}`)}</div>`;
+      <p class="mh">ของชิ้นนี้ได้มาจากไหน</p><div class="ropts" data-anchor="source">${SRC.map(([k, t]) => one(k, t)).join('')}</div>`)}</div>`;
 }
 
 /* ===== 2. ต้นทุน ===== */
@@ -182,7 +179,7 @@ function exCasePart() {
 }
 function qtyReady() {
   const p = plan(), Q = p.qR, ok = p.V != null && p.P != null && Q != null;
-  const who = S.d.who.length ? ` (${esc(S.d.who.join(', '))})` : '';
+  const who = ''; /* v81: ไม่มีกลุ่มลูกค้าแล้ว */
   return `<div class="topic">${learn('จะทำกี่ชิ้นดี', `<p class="lead">ทำของไว้ก่อน เราไม่รู้แน่ว่าจะมีคนซื้อกี่ชิ้น ต้องลองประเมินเอง ถ้าประเมินพลาด จะเสียเงินได้ 2 ทาง และเสียคนละแบบ</p>
       <div class="duo">
         <section class="card two-case waste">${art('left', 't-red', 'sm2')}<p class="case-k">ทำเกิน</p><h3 class="duo-t">ขาดทุนจากของเหลือ</h3><p>ของขายไม่ออก เงินค่าวัตถุดิบที่จ่ายไปแล้วไม่ได้คืน</p><p class="duo-f">มองเห็นง่าย ของเหลืออยู่ตรงหน้า</p></section>
@@ -322,7 +319,6 @@ function missing() {
   const d = S.d, p = plan(), m = [];
   if (!d.name.trim()) m.push(['s-prod', 'ชื่อสินค้า', '[data-k="d.name"]']);
   if (!d.source) m.push(['s-prod', 'ทำเองหรือซื้อมาขาย', '[data-anchor="source"]']);
-  if (!d.who.length) m.push(['s-prod', 'กลุ่มลูกค้า', '[data-multi="d.who"]']);
   if (!d.mode) m.push(['s-prod', 'วิธีขาย', '[data-set="d.mode"]']);
   if (p.V == null) m.push(['s-cost', 'ต้นทุนต่อชิ้น', '[data-anchor="vc"]']);
   if (p.P == null) m.push(['s-price', 'ราคาขาย', '[data-k="d.price"]']);
@@ -360,7 +356,7 @@ function sReview() {
   const row = (l, v, go, mk) => `<button type="button" class="rv ${v ? 'ok' : 'no'}" ${jump(go, v ? '' : sel(mk || l))}><span class="rv-i">${I(v ? 'check' : 'alert', 15, v ? 3 : 2.4)}</span><span class="rv-l">${l}</span><span class="rv-v">${v ? esc(v) : 'ยังไม่ได้ใส่'}</span>${I('chev', 18)}</button>`;
   const grp = (t, rows) => `<h2 class="sec">${t}</h2><section class="card list">${rows}</section>`;
   const g = [];
-  g.push(grp('สินค้าและวิธีขาย', `${row('ชื่อสินค้า', d.name.trim(), 's-prod')}${row('ได้ของมาจาก', d.source ? (d.source === 'buy' ? 'ซื้อมาขายต่อ' : 'ทำเอง') : '', 's-prod', 'ทำเองหรือซื้อมาขาย')}${row('กลุ่มลูกค้า', d.who.join(', '), 's-prod')}${row('วิธีขาย', d.mode ? MODE[d.mode] : '', 's-prod')}`));
+  g.push(grp('สินค้าและวิธีขาย', `${row('ชื่อสินค้า', d.name.trim(), 's-prod')}${row('ได้ของมาจาก', d.source ? (d.source === 'buy' ? 'ซื้อมาขายต่อ' : 'ทำเอง') : '', 's-prod', 'ทำเองหรือซื้อมาขาย')}${row('วิธีขาย', d.mode ? MODE[d.mode] : '', 's-prod')}`));
   g.push(grp('ต้นทุนและราคา', `${row('ต้นทุนต่อชิ้น', p.V != null ? bt(p.V) : '', 's-cost')}${row('ต้นทุนครั้งเดียว', p.V != null ? (p.F ? bt(p.F) : 'ไม่มี') : '', 's-cost', 'ต้นทุนต่อชิ้น')}${row('ราคา', p.P != null ? bt(p.P) : '', 's-price', 'ราคาขาย')}${row('คืนทุนเมื่อ', p.be ? beText(p.be) : '', 's-price', 'ราคาขาย')}`));
   if (d.mode === 'pre') g.push(grp('การรับจอง', `${row('วันนัดรับของ', p.pick ? thd(p.pick) : '', 's-qty')}${row('ปิดรับจอง', p.close ? thd(p.close) : '', 's-qty', p.pick ? 'จำนวนวันที่ใช้เตรียมของ' : 'วันนัดรับของ')}${row('รับจองสูงสุด', p.qP != null ? `${p.qP} ชิ้น` : '', 's-qty', d.source === 'buy' ? 'จำนวนที่หามาได้' : 'จำนวนที่ทำไหว')}`));
   else g.push(grp('จำนวนที่จะทำ', `${row('จะทำ', p.qR != null ? `${p.qR} ชิ้น` : '', 's-qty', d.mode ? 'จำนวนที่จะทำ' : 'วิธีขาย')}${row('เงินที่ต้องเตรียม', p.qR != null && p.V != null ? bt(r2(p.V * p.qR + p.F)) : '', 's-qty', 'จำนวนที่จะทำ')}`));

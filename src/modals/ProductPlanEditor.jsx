@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../components/ui.jsx";
 import { CATEGORIES, DESC_MAX, MEETUP_POINTS, NAME_MAX, categoryOf } from "../config/constants.js";
-import { PLAN_SLOTS, PLAN_WHO, breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
+import { PLAN_SLOTS, breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
 import { Q } from "../state/context.js";
 import { ct } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -81,7 +81,6 @@ export function ProductPlanEditor({ id, back = null }) {
   const init = useMemo(() => (p ? initialForm(data, p) : null), [id]);
   const [f, setF] = useState(init);
   const [busy, setBusy] = useState(false);
-  const [whoX, setWhoX] = useState("");
   const close = () => setModal(back);
 
   useEffect(() => {
@@ -154,11 +153,6 @@ export function ProductPlanEditor({ id, back = null }) {
   const makeMain = (i) => setF((x) => ({ ...x, images: [x.images[i], ...x.images.filter((_, j) => j !== i)] }));
   const delImage = (i) => setF((x) => ({ ...x, images: x.images.filter((_, j) => j !== i) }));
 
-  const addWho = () => {
-    const t = whoX.trim();
-    if (t && !f.who.includes(t)) set("who")([...f.who, t]);
-    setWhoX("");
-  };
 
   /** แผนชุดเดียวกับที่ปั้นร้านส่งออก (setup/lessons.js exportPlan) แล้วแปลงเป็นสินค้า + รอบขาย */
   const records = () => {
@@ -267,16 +261,6 @@ export function ProductPlanEditor({ id, back = null }) {
             <input className="pe-text" value={f.name} maxLength={NAME_MAX} onChange={(e) => set("name")(e.target.value.slice(0, NAME_MAX))} placeholder="เช่น คุกกี้ช็อกชิป" />
             <small className="pe-count tabular">{f.name.length}/{NAME_MAX}</small>
           </label>
-          <div className="pe-field">
-            <span className="pe-l">กลุ่มลูกค้า</span>
-            <Chips options={[...PLAN_WHO, ...f.who.filter((w) => !PLAN_WHO.includes(w))]} value={f.who} multi onChange={set("who")} label="กลุ่มลูกค้า" />
-            <span className="pe-add-line">
-              <input className="pe-text" value={whoX} onChange={(e) => setWhoX(e.target.value)} onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), addWho())} placeholder="พิมพ์กลุ่มอื่น" />
-              <button type="button" className="pe-mini" onClick={addWho} disabled={!whoX.trim()}>
-                เพิ่ม
-              </button>
-            </span>
-          </div>
           <div className="pe-field">
             <span className="pe-l">วิธีขาย</span>
             <div className="pe-seg" role="radiogroup" aria-label="วิธีขาย">
