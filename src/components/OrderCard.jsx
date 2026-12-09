@@ -17,9 +17,15 @@ const SHOP_NEXT = {
   ready: ["delivered", "ส่งมอบแล้ว"],
 };
 
+// v111: เติม " น." เฉพาะเวลาแบบ HH:MM (กัน "นัดเวลาในแชท น." / "12:10 น. น.")
+export const timeText = (value) => {
+  const t = String(timeLabel(value) || "").trim();
+  return /^\d{1,2}[:.]\d{2}$/.test(t) ? `${t} น.` : t;
+};
+
 export const pickupLine = (o) => {
   if (!o.pickup) return "นัดรับกับร้านในแชท";
-  return `${o.pickupType === "booth" ? "รับที่บูธ" : "นัดเจอที่"} ${o.pickup}${o.time ? ` · ${timeLabel(o.time)} น.` : ""}`;
+  return `${o.pickupType === "booth" ? "รับที่บูธ" : "นัดเจอที่"} ${o.pickup}${o.time ? ` · ${timeText(o.time)}` : ""}`;
 };
 
 /** ความคืบหน้า: รับออเดอร์ -> ทำเสร็จ -> ส่งมอบ
@@ -167,6 +173,24 @@ export function OrderCard({ order, compact = false }) {
         </div>
       )}
 
+      {/* v111: ผู้ซื้อดูสลิปที่ส่งไปและเปลี่ยนสลิปได้ระหว่างรอร้านตรวจ */}
+      {side === "buyer" && qrWaiting && !compact && pay.status !== "not_received" && (
+        <div className="pay-wait">
+          {pay.slipUrl && (
+            <div className="pay-done-slip">
+              <img src={pay.slipUrl} alt="สลิปที่ส่งให้ร้าน" />
+              <button type="button" onClick={showSlip}>
+                ดูสลิป
+              </button>
+            </div>
+          )}
+          <div className="pay-wait-main">
+            <strong>รอร้านตรวจยอด</strong>
+            <SlipPicker label="เปลี่ยนสลิป" toast={toast} onDone={(url) => (dispatch({ type: "PAY_SLIP", id: order.id, user: user.id, slipUrl: url }), toast("เปลี่ยนสลิปแล้ว"))} />
+          </div>
+        </div>
+      )}
+
       {/* ผู้ซื้อ: ร้านแจ้งว่าเงินยังไม่เข้า → จ่ายใหม่/แนบสลิปใหม่ */}
       {side === "buyer" && qrWaiting && !compact && pay.status === "not_received" && (
         <div className="pay-again">
@@ -184,14 +208,14 @@ export function OrderCard({ order, compact = false }) {
 
       {active && order.status !== "awaiting" ? (
         <div className="pickup-alert">
-          <Icon name="clock" size={16} /> {order.pickup ? `${order.pickup}${order.time ? ` · ${timeLabel(order.time)} น.` : ""}` : "นัดรับกับร้านในแชท"}
+          <Icon name="clock" size={16} /> {order.pickup ? `${order.pickup}${order.time ? ` · ${timeText(order.time)}` : ""}` : "นัดรับกับร้านในแชท"}
         </div>
       ) : (
         <p className="order-card2-pickup">{pickupLine(order)}</p>
       )}
 
       <div className="order-card2-total">
-        {order.discountAmount > 0 && <small>ส่วนลด -{Nt(order.discountAmount)} บาท{order.promoCode ? ` (${order.promoCode})` : ""}</small>}
+        {order.discountAmount > 0 && <small>ส่วนลด -{Nt(order.discountAmount)} บาท</small>}
         <strong>{Nt(total)} บาท</strong>
       </div>
 
@@ -208,7 +232,7 @@ export function OrderCard({ order, compact = false }) {
             </Button>
           )}
           {side === "buyer" && order.status === "delivered" && order.items[0] && (
-            <Button variant="outline small" onClick={() => setModal({ type: "product", id: order.items[0].productId })}>
+            <Button variant="outline small" onClick={() => setModal({ type: "product", id: order.items[0].productId, review: true })}>
               เขียนรีวิว
             </Button>
           )}

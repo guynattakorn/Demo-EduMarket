@@ -12,25 +12,53 @@ import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { teacherApprovalOf } from "../lib/accounts.js";
 import { Q } from "../state/context.js";
 import { Pt, timeAgo } from "../utils/format.js";
+import { formatPhone } from "../lib/phone.js";
+import { notificationIcon, openNotification } from "../lib/notifyNav.js";
 
 // v73: หน้าแรก = 4 บล็อก (ไม่มีเครื่องมือสาธิต · อนุมัติร้านย้ายไปหน้าครู)
 // v81: เพิ่มบล็อก "ตรวจสินค้า" (สินค้าที่ลงใหม่ต้องผ่านแอดมินก่อนขึ้นตลาดนัด)
-const SECTIONS = { posts: "ตรวจสินค้า", classes: "ห้องเรียน", teachers: "คุณครู", students: "นักเรียน", shops: "ร้านค้า" };
+const SECTIONS = { posts: "ตรวจสินค้า", classes: "ห้องเรียน", teachers: "คุณครู", students: "นักเรียน", shops: "ร้านค้า", notify: "แจ้งเตือน" };
+// v111: แท็บที่มีช่องค้นหา + ตัวกรองห้อง
+const SEARCHABLE = new Set(["classes", "teachers", "students", "shops"]);
 
 // v74: ปุ่ม Refresh / ป้าย DB เอาออก ใช้ลากลงเพื่อรีเฟรช (ทุกบทบาท) แทน
 
 /** หน้า "จัดการระบบ" ของแอดมิน — เดิมชื่อ n1 */
 export function AdminPage() {
-  const { data, user, dispatch, setModal, toast, classFocus, setClassFocus } = Q();
+  const ctx = Q();
+  const { data, user, dispatch, setModal, toast, classFocus, setClassFocus } = ctx;
   // v55: ครูที่สมัครเองรอแอดมินอนุมัติ ขึ้นบนสุดของแท็บคุณครู
   const waitingTeachers = data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) !== "approved");
   const pendingCount = waitingTeachers.filter((u) => teacherApprovalOf(u) === "pending").length;
   const openReports = (data.shopReports || []).filter((r) => r.status === "open").length;
   const waitingPosts = data.products.filter((p) => reviewOf(p) === "pending").length;
   const [tab, setTab] = useState(null); // null = หน้า 4 บล็อก
+  const [query, setQuery] = useState("");
+  const [classFilter, setClassFilter] = useState("");
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
+    setQuery("");
+    setClassFilter("");
   }, [tab]);
+  // v111: กระดิ่งแจ้งเตือนของแอดมิน (แอดมินไม่มีแท็บข้อความ)
+  const myNotes = (data.notifications || []).filter((n) => n.to === user.id).sort((a, b) => new Date(b.date) - new Date(a.date));
+  const unreadNotes = myNotes.filter((n) => !n.read).length;
+  const openNote = (n) => {
+    setTab(null);
+    openNotification(ctx, n);
+  };
+  // v111: ค้นหาชื่อ + กรองห้อง
+  const sortedClasses = sortClasses(data.classes || []);
+  const q = query.trim().toLowerCase();
+  const hit = (...parts) => !q || parts.filter(Boolean).join(" ").toLowerCase().includes(q);
+  const shopClassIds = (s) => [s.classId, ...(s.members || []).map((m) => data.users.find((u) => u.id === m)?.classId)].filter(Boolean);
+  const inClass = {
+    shops: (s) => !classFilter || shopClassIds(s).includes(classFilter),
+    students: (u) => !classFilter || u.classId === classFilter,
+    teachers: (u) => !classFilter || data.classes.some((c) => c.id === classFilter && c.teacherId === u.id),
+    classes: (c) => !classFilter || c.id === classFilter,
+  };
+  const shopsShown = data.shops.filter((s) => inClass.shops(s) && hit(s.name, ...(s.members || []).map((m) => data.users.find((u) => u.id === m)?.name)));
   // กดแจ้งเตือน "สินค้ารอตรวจ" → เปิดบล็อกตรวจสินค้า
   useEffect(() => {
     if (!classFocus) return;
@@ -47,6 +75,18 @@ export function AdminPage() {
     <div className="admin page-enter">
       <div className="page-head">
         <h1>จัดการระบบ</h1>
+        <div className="actions">
+          <button
+            type="button"
+            className={"icon-btn ad-bell" + (tab === "notify" ? " is-on" : "")}
+            onClick={() => setTab(tab === "notify" ? null : "notify")}
+            aria-label={`แจ้งเตือน${unreadNotes ? ` ยังไม่อ่าน ${unreadNotes}` : ""}`}
+            title="แจ้งเตือน"
+          >
+            <Icon name="bell" size={21} />
+            {unreadNotes > 0 && <b className="badge-count">{unreadNotes}</b>}
+          </button>
+        </div>
       </div>
 
       {!tab && (
@@ -68,7 +108,7 @@ export function AdminPage() {
           onBack={() => setTab(null)}
           action={
             // v77: นักเรียนเข้าระบบทางลิงก์ชวนเท่านั้น จึงไม่มีปุ่มเพิ่มนักเรียน (แอดมินยังแก้/ลบได้)
-            tab === "shops" || tab === "students" || tab === "posts"
+            tab === "shops" || tab === "students" || tab === "posts" || tab === "notify"
               ? null
               : {
                   label: tab === "classes" ? "เพิ่มห้องเรียน" : "เพิ่มครู",
@@ -78,32 +118,78 @@ export function AdminPage() {
         />
       )}
 
+      {SEARCHABLE.has(tab) && (
+        <div className="ad-filter">
+          <label className="ad-search">
+            <Icon name="search" size={16} />
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="ค้นหาชื่อ" aria-label="ค้นหาชื่อ" />
+          </label>
+          {sortedClasses.length > 0 && (
+            <select value={classFilter} onChange={(e) => setClassFilter(e.target.value)} aria-label="กรองตามห้อง">
+              <option value="">ทุกห้อง</option>
+              {sortedClasses.map((c) => (
+                <option value={c.id} key={c.id}>
+                  {c.name}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+      )}
+
       <section className="admin-list">
+        {tab === "notify" &&
+          (myNotes.length ? (
+            <div className="ad-notes">
+              {unreadNotes > 0 && (
+                <Button variant="text small" icon="check" onClick={() => dispatch({ type: "READ_SYSTEM", user: user.id })}>
+                  อ่านทั้งหมดแล้ว
+                </Button>
+              )}
+              {myNotes.map((n) => (
+                <button type="button" className={"admin-row2 ad-note" + (n.read ? "" : " is-unread")} onClick={() => openNote(n)} key={n.id}>
+                  <span className="ad-note-ic" aria-hidden="true">
+                    <Icon name={notificationIcon(n)} size={18} />
+                  </span>
+                  <span className="admin-row2-main">
+                    <strong>{n.title}</strong>
+                    {n.text && <small className="line-clamp-2">{n.text}</small>}
+                    <small>{timeAgo(n.date)}</small>
+                  </span>
+                </button>
+              ))}
+            </div>
+          ) : (
+            <EmptyState icon="bell">ยังไม่มีแจ้งเตือน</EmptyState>
+          ))}
         {tab === "posts" && <ProductReviews />}
         {tab === "shops" && <ShopReports shops={data.shops} />}
         {tab === "shops" &&
-          (data.shops.length ? (
-            data.shops.map((s) => {
+          (shopsShown.length ? (
+            shopsShown.map((s) => {
+              const clsName = sortClasses(data.classes.filter((c) => shopClassIds(s).includes(c.id))).map((c) => c.name)[0];
               return (
-                <div className="admin-row2" key={s.id}>
-                  <div className="admin-row2-main person">
+                // v111: แตะแถวร้านเพื่อเปิดหน้าร้าน
+                <button type="button" className="admin-row2 ad-shop-row" onClick={() => setModal({ type: "store", id: s.id })} key={s.id}>
+                  <span className="admin-row2-main person">
                     <ShopLogo shop={s} size="small" />
-                    <div className="truncate">
+                    <span className="truncate">
                       <strong>{s.name}</strong>
                       <small>
-                        {data.classes.find((c) => c.id === s.classId)?.name || "ยังไม่มีห้องเรียน"} · {s.members.length} คน
+                        {clsName || "ยังไม่มีห้องเรียน"} · {s.members.length} คน
                       </small>
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                  <Icon name="chevronRight" size={18} />
+                </button>
               );
             })
           ) : (
-            <EmptyState>ยังไม่มีร้านค้า</EmptyState>
+            <EmptyState>{data.shops.length ? "ไม่พบร้านที่ค้นหา" : "ยังไม่มีร้านค้า"}</EmptyState>
           ))}
         {tab === "classes" &&
           (data.classes.length ? (
-            sortClasses(data.classes).map((c) => (
+            sortedClasses.filter((c) => inClass.classes(c) && hit(c.name, c.code, data.users.find((u) => u.id === c.teacherId)?.name)).map((c) => (
               <div className="admin-row2" key={c.id}>
                 <div className="admin-row2-main">
                   <strong>{c.name}</strong>
@@ -144,6 +230,8 @@ export function AdminPage() {
                     <Avatar name={u.name} size="small" />
                     <div className="truncate">
                       <strong>{u.name}</strong>
+                      {/* v111: อีเมล/เบอร์ ใช้ตรวจตัวตนก่อนอนุมัติ */}
+                      {(u.email || u.phone) && <small className="truncate">{[u.email, u.phone && formatPhone(u.phone)].filter(Boolean).join(" · ")}</small>}
                       <small>สมัครเมื่อ {u.registeredAt ? Pt(u.registeredAt) : "-"}</small>
                     </div>
                     <StatusChip color={state === "pending" ? "yellow" : "red"}>{state === "pending" ? "รออนุมัติ" : "ไม่อนุมัติ"}</StatusChip>
@@ -152,9 +240,22 @@ export function AdminPage() {
                     <Button variant="black small" onClick={() => reviewTeacher(u, true)}>
                       อนุมัติ
                     </Button>
-                    {state === "pending" && (
+                    {state === "pending" ? (
                       <Button variant="outline small" onClick={() => reviewTeacher(u, false)}>
                         ไม่อนุมัติ
+                      </Button>
+                    ) : (
+                      // v111: ครูที่ไม่อนุมัติ ลบบัญชีทิ้งได้
+                      <Button
+                        variant="danger small"
+                        onClick={() =>
+                          confirmDelete("ลบบัญชีนี้?", `ลบบัญชี ${u.name} ที่ไม่อนุมัติ`, () => {
+                            dispatch({ type: "DELETE_USER", id: u.id });
+                            toast("ลบบัญชีแล้ว");
+                          })
+                        }
+                      >
+                        ลบ
                       </Button>
                     )}
                   </div>
@@ -168,6 +269,7 @@ export function AdminPage() {
         {(tab === "teachers" || tab === "students") &&
           data.users
             .filter((u) => u.role === (tab === "teachers" ? "teacher" : "student") && (u.role !== "teacher" || teacherApprovalOf(u) === "approved"))
+            .filter((u) => inClass[tab](u) && hit(u.name, u.email))
             .map((u) => {
               const homeroom = data.classes.some((c) => c.teacherId === u.id);
               return (

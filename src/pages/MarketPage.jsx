@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
-import { CATEGORIES, categoryOf } from "../config/constants.js";
+import { ACTIVE_ORDER_STATUSES, CATEGORIES, categoryOf, isNoCap } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
@@ -78,6 +78,9 @@ export function MarketPage() {
 
   const hasFilter = category !== ALL || Boolean(q);
   const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
+  // v111: ปุ่ม "คำสั่งซื้อของฉัน" บนแถบบน + จำนวนออเดอร์ที่ยังดำเนินการอยู่
+  const activeOrders = data.orders.filter((o) => o.buyer === user?.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length;
+  const openOrders = () => setModal({ type: "orders" });
 
   const resetAll = () => {
     setQuery("");
@@ -125,6 +128,16 @@ export function MarketPage() {
                 <button
                   type="button"
                   className="m-topbar-btn"
+                  onClick={openOrders}
+                  aria-label={`คำสั่งซื้อของฉัน${activeOrders ? ` กำลังดำเนินการ ${activeOrders}` : ""}`}
+                  title="คำสั่งซื้อของฉัน"
+                >
+                  <Icon name="bag" size={21} />
+                  {activeOrders > 0 && <b className="badge-count">{activeOrders}</b>}
+                </button>
+                <button
+                  type="button"
+                  className="m-topbar-btn"
                   onClick={() => setCartOpen(true)}
                   aria-label={`ตะกร้าสินค้า ${cartCount} ชิ้น`}
                   title="ตะกร้าสินค้า"
@@ -167,6 +180,11 @@ export function MarketPage() {
           </label>
           {!isTeacher && (
             <div className="m-desktop-actions">
+              <button type="button" className="m-desktop-pill" onClick={openOrders}>
+                <Icon name="bag" size={17} />
+                <span>คำสั่งซื้อ</span>
+                {activeOrders > 0 && <b className="m-desktop-badge tabular">{activeOrders}</b>}
+              </button>
               <button
                 type="button"
                 className="m-desktop-pill is-cart"
@@ -245,20 +263,23 @@ export function MarketPage() {
               <div className="market-shop-products" role="list" aria-label={`สินค้าในร้าน ${shop.name}`}>
                 {products.map((product) => {
                   const pricing = productPricing(data, product);
+                  const soldOut = !isNoCap(product) && product.stock <= 0;
                   const openProduct = () => {
-                    dispatch({ type: "VIEW", id: product.id });
+                    // v111: เจ้าของร้านเปิดดูสินค้าตัวเองไม่นับยอดเข้าชม
+                    if (!(shop.members || []).includes(user?.id)) dispatch({ type: "VIEW", id: product.id });
                     setModal({ type: "product", id: product.id });
                   };
                   return (
-                    <article className="market-product" role="listitem" key={product.id}>
+                    <article className={"market-product" + (soldOut ? " is-out" : "")} role="listitem" key={product.id}>
                       <button type="button" className="market-product-image" onClick={openProduct} aria-label={`ดู ${product.name}`}>
                         <ProductImage p={product} />
-                        {pricing.discount > 0 && <span className="market-product-discount">{pricing.label}</span>}
+                        {pricing.discount > 0 && !soldOut && <span className="market-product-discount">{pricing.label}</span>}
+                        {soldOut && <span className="market-product-soldout">สินค้าหมด</span>}
                       </button>
                       <div className="market-product-details">
                         <div className="market-product-price">
-                          <strong className={pricing.discount > 0 ? "is-discounted" : ""}>{Nt(pricing.price)} ฿</strong>
-                          {pricing.discount > 0 && <del>{Nt(pricing.originalPrice)} ฿</del>}
+                          <strong className={pricing.discount > 0 ? "is-discounted" : ""}>{Nt(pricing.price)} บาท</strong>
+                          {pricing.discount > 0 && <del>{Nt(pricing.originalPrice)} บาท</del>}
                         </div>
                         <button type="button" className="market-product-name line-clamp-2" onClick={openProduct}>
                           {product.name}

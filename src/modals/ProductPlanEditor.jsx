@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../components/ui.jsx";
 import { CATEGORIES, DESC_MAX, NAME_MAX, categoryOf } from "../config/constants.js";
-import { preorderDates } from "../lib/product-review.js";
+import { preorderDates, reviewOf } from "../lib/product-review.js";
 import { breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
 import { Q } from "../state/context.js";
 import { ct } from "../utils/format.js";
@@ -16,7 +16,12 @@ const MAX_IMAGES = 6;
 const n = (v) => (v === "" || v === null || v === undefined || Number.isNaN(Number(v)) ? null : Number(v));
 const s = (v) => (v === null || v === undefined || Number.isNaN(Number(v)) ? "" : String(Math.round(Number(v) * 100) / 100));
 const r2 = (x) => Math.round(x * 100) / 100;
-const onlyNum = (v) => String(v).replace(/[^\d.]/g, "");
+// v111: เก็บจุดทศนิยมแค่จุดแรก (เดิมพิมพ์ "1.2.3" ได้ แล้วกลายเป็น NaN)
+const onlyNum = (v) => {
+  const c = String(v).replace(/[^\d.]/g, "");
+  const i = c.indexOf(".");
+  return i < 0 ? c : c.slice(0, i + 1) + c.slice(i + 1).replace(/\./g, "");
+};
 
 /** ค่าตั้งต้นของฟอร์ม: จากสินค้า + แผนของรอบล่าสุด */
 function initialForm(data, p) {
@@ -80,6 +85,7 @@ export function ProductPlanEditor({ id, back = null }) {
   const init = useMemo(() => (p ? initialForm(data, p) : null), [id]);
   const [f, setF] = useState(init);
   const [busy, setBusy] = useState(false);
+  const [askDelete, setAskDelete] = useState(false);
   const close = () => setModal(back);
 
   useEffect(() => {
@@ -190,6 +196,16 @@ export function ProductPlanEditor({ id, back = null }) {
     close();
   };
 
+  // v111: ลบสินค้า (ยืนยันในหน้านี้ก่อน)
+  const removeProduct = () => {
+    dispatch({ type: "DELETE_PRODUCT", id: p.id, user: user.id });
+    toast(`ลบ ${p.name} แล้ว`);
+    setModal(back?.id === p.id ? null : back); // กลับไปหน้าที่เปิดมา ยกเว้นหน้าสินค้าชิ้นที่เพิ่งลบ
+  };
+  // v111: ยังไม่ผ่านแอดมิน = ยังลงขายรอบใหม่ไม่ได้ บันทึกแก้ได้อย่างเดียว
+  const review = reviewOf(p);
+  const canRelist = Boolean(round) && review === "approved";
+
   const nextNo = (round?.roundNo || 1) + 1;
   const relist = () => {
     const { product, round: r } = records();
@@ -219,6 +235,16 @@ export function ProductPlanEditor({ id, back = null }) {
       </header>
 
       <div className="pp-scroll pe-scroll">
+        {/* v111: เหตุผลที่แอดมินขอให้แก้ อยู่บนสุดขณะแก้ไข */}
+        {review === "rejected" && (
+          <section className="pe-card pe-reject" role="status">
+            <strong>
+              <Icon name="alert" size={16} /> แอดมินขอให้แก้
+            </strong>
+            {p.reviewReason && <p className="pre-wrap">{p.reviewReason}</p>}
+          </section>
+        )}
+        {review === "pending" && <p className="pe-pending">รอแอดมินตรวจ</p>}
         {/* รูปสินค้า: รูปแรกคือรูปหลักที่ขึ้นในฟีด */}
         <section className="pe-card pe-photos" aria-label="รูปสินค้า">
           <div className="pe-photo-main">
@@ -396,18 +422,36 @@ export function ProductPlanEditor({ id, back = null }) {
             <Icon name="alert" size={15} /> ยังไม่ได้ใส่ {missing.join(" · ")}
           </p>
         )}
+
+        <button type="button" className="pe-delete" onClick={() => setAskDelete(true)}>
+          <Icon name="trash" size={17} /> ลบสินค้านี้
+        </button>
       </div>
 
-      <footer className="pp-bar pe-bar">
-        <button type="button" className={"btn " + (round ? "pe-save" : "primary pp-buy-btn")} disabled={missing.length > 0 || busy} onClick={save}>
-          บันทึก
-        </button>
-        {round && (
-          <button type="button" className="btn primary pp-buy-btn" disabled={missing.length > 0 || busy} onClick={relist}>
-            <Icon name="refresh" size={18} /> ลงขายรอบที่ {nextNo}
+      {askDelete ? (
+        <footer className="pp-bar pe-bar pe-confirm" role="alertdialog" aria-label="ยืนยันลบสินค้า">
+          <p>
+            ลบ <b>{p.name}</b> ถาวร ประวัติออเดอร์เดิมยังอยู่
+          </p>
+          <button type="button" className="btn pe-save" onClick={() => setAskDelete(false)}>
+            ยกเลิก
           </button>
-        )}
-      </footer>
+          <button type="button" className="btn danger" onClick={removeProduct}>
+            ลบสินค้า
+          </button>
+        </footer>
+      ) : (
+        <footer className="pp-bar pe-bar">
+          <button type="button" className={"btn " + (canRelist ? "pe-save" : "primary pp-buy-btn")} disabled={missing.length > 0 || busy} onClick={save}>
+            บันทึก
+          </button>
+          {canRelist && (
+            <button type="button" className="btn primary pp-buy-btn" disabled={missing.length > 0 || busy} onClick={relist}>
+              <Icon name="refresh" size={18} /> ลงขายรอบที่ {nextNo}
+            </button>
+          )}
+        </footer>
+      )}
     </div>
   );
 }

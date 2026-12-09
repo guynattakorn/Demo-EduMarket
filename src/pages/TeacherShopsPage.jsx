@@ -3,9 +3,10 @@
 // v85: รองรับ 20–30 ร้านต่อห้อง: เลือกห้อง + ค้นหา + สรุปทั้งห้อง + ตัวกรองช่วยครู + การ์ดแตะได้ทั้งใบ
 // ไม่มีคะแนนร้านแล้ว ใช้ Coaching Timeline (คอมเมนต์ต่อเนื่อง + ตัวเลขร้าน ณ วันที่คอมเมนต์)
 // รายงานร้านค้าย้ายไปหน้าแอดมินอย่างเดียว
+// v111: ยอดขาย/กำไรของร้านมาจาก shopMoney() + รีวิวจาก shopFacts() ตัวเดียวกับหน้า "สรุปผล" ของนักเรียน (เลขตรงกันทุกที่)
+//       หน้าร้าน (ShopDetail) ไม่มีกล่องตัวเลข 4 ช่องซ้ำแล้ว · หัวร้านแบบย่อ · ข้อมูลเจ้าของร้านดูอย่างเดียว
 import { useEffect, useMemo, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
-import { ShopCard } from "../components/ShopCard.jsx";
 import { ShopVerifyInfo } from "../components/ShopApprovals.jsx";
 import { ShopLoopView } from "../components/ShopLoopView.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
@@ -13,7 +14,8 @@ import { COMMENT_LABEL, canCoach, commentStatus, commentsOf, snapshotText } from
 import { reviewOf } from "../lib/product-review.js";
 import { lastClass, rememberClass, sortClasses } from "../lib/classwork.js";
 import { Q } from "../state/context.js";
-import { na } from "../state/selectors.js";
+import { shopMoney } from "../lib/loop-data.js";
+import { shopFacts } from "../lib/result-facts.js";
 import { Nt, Pt, St, ct } from "../utils/format.js";
 
 const FILTERS = [
@@ -25,9 +27,14 @@ const FILTERS = [
 const STATUS_COLOR = { waiting: "yellow", sent: "blue", read: "green" };
 const ADJUST_TYPES = new Set(["ราคา", "สต็อก"]);
 
-/** ตัวเลขของแต่ละร้าน + ป้ายที่ใช้กรอง */
+/** ตัวเลขของแต่ละร้าน + ป้ายที่ใช้กรอง (v111: ชุดเดียวกับหน้าสรุปผล) */
+function shopStats(data, s) {
+  const money = shopMoney(data, s);
+  const facts = shopFacts(data, s);
+  return { revenue: money.income, profit: money.net, hasCost: money.rows.length > 0, rating: facts.rating, reviewCount: facts.reviewCount, orders: facts.orderCount };
+}
 function shopRow(data, s) {
-  const stats = na(data, s.id);
+  const stats = shopStats(data, s);
   const products = data.products.filter((p) => p.shopId === s.id && p.active !== false && reviewOf(p) === "approved");
   const soldOut = products.some((p) => !p.noCap && Number(p.stock) <= 0);
   const adjusts = (data.logs || []).filter((l) => l.shopId === s.id && (ADJUST_TYPES.has(l.type) || String(l.type).startsWith("เปิดรอบขาย"))).length;
@@ -36,9 +43,9 @@ function shopRow(data, s) {
     stats,
     adjusts,
     status: commentStatus(data, s.id),
-    worry: stats.profit < 0 || stats.revenue <= 0 || soldOut,
+    worry: (stats.hasCost && stats.profit < 0) || stats.revenue <= 0 || soldOut,
     // v102: ป้ายเตือนแบบบอกเรื่องตรง ๆ แทนคำกว้าง ๆ "น่าเป็นห่วง"
-    alerts: [stats.revenue <= 0 ? "ยังไม่มียอด" : stats.profit < 0 ? "ขาดทุน" : "", soldOut ? "สินค้าหมด" : ""].filter(Boolean),
+    alerts: [stats.revenue <= 0 ? "ยังไม่มียอด" : stats.hasCost && stats.profit < 0 ? "ขาดทุน" : "", soldOut ? "สินค้าหมด" : ""].filter(Boolean),
     members: s.members.map((id) => data.users.find((u) => u.id === id)?.name).filter(Boolean),
     cls: data.classes.find((c) => c.id === s.classId),
   };
@@ -78,11 +85,12 @@ export function TeacherShopsPage() {
   if (selected) return <ShopDetail shop={selected} onBack={() => setSelectedId(null)} />;
 
   const total = rows.reduce((t, r) => t + r.stats.revenue, 0);
-  const avgProfit = rows.length ? rows.reduce((t, r) => t + r.stats.profit, 0) / rows.length : 0;
+  const costed = rows.filter((r) => r.stats.hasCost);
+  const avgProfit = costed.length ? costed.reduce((t, r) => t + r.stats.profit, 0) / costed.length : null;
   const adjusts = rows.reduce((t, r) => t + r.adjusts, 0);
 
   return (
-    <div className="teacher-shops ts2 page-enter">
+    <div className="teacher-shops ts2 cr-shops page-enter">
       <div className="page-head">
         <h1>ร้านนักเรียน</h1>
       </div>
@@ -111,11 +119,13 @@ export function TeacherShopsPage() {
             ร้านขายแล้ว
           </span>
           <span>
-            ยอดรวม <b>{Nt(total)} บ.</b>
+            ยอดรวม <b>{Nt(total)} บาท</b>
           </span>
-          <span>
-            กำไรเฉลี่ย <b className={avgProfit < 0 ? "error" : ""}>{Nt(Math.round(avgProfit))} บ.</b>
-          </span>
+          {avgProfit !== null && (
+            <span>
+              กำไรเฉลี่ย <b className={avgProfit < 0 ? "error" : ""}>{Nt(Math.round(avgProfit))} บาท</b>
+            </span>
+          )}
           <span>
             ปรับแผน <b>{adjusts}</b> ครั้ง
           </span>
@@ -147,7 +157,7 @@ export function TeacherShopsPage() {
               className="ts2-card"
               onClick={() => setSelectedId(r.shop.id)}
               key={r.shop.id}
-              aria-label={`${r.shop.name} ${r.cls?.name || ""} ยอดขาย ${Nt(r.stats.revenue)} บาท กำไร ${Nt(r.stats.profit)} บาท ${COMMENT_LABEL[r.status]} แตะเพื่อดูรายละเอียด`}
+              aria-label={`${r.shop.name} ${r.cls?.name || ""} ยอดขาย ${Nt(r.stats.revenue)} บาท${r.stats.hasCost ? ` กำไร ${Nt(r.stats.profit)} บาท` : ""} ${COMMENT_LABEL[r.status]}`}
             >
               <span className="ts2-card-h">
                 <ShopLogo shop={r.shop} size="small" />
@@ -160,16 +170,18 @@ export function TeacherShopsPage() {
               </span>
               <span className="ts2-line tabular">
                 <span>
-                  ยอดขาย <b>{Nt(r.stats.revenue)} บ.</b>
+                  ยอดขาย <b>{Nt(r.stats.revenue)} บาท</b>
                 </span>
-                <span>
-                  กำไร{" "}
-                  <b className={r.stats.profit < 0 ? "error" : r.stats.profit > 0 ? "ok" : ""}>
-                    {r.stats.profit > 0 ? "+" : ""}
-                    {Nt(r.stats.profit)} บ.
-                  </b>
-                </span>
-                {r.stats.reviewCount > 0 && <span>★ {r.stats.rating.toFixed(1)}</span>}
+                {r.stats.hasCost && (
+                  <span>
+                    กำไร{" "}
+                    <b className={r.stats.profit < 0 ? "error" : r.stats.profit > 0 ? "ok" : ""}>
+                      {r.stats.profit > 0 ? "+" : ""}
+                      {Nt(r.stats.profit)} บาท
+                    </b>
+                  </span>
+                )}
+                {r.stats.rating != null && <span>{r.stats.rating.toFixed(1)} ดาว</span>}
                 {r.alerts.map((t) => (
                   <i className="ts2-alert" key={t}>
                     {t}
@@ -184,37 +196,31 @@ export function TeacherShopsPage() {
   );
 }
 
-/** หน้าดูร้านของครู = หัวร้าน + ตัวเลขหลัก + Coaching Timeline + Learning Loop (ดูอย่างเดียว) */
+/** หน้าดูร้านของครู = หัวร้านแบบย่อ + Coaching Timeline + สรุปผล (ชุดเดียวกับที่นักเรียนเห็น ดูอย่างเดียว) */
 function ShopDetail({ shop, onBack }) {
   const { data } = Q();
-  const stats = na(data, shop.id);
   const logs = (data.logs || []).filter((l) => l.shopId === shop.id);
+  const cls = data.classes.find((c) => c.id === shop.classId);
+  const members = (shop.members || []).map((id) => data.users.find((u) => u.id === id)?.name).filter(Boolean);
   return (
-    <div className="teacher-shops tsd page-enter">
-      <div className="page-head">
+    <div className="teacher-shops tsd cr-shopdetail page-enter">
+      <div className="page-head cr-tsd-top">
         <Button variant="text" icon="back" onClick={onBack}>
           ร้านทั้งหมด
         </Button>
       </div>
 
-      <ShopCard shop={shop} />
-
-      <p className="ts2-snap tsd-line tabular">
-        <span>
-          ยอดขาย <b>{Nt(stats.revenue)} บ.</b>
-        </span>
-        <span>
-          กำไร <b className={stats.profit < 0 ? "error" : ""}>{Nt(stats.profit)} บ.</b>
-        </span>
-        <span>
-          ส่งแล้ว <b>{Nt(stats.orders)}</b> ออเดอร์
-        </span>
-        <span>{stats.reviewCount ? `★ ${stats.rating.toFixed(1)}` : "ยังไม่มีรีวิว"}</span>
-      </p>
+      <header className="cr-tsd-head">
+        <ShopLogo shop={shop} />
+        <div className="cr-tsd-t">
+          <h1 className="truncate">{shop.name}</h1>
+          <small className="truncate">{[cls?.name, members.join(", ")].filter(Boolean).join(" · ")}</small>
+        </div>
+      </header>
 
       <CoachingTimeline shop={shop} />
 
-      <h2 className="section-h tsd-h">Learning Loop</h2>
+      <h2 className="section-h tsd-h">สรุปผล</h2>
       <div className="stack insights-tab">
         <ShopLoopView shop={shop} readOnly />
       </div>
@@ -242,7 +248,7 @@ function ShopDetail({ shop, onBack }) {
       )}
 
       <details className="tsd-verify">
-        <summary>ข้อมูลเจ้าของร้านและบัญชีรับเงิน</summary>
+        <summary>ข้อมูลเจ้าของร้าน</summary>
         <ShopVerifyInfo shop={shop} />
       </details>
     </div>
@@ -286,7 +292,7 @@ function CoachingTimeline({ shop }) {
       <h2 className="section-h">คอมเมนต์ถึงทีมร้าน</h2>
       {allowed ? (
         <form className="coach-form" onSubmit={post}>
-          <textarea rows="3" value={text} onChange={(e) => setText(e.target.value)} placeholder="ดู Learning Loop ด้านล่างแล้วเขียนคำแนะนำให้ทีมร้าน" aria-label="เขียนคอมเมนต์" />
+          <textarea rows="3" value={text} onChange={(e) => setText(e.target.value)} placeholder="ดูสรุปผลด้านล่างแล้วเขียนคำแนะนำให้ทีมร้าน" aria-label="เขียนคอมเมนต์" />
           <div className="coach-form-f">
             <small>ตัวเลขร้าน ณ วันนี้จะแนบไปกับคอมเมนต์</small>
             <Button variant="black small" disabled={!text.trim()}>
@@ -309,7 +315,7 @@ function CoachingTimeline({ shop }) {
                   {Pt(f.date)}
                   {f.editedAt ? " · แก้แล้ว" : ""}
                 </small>
-                <StatusChip color={f.readAt ? "green" : "gray"}>{f.readAt ? "นักเรียนอ่านแล้ว ✓" : "ยังไม่อ่าน"}</StatusChip>
+                <StatusChip color={f.readAt ? "green" : "gray"}>{f.readAt ? "นักเรียนอ่านแล้ว" : "ยังไม่อ่าน"}</StatusChip>
               </div>
               {editId === f.id ? (
                 <div className="coach-edit">

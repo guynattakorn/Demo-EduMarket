@@ -42,6 +42,19 @@ function isPublicStaticPath(relPath) {
 
 uploads.ensureUploadDir();
 
+// v111: รหัสผ่าน (แฮช) อยู่ใน users[] ของ state ฝั่งเซิร์ฟเวอร์เท่านั้น ห้ามส่งให้เบราว์เซอร์
+function publicState(state) {
+  if (!state || !Array.isArray(state.users)) return state;
+  return {
+    ...state,
+    users: state.users.map((u) => {
+      if (!u || (!('authPassword' in u) && !('authUsername' in u))) return u;
+      const { authPassword, authUsername, ...rest } = u;
+      return rest;
+    }),
+  };
+}
+
 function sendJson(res, statusCode, data) {
   res.writeHead(statusCode, {
     'Content-Type': 'application/json; charset=utf-8',
@@ -156,7 +169,7 @@ async function handleRequest(req, res) {
       }
 
       if (cleanUrl === '/api/auth/account' && req.method === 'POST') {
-        const result = auth.upsertAccount(await parseBody(req));
+        const result = await auth.upsertAccount(await parseBody(req));
         return sendJson(res, result.success ? 200 : 400, result);
       }
 
@@ -168,7 +181,7 @@ async function handleRequest(req, res) {
       //    v78: จากข้อมูลตัวจริงในเซิร์ฟเวอร์ (db/store.js) + รายการ action ที่ทำไปแล้ว ให้เครื่องตัดคิวของตัวเอง
       if (cleanUrl === '/api/state' && req.method === 'GET') {
         const snap = await store.snapshot();
-        return sendJson(res, 200, { ...snap.state, __sync: { version: snap.version, applied: snap.applied } });
+        return sendJson(res, 200, { ...publicState(snap.state), __sync: { version: snap.version, applied: snap.applied } });
       }
 
       // 3. v78: ทุกการกดในแอป = action หนึ่งอัน เซิร์ฟเวอร์รันเองทีละอันตามลำดับ แล้วส่งข้อมูลล่าสุดกลับไป
@@ -181,7 +194,7 @@ async function handleRequest(req, res) {
           rejected: Boolean(result.rejected),
           duplicate: Boolean(result.duplicate),
           error: result.error || null,
-          state: { ...result.state, __sync: { version: result.version, applied: [] } },
+          state: { ...publicState(result.state), __sync: { version: result.version, applied: [] } },
         });
       }
 

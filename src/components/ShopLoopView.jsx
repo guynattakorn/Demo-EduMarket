@@ -1,52 +1,40 @@
 // components/ShopLoopView.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// v107: Learning Loop หน้าเดียว (EduMarket-learning-loop-new.zip): ผลทั้งร้าน → ดูทีละสินค้า → รายละเอียดของสินค้าที่เลือก (สรุปผล & AI · การขาย · เทียบตลาด) → คอมเมนต์จากครู
-// readOnly = มุมมองครู: ดูอย่างเดียว ไม่มีปุ่มแก้สินค้า สร้างโปรโมชัน หรือถาม AI แทนนักเรียน (คอมเมนต์ครูมีหน้าของครูเองแล้ว)
-import { useEffect, useMemo, useRef, useState } from "react";
-import { RoundSalesPage, RoundSummaryPage } from "./LearningLoop.jsx";
-import { MarketPage } from "./ShopAnalysis.jsx";
-import { LoopHead, LoopNote, LoopRow, MoneyBars, VBars, baht, signedBaht } from "./LoopUI.jsx";
+// v110: หน้า "สรุปผล" (เดิม Learning Loop) แบ่ง 2 หน้า ไม่มีแท็บ
+//   หน้าร้าน: ข้อมูลร้าน → เงินทั้งร้าน → ยอดขายรายวัน → ดูทีละสินค้า (แถว แตะเพื่อเข้า) → คอมเมนต์จากครู
+//   หน้าสินค้า (ProductResult): ข้อเท็จจริงเป็นบล็อกจากบนลงล่าง แล้วจบด้วย AI วิเคราะห์
+// readOnly = มุมมองครู: ดูอย่างเดียว ไม่มีถาม AI แทนนักเรียน (คอมเมนต์ครูมีหน้าของครูเองแล้ว)
+import { useEffect, useMemo, useState } from "react";
+import { ProductResult } from "./ProductResult.jsx";
+import { LoopHead, LoopNote, LoopRow, MoneyBars, VBars, baht } from "./LoopUI.jsx";
 import { Button, EmptyState, Icon } from "./ui.jsx";
-import { shopMoney, shopSalesDays } from "../lib/loop-data.js";
-import { fmtNum } from "../lib/learning-loop.js";
+import { liveRoundOf, shopMoney, shopSalesDays } from "../lib/loop-data.js";
+import { deriveRoundMetrics, fmtNum, fmtUnit } from "../lib/learning-loop.js";
+import { shopFacts } from "../lib/result-facts.js";
 import { commentsOf } from "../lib/coaching.js";
 import { Q } from "../state/context.js";
 import { Pt } from "../utils/format.js";
+import { freshDraftForNewProduct } from "../lib/setup-flow.js";
 
-const VIEWS = [
-  ["round", "สรุปผล & AI"],
-  ["sales", "การขาย"],
-  ["market", "เทียบตลาด"],
-];
-
-/** แถบหัวหน้า: ← ย้อนกลับ + ชื่อหน้า + เส้นเขียวมะนาว */
+/** แถบหัวหน้า: ← ย้อนกลับ + ชื่อหน้า */
 function PageBar({ title, onBack }) {
   return (
     <div className="lp-bar">
-      <button type="button" className="lp-back" onClick={onBack}>
-        <Icon name="back" size={20} /> ย้อนกลับ
+      <button type="button" className="lp-back" onClick={onBack} aria-label="ย้อนกลับ">
+        <Icon name="back" size={20} /> <span className="lp-back-t">ย้อนกลับ</span>
       </button>
-      <h1>{title}</h1>
+      <h1 title={title}>{title}</h1>
     </div>
   );
 }
 
-/** v107: หน้าเดียวอ่านจากบนลงล่าง: ผลทั้งร้าน → ดูทีละสินค้า (การ์ดบอกผล) → รายละเอียดของสินค้าที่เลือก (3 แท็บ เนื้อหาแสดงเลย)
- *  readOnly = มุมมองครู (ไม่มีคอมเมนต์ ไม่มีปุ่มย้อนกลับ) */
 export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
-  const { data } = Q();
+  const { data, user, openNewProduct } = Q();
   const products = data.products.filter((p) => p.shopId === shop.id);
-  const [view, setView] = useState("round");
-  const [page, setPage] = useState(null);
+  const [page, setPage] = useState(null); // null | "comments" | { product: id }
   const money = useMemo(() => shopMoney(data, shop), [data, shop]);
-  // เริ่มที่สินค้าตัวแรกที่กรอกต้นทุนแล้ว (มีผลให้ดู) ถ้าไม่มีเลยค่อยใช้ตัวแรก
-  const firstId = (products.find((p) => money.rows.some((r) => r.id === p.id)) || products[0])?.id || "";
-  const [selectedProductId, setSelectedProductId] = useState(firstId);
-  const activeProductId = products.some((p) => p.id === selectedProductId) ? selectedProductId : firstId;
-  const product = products.find((p) => p.id === activeProductId) || null;
   const comments = readOnly ? [] : commentsOf(data, shop.id);
   const unread = comments.filter((c) => !c.readAt).length;
-  const detailRef = useRef(null);
   useEffect(() => {
     window.scrollTo({ top: 0 });
   }, [page]);
@@ -58,6 +46,25 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
   }, [onExit]);
 
   if (readOnly && !products.length) return <EmptyState icon="chart">ร้านนี้ยังไม่มีสินค้า</EmptyState>;
+  // v111: ร้านยังไม่มีสินค้า = กล่องว่างกล่องเดียว + ปุ่มเพิ่มสินค้า (ไม่โชว์บล็อกตัวเลขว่าง ๆ)
+  if (!products.length)
+    return (
+      <div className="lp-page">
+        {onExit && <PageBar title="สรุปผล" onBack={onExit} />}
+        <EmptyState
+          icon="chart"
+          action={
+            openNewProduct && (
+              <Button variant="black small" icon="plus" onClick={() => (freshDraftForNewProduct(user.id), openNewProduct())}>
+                เพิ่มสินค้า
+              </Button>
+            )
+          }
+        >
+          ยังไม่มีสินค้า
+        </EmptyState>
+      </div>
+    );
 
   if (page === "comments")
     return (
@@ -67,77 +74,31 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
       </div>
     );
 
-  const pick = (id) => {
-    setSelectedProductId(id);
-    requestAnimationFrame(() => detailRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
-  };
-  const resultOf = (p) => {
-    const r = money.rows.find((x) => x.id === p.id);
-    if (!r) return { text: "ยังไม่กรอกต้นทุน", cls: "" };
-    return r.net < 0 ? { text: `ขาดทุน ${signedBaht(r.net)}`, cls: "is-neg" } : r.net > 0 ? { text: `กำไร ${signedBaht(r.net)}`, cls: "is-pos" } : { text: "เท่าทุน", cls: "" };
-  };
-  const latest = comments[0];
+  const picked = page?.product ? products.find((p) => p.id === page.product) : null;
+  if (picked)
+    return (
+      <div className="lp-page">
+        <PageBar title={picked.name} onBack={() => setPage(null)} />
+        <ProductResult shop={shop} product={picked} readOnly={readOnly} />
+      </div>
+    );
 
+  const latest = comments[0];
   return (
     <div className="lp-page">
-      {onExit && <PageBar title="สรุปผล Learning Loop" onBack={onExit} />}
+      {onExit && <PageBar title="สรุปผล" onBack={onExit} />}
       <div className="lp-groups">
+        <ShopInfo shop={shop} readOnly={readOnly} />
         <ShopResult shop={shop} money={money} />
 
-        {products.length > 0 ? (
-          <>
-            <section className="lp-group">
-              <LoopHead icon="bag" title="ดูทีละสินค้า" sub="แตะสินค้าที่อยากดูรายละเอียด" />
-              <div className="lp-pick" role="radiogroup" aria-label="เลือกสินค้า">
-                {products.map((p) => {
-                  const on = p.id === activeProductId;
-                  const r = resultOf(p);
-                  return (
-                    <button type="button" role="radio" aria-checked={on} className={"lp-pcard" + (on ? " is-on" : "")} onClick={() => pick(p.id)} key={p.id}>
-                      {p.image ? (
-                        <img src={p.image} alt="" className="lp-pcard-img" />
-                      ) : (
-                        <span className="lp-pcard-img is-empty" aria-hidden="true">
-                          <Icon name="bag" size={20} />
-                        </span>
-                      )}
-                      <span className="lp-pcard-t">
-                        <strong className="truncate">{p.name}</strong>
-                        <small className={"tabular " + r.cls}>{r.text}</small>
-                      </span>
-                      <span className="lp-radio" aria-hidden="true">
-                        {on && <Icon name="check" size={16} />}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {product && (
-              <section className="lp-detail" ref={detailRef}>
-                <div className="lp-detail-h">
-                  <small>รายละเอียดของ</small>
-                  <h2 className="truncate">{product.name}</h2>
-                </div>
-                <div className="insights-subnav three lp-tabs" role="tablist" aria-label={`รายละเอียดของ ${product.name}`}>
-                  {VIEWS.map(([key, label]) => (
-                    <button type="button" role="tab" aria-selected={view === key} className={view === key ? "active" : ""} onClick={() => setView(key)} key={key}>
-                      {readOnly && key === "round" ? "สรุปผล" : label}
-                    </button>
-                  ))}
-                </div>
-                {view === "round" && <RoundSummaryPage shop={shop} product={product} readOnly={readOnly} />}
-                {view === "sales" && <RoundSalesPage shop={shop} product={product} />}
-                {view === "market" && <MarketPage shop={shop} product={product} />}
-              </section>
-            )}
-          </>
-        ) : (
-          <EmptyState icon="chart" hint="เพิ่มสินค้าในร้านก่อน แล้วสรุปผลจะขึ้นที่นี่">
-            ยังไม่มีสินค้าสำหรับสรุปผล
-          </EmptyState>
-        )}
+        <section className="lp-group">
+          <LoopHead icon="bag" title="ดูทีละสินค้า" sub="แตะสินค้าเพื่อดูสรุปผลของชิ้นนั้น" />
+          <div className="rs-plist">
+            {products.map((p) => (
+              <ProductRow shop={shop} product={p} money={money} onOpen={() => setPage({ product: p.id })} key={p.id} />
+            ))}
+          </div>
+        </section>
 
         {!readOnly && (
           <div className="lp-list">
@@ -155,25 +116,86 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
   );
 }
 
-/** ผลทั้งร้าน: เงินเข้า − เงินออก = ผล ของทุกสินค้า + ยอดขายรายวันของทั้งร้าน */
+/** แถวสินค้า 1 ชิ้น: รูป · ชื่อ · ราคา ขายแล้ว ผล · ลูกศร */
+function ProductRow({ shop, product, money, onOpen }) {
+  const { data } = Q();
+  const m = useMemo(() => deriveRoundMetrics(data, liveRoundOf(data, product).round, product), [data, product]);
+  const r = money.rows.find((x) => x.id === product.id);
+  const res = !r ? { text: "ยังไม่กรอกต้นทุน", cls: "is-na" } : r.net < 0 ? { text: `ขาดทุน ${baht(-r.net)}`, cls: "is-neg" } : r.net > 0 ? { text: `กำไร ${baht(r.net)}`, cls: "is-pos" } : { text: "เท่าทุน", cls: "" };
+  return (
+    <button type="button" className="rs-prow" onClick={onOpen}>
+      {product.image ? (
+        <img src={product.image} alt="" className="rs-prow-img" />
+      ) : (
+        <span className="rs-prow-img is-empty" aria-hidden="true">
+          <Icon name="bag" size={20} />
+        </span>
+      )}
+      <span className="rs-prow-t">
+        <strong className="truncate">{product.name}</strong>
+        <small className="tabular">
+          {fmtNum(m.price)} บาท · ขายแล้ว {fmtUnit(m.soldQty, m.unit)}
+        </small>
+        <b className={"rs-chip tabular " + res.cls}>{res.text}</b>
+      </span>
+      <Icon name="chevronRight" size={22} />
+    </button>
+  );
+}
+
+/** ข้อมูลพื้นฐานของร้าน */
+function ShopInfo({ shop, readOnly }) {
+  const { data } = Q();
+  const f = useMemo(() => shopFacts(data, shop), [data, shop]);
+  const cells = [
+    ["สินค้า", `${fmtNum(f.productCount)} รายการ`],
+    ["ออเดอร์", `${fmtNum(f.orderCount)} รายการ`],
+    ["ส่งมอบแล้ว", `${fmtNum(f.deliveredCount)} รายการ`],
+    ["ลูกค้า", `${fmtNum(f.buyerCount)} คน`],
+    ["รีวิว", f.rating != null ? `${f.rating} ดาว (${fmtNum(f.reviewCount)})` : "ยังไม่มี"],
+    ["เปิดขายมาแล้ว", f.days != null ? `${fmtNum(f.days)} วัน` : "–"],
+  ];
+  return (
+    <section className="lp-group">
+      {/* v111: หน้าครูมีหัวร้านอยู่แล้ว ไม่ต้องซ้ำชื่อร้าน/สมาชิก */}
+      {readOnly ? <LoopHead icon="flag" title="ข้อมูลร้าน" /> : <LoopHead icon="flag" title={shop.name} sub={f.members.length ? `สมาชิก ${f.members.join(", ")}` : "ข้อมูลร้าน"} />}
+      <div className="lp-card">
+        <div className="rs-info">
+          {cells.map(([k, v]) => (
+            <div className="rs-info-c" key={k}>
+              <small>{k}</small>
+              <strong className="tabular">{v}</strong>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** เงินทั้งร้าน (เงินเข้า − เงินออก = ผล) + ยอดขายรายวันของทั้งร้าน แยกเป็น 2 บล็อก */
 function ShopResult({ shop, money }) {
   const { data } = Q();
   const days = useMemo(() => shopSalesDays(data, shop.id, null, 7), [data, shop.id]);
-  const total = days.reduce((s, d) => s + d.value, 0);
   return (
-    <section className="lp-group">
-      <LoopHead icon="money" title="ผลทั้งร้าน" sub="ทุกสินค้ารวมกัน" />
-      <div className="lp-card">
-        {money.rows.length > 0 ? <MoneyBars income={money.income} cost={money.cost} /> : <p className="lp-muted lp-empty">ยังไม่มีสินค้าที่กรอกต้นทุน</p>}
-        <hr className="lp-hr" />
-        <p className="lp-sub-row">
-          <b>ยอดขายรายวัน</b>
-          {days.length > 0 && <span className="tabular">รวม {baht(total)}</span>}
-        </p>
-        {days.length ? <VBars data={days} fmt={(v) => fmtNum(v)} label="ยอดขายต่อวัน (บาท)" /> : <p className="lp-muted lp-empty">ยังไม่มีคำสั่งซื้อที่ส่งของแล้ว</p>}
-        {money.missing.length > 0 && <LoopNote>ยังไม่นับ: {money.missing.join(", ")} (ยังไม่กรอกต้นทุน)</LoopNote>}
-      </div>
-    </section>
+    <>
+      <section className="lp-group">
+        <LoopHead icon="money" title="เงินทั้งร้าน" sub={money.rows.length ? (money.net < 0 ? `ขาดทุน ${baht(-money.net)}` : money.net > 0 ? `กำไร ${baht(money.net)}` : "เท่าทุน") : "ทุกสินค้ารวมกัน"} />
+        <div className="lp-card">
+          {money.rows.length > 0 ? <MoneyBars income={money.income} cost={money.cost} /> : <p className="lp-muted lp-empty">ยังไม่มีสินค้าที่กรอกต้นทุน</p>}
+          {money.missing.length > 0 && <LoopNote>ยังไม่นับ: {money.missing.join(", ")} (ยังไม่กรอกต้นทุน)</LoopNote>}
+        </div>
+      </section>
+      <section className="lp-group">
+        {/* v111: ไม่โชว์ "รวม" ของกราฟ (นับแค่ 7 วันที่ขายได้ล่าสุด ไม่ตรงกับเงินเข้าด้านบน) */}
+        <LoopHead icon="chart" title="ยอดขายรายวัน" sub={days.length ? `${fmtNum(days.length)} วันล่าสุดที่ขายได้` : "ยังไม่มีคำสั่งซื้อที่ส่งของแล้ว"} />
+        {days.length > 0 && (
+          <div className="lp-card">
+            <VBars data={days} fmt={(v) => fmtNum(v)} label="ยอดขายต่อวัน (บาท)" />
+          </div>
+        )}
+      </section>
+    </>
   );
 }
 

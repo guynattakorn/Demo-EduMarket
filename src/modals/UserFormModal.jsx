@@ -65,6 +65,12 @@ export function UserFormModal({
               grade: (o?.role || e) === "student" ? grade || null : null,
             },
           }),
+          // v111: ย้ายห้องนักเรียนที่มีร้านคนเดียว → ย้ายห้องของร้านตามไปด้วย
+          (o?.role || e) === "student" &&
+            (o?.classId || null) !== (r || null) &&
+            n.shops
+              .filter((y) => y.members.length === 1 && y.members[0] === m && y.classId !== (r || null))
+              .forEach((y) => i({ type: "SHOP", item: { id: y.id, classId: r || null } })),
           l)
         ) {
           n.shops
@@ -95,17 +101,23 @@ export function UserFormModal({
       <Field label="ชื่อที่แสดง">
         <input required={true} value={d} onChange={(f) => g(f.target.value)} maxLength={50} disabled={locked} />
       </Field>
-      <Field label="ชื่อผู้ใช้">
-        <input
-          required={true}
-          pattern="[a-zA-Z0-9_]{3,30}"
-          title="ภาษาอังกฤษ ตัวเลข หรือขีดล่าง 3–30 ตัว"
-          disabled={!!t}
-          value={h}
-          onChange={(f) => p(f.target.value)}
-          placeholder="เช่น student5"
-        />
-      </Field>
+      {/* v111: แก้บัญชีเดิม = โชว์อีเมล ไม่โชว์ id ภายในระบบ */}
+      {t ? (
+        <Field label="อีเมล">
+          <input value={o?.email || "-"} disabled readOnly />
+        </Field>
+      ) : (
+        <Field label="ชื่อผู้ใช้">
+          <input
+            required={true}
+            pattern="[a-zA-Z0-9_]{3,30}"
+            title="ภาษาอังกฤษ ตัวเลข หรือขีดล่าง 3–30 ตัว"
+            value={h}
+            onChange={(f) => p(f.target.value)}
+            placeholder="เช่น student5"
+          />
+        </Field>
+      )}
       {!locked && (
         <Field label={t ? "รหัสผ่านใหม่ (เว้นว่าง = ใช้รหัสเดิม)" : "รหัสผ่าน"}>
           <input type="text" required={!t} minLength={6} maxLength={40} value={pw} onChange={(f) => setPw(f.target.value)} autoComplete="new-password" />

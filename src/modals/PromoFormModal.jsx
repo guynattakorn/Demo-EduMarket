@@ -16,19 +16,26 @@ const INTRO = {
 
 /** สร้างโปรโมชันของร้าน (2 แบบ: ลดราคาสินค้า / ซื้อครบกี่ชิ้นลด) พร้อมคำเตือนขายต่ำกว่าทุน · v61 ไม่มีโค้ดส่วนลดแล้ว */
 export function PromoFormModal({ shopId, initialType = "discount" }) {
-  const { data, user, dispatch, setModal, toast } = Q();
+  const { data, user, dispatch, setModal, toast, modal } = Q();
   const shop = data.shops.find((s) => s.id === shopId);
   const products = data.products.filter((p) => p.shopId === shopId);
-  const type = initialType === "voucher" ? "voucher" : "discount";
-  const [form, setForm] = useState({
-    title: "",
-    productIds: [],
-    discountType: "amount",
-    value: "",
-    minQty: "",
-    expiresAt: "",
-    broadcast: true,
-  });
+  // v111: แตะโปรในแท็บสินค้าและโปรโมชัน = แก้โปรเดิม (ไม่ส่งแจ้งเตือนซ้ำ)
+  const editing = modal?.id ? (data.promotions || []).find((p) => p.id === modal.id && p.shopId === shopId && !p.deleted) : null;
+  const type = (editing?.type || initialType) === "voucher" ? "voucher" : "discount";
+  const [form, setForm] = useState(() => ({
+    title: editing?.title || "",
+    productIds: editing?.productIds || [],
+    discountType: editing?.discountType || "amount",
+    value: editing ? String(editing.value ?? "") : "",
+    minQty: editing?.minQty ? String(editing.minQty) : "",
+    expiresAt: editing?.expiresAt ? String(editing.expiresAt).slice(0, 10) : "",
+    broadcast: !editing,
+  }));
+  // v111: วันหมดอายุเลือกย้อนหลังไม่ได้ (วันนี้ตามเวลาเครื่อง)
+  const today = (() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  })();
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
   if (!shop) return <EmptyState>ไม่พบร้านค้า</EmptyState>;
 
@@ -52,6 +59,7 @@ export function PromoFormModal({ shopId, initialType = "discount" }) {
   if (type === "discount" && !form.productIds.length) errors.push("เลือกสินค้าอย่างน้อย 1 ชิ้น");
   const minQty = Math.round(Number(form.minQty) || 0);
   if (type === "voucher" && minQty < 2) errors.push("ซื้อครบอย่างน้อย 2 ชิ้น");
+  if (form.expiresAt && form.expiresAt < today) errors.push("วันหมดอายุต้องไม่ก่อนวันนี้");
 
   const autoTitle =
     type === "discount"
@@ -62,7 +70,7 @@ export function PromoFormModal({ shopId, initialType = "discount" }) {
     e.preventDefault();
     if (errors.length) return;
     const item = {
-      id: St("promo"),
+      id: editing?.id || St("promo"),
       shopId,
       type,
       title: form.title.trim() || autoTitle,
@@ -75,8 +83,9 @@ export function PromoFormModal({ shopId, initialType = "discount" }) {
       maxUses: 0,
       expiresAt: form.expiresAt || null,
     };
-    dispatch({ type: "PROMO_SAVE", item, broadcast: form.broadcast, summary: autoTitle, user: user.id });
-    toast(form.broadcast ? "สร้างโปรโมชันและส่งแจ้งเตือนแล้ว" : "สร้างโปรโมชันแล้ว");
+    const broadcast = !editing && form.broadcast;
+    dispatch({ type: "PROMO_SAVE", item, broadcast, summary: autoTitle, user: user.id });
+    toast(editing ? "บันทึกโปรโมชันแล้ว" : broadcast ? "สร้างโปรโมชันและส่งแจ้งเตือนแล้ว" : "สร้างโปรโมชันแล้ว");
     setModal(null);
   };
 
@@ -170,22 +179,24 @@ export function PromoFormModal({ shopId, initialType = "discount" }) {
             <input value={form.title} onChange={(e) => set("title", e.target.value)} placeholder={autoTitle} maxLength={60} />
           </Field>
           <Field label="ใช้ได้ถึงวันที่">
-            <input type="date" value={form.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} />
+            <input type="date" min={today} value={form.expiresAt} onChange={(e) => set("expiresAt", e.target.value)} />
           </Field>
         </div>
       </details>
 
-      <label className="pf-switch">
-        <span>
-          <strong>แจ้งเตือนเพื่อนในโรงเรียน</strong>
-          <small>ส่งแจ้งเตือนโปรโมชันนี้ให้ทุกคน</small>
-        </span>
-        <input type="checkbox" role="switch" checked={form.broadcast} onChange={(e) => set("broadcast", e.target.checked)} />
-      </label>
+      {!editing && (
+        <label className="pf-switch">
+          <span>
+            <strong>แจ้งเตือนเพื่อนในโรงเรียน</strong>
+            <small>ส่งแจ้งเตือนโปรโมชันนี้ให้ทุกคน</small>
+          </span>
+          <input type="checkbox" role="switch" checked={form.broadcast} onChange={(e) => set("broadcast", e.target.checked)} />
+        </label>
+      )}
 
       {typed && errors.length > 0 && <small className="error">{errors[0]}</small>}
       <Button variant="black full" disabled={errors.length > 0}>
-        สร้างโปรโมชัน
+        {editing ? "บันทึกโปรโมชัน" : "สร้างโปรโมชัน"}
       </Button>
     </form>
   );

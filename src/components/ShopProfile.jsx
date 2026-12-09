@@ -219,7 +219,7 @@ export function ShopProfile({ shop, mine = false }) {
         {products.length ? (
           <div className="pgrid sp-grid">
             {products.map((p) => (
-              <ProductCard p={p} observer={role === "teacher"} soldCount={sold.get(p.id) || 0} hot={hotIds.has(p.id)} key={p.id} />
+              <ProductCard p={p} observer={role === "teacher"} soldCount={sold.get(p.id) || 0} hot={hotIds.has(p.id)} showReview={mine || isMember} key={p.id} />
             ))}
           </div>
         ) : (

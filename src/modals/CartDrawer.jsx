@@ -19,6 +19,9 @@ import { isShopOpen } from "../lib/shop-verify.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
 
+// v111: จ่ายได้ถ้ามีเบอร์พร้อมเพย์ หรือรูป QR ที่ร้านอัปโหลด
+const canPay = (shop) => Boolean(shop?.verify?.promptpay || shop?.verify?.qrImage);
+
 /** ปุ่มเลือกแบบข้อความล้วน (เลือกได้ข้อเดียว) */
 function Choice({ options, value, onChange, label }) {
   return (
@@ -62,7 +65,8 @@ export function CartDrawer() {
     }
     if (g.shop?.members.includes(user.id)) problems.push("สินค้าของร้านคุณเอง ซื้อเองไม่ได้");
     if (!isShopOpen(g.shop)) problems.push("ร้านนี้ยังไม่เปิดขาย");
-    if (isShopOpen(g.shop) && !g.shop?.verify?.promptpay) problems.push("ร้านนี้ยังไม่มีพร้อมเพย์ จ่ายเงินไม่ได้");
+    // v111: ร้านที่อัปโหลดรูป QR เองแต่ไม่มีเบอร์พร้อมเพย์ก็รับโอนได้
+    if (isShopOpen(g.shop) && !canPay(g.shop)) problems.push("ร้านนี้ยังไม่มีพร้อมเพย์ จ่ายเงินไม่ได้");
     return { ...g, totals, problems };
   });
 
@@ -78,11 +82,13 @@ export function CartDrawer() {
   const grandTotal = groups.reduce((s, g) => s + g.totals.total, 0);
   const saved = groups.reduce((s, g) => s + g.totals.productDiscount + g.totals.discountAmount, 0);
   const blocked = !groups.length || groups.some((g) => g.problems.length);
+  // v111: เหตุผลที่ปุ่ม "ไปจ่ายเงิน" กดไม่ได้ แสดงท้ายตะกร้า
+  const blockWhy = groups.length ? [...new Set(groups.flatMap((g) => g.problems))] : [];
 
   // วิธีจ่ายของแต่ละกลุ่ม: ค่าเริ่มต้น = พร้อมเพย์ (ร้านที่อนุมัติแล้วมีพร้อมเพย์ทุกร้าน)
   const payOf = (g) => {
     const p = pay[g.key] || {};
-    const canQr = Boolean(g.shop?.verify?.promptpay);
+    const canQr = canPay(g.shop);
     return { method: "promptpay", slipUrl: p.slipUrl || "", canQr };
   };
   const setPayOf = (key, patch) => setPay((prev) => ({ ...prev, [key]: { ...(prev[key] || {}), ...patch } }));
@@ -171,15 +177,23 @@ export function CartDrawer() {
       className="cart-sheet ck"
       footer={
         groups.length > 0 && (
-          <div className="ck-bar">
-            <div className="ck-total">
-              <small>{saved > 0 ? `รวม (ลดแล้ว ${Nt(saved)} บาท)` : "รวม"}</small>
-              <b className="tabular">{Nt(grandTotal)} บาท</b>
+          <>
+            {blocked && blockWhy.length > 0 && (
+              <p className="ck-block-why" role="status">
+                <Icon name="alert" size={15} /> {blockWhy[0]}
+                {blockWhy.length > 1 && ` และอีก ${blockWhy.length - 1} ข้อ`}
+              </p>
+            )}
+            <div className="ck-bar">
+              <div className="ck-total">
+                <small>{saved > 0 ? `รวม (ลดแล้ว ${Nt(saved)} บาท)` : "รวม"}</small>
+                <b className="tabular">{Nt(grandTotal)} บาท</b>
+              </div>
+              <button type="button" className="ck-go" disabled={blocked} onClick={() => setStep("pay")}>
+                ไปจ่ายเงิน
+              </button>
             </div>
-            <button type="button" className="ck-go" disabled={blocked} onClick={() => setStep("pay")}>
-              ไปจ่ายเงิน
-            </button>
-          </div>
+          </>
         )
       }
     >

@@ -32,6 +32,9 @@ const USER_IS_TARGET = new Set(['CLASS_REMOVE_STUDENT', 'GRANT']);
 /** คืนเหตุผลที่ไม่อนุญาต หรือ null = ผ่าน (กติกาละเอียดของแต่ละ action อยู่ใน reducer อีกชั้น) */
 function guard(state, action, actor) {
   const admin = actor.role === 'admin';
+  // v111: แอดมินผ่านทุก action รวมถึงตอนสลับดูเป็นนักเรียน/ครู (action จะอยู่ในชื่อบัญชีที่กำลังดูแทน)
+  //        กติกาละเอียดของแต่ละ action ยังอยู่ใน reducer
+  if (admin) return null;
   // ห้ามอ้างว่าเป็นคนอื่น
   if (action.by && action.by !== actor.id) return 'not-allowed';
   if (action.user && action.user !== actor.id && !USER_IS_TARGET.has(action.type)) return 'not-allowed';
@@ -57,6 +60,33 @@ function guard(state, action, actor) {
       if (!prod) return null;
       const shop = (state.shops || []).find((x) => x.id === prod.shopId);
       return shop && (shop.members || []).includes(actor.id) ? null : 'not-allowed';
+    }
+    // v111: ร้านค้า: แก้สินค้า/โปรโมชันได้เฉพาะสมาชิกของร้านเจ้าของ
+    case 'PRODUCT': {
+      const old = (state.products || []).find((p) => p.id === item.id);
+      if (old && !memberOf(state, actor, old.shopId)) return 'not-allowed';
+      return memberOf(state, actor, item.shopId ?? old?.shopId) ? null : 'not-allowed';
+    }
+    case 'PRODUCT_QUICK': {
+      const prod = (state.products || []).find((p) => p.id === action.id);
+      return !prod || memberOf(state, actor, prod.shopId) ? null : 'not-allowed';
+    }
+    case 'SETUP_PUBLISH':
+    case 'PLAN_RELIST': {
+      const old = (state.products || []).find((p) => p.id === action.product?.id);
+      if (old && !memberOf(state, actor, old.shopId)) return 'not-allowed';
+      const shopId = action.product?.shopId ?? old?.shopId ?? action.round?.shopId;
+      return memberOf(state, actor, shopId) ? null : 'not-allowed';
+    }
+    case 'PROMO_SAVE': {
+      const old = (state.promotions || []).find((p) => p.id === item.id);
+      if (old && !memberOf(state, actor, old.shopId)) return 'not-allowed';
+      return memberOf(state, actor, item.shopId ?? old?.shopId) ? null : 'not-allowed';
+    }
+    case 'PROMO_TOGGLE':
+    case 'PROMO_DELETE': {
+      const promo = (state.promotions || []).find((p) => p.id === action.id);
+      return !promo || memberOf(state, actor, promo.shopId) ? null : 'not-allowed';
     }
     case 'MESSAGE':
       return item.from && item.from !== actor.id ? 'not-allowed' : null;
@@ -108,6 +138,13 @@ function guard(state, action, actor) {
     default:
       return null;
   }
+}
+
+/** แอดมิน หรือสมาชิกของร้านนี้ */
+function memberOf(state, actor, shopId) {
+  if (actor.role === 'admin') return true;
+  const shop = shopId && (state.shops || []).find((x) => x.id === shopId);
+  return Boolean(shop && (shop.members || []).includes(actor.id));
 }
 
 /** แอดมิน หรือครูที่เป็นครูประจำห้องนี้ */

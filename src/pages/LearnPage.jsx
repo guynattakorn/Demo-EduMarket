@@ -1,107 +1,298 @@
 // pages/LearnPage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// แท็บ "การบ้าน" ของนักเรียน: รายการงานที่อาจารย์โพสต์ (กดแล้วเป็นหน้างานโล่ง ๆ แบบ Google Classroom)
-// v47: บทความที่มีงานผูกอยู่ไม่ขึ้นเป็นแถวแยกแล้ว เนื้อหาอยู่ในไฟล์แนบ (ใบความรู้ PDF) ของงานนั้น
-// ตั้งร้าน/ลงขายสินค้าใหม่ และขายอีกรอบ ย้ายไปอยู่ในร้านของฉันแล้ว (ปุ่ม "เพิ่มสินค้า" และแท็บ "สินค้า")
-import { RoadRow } from "../components/SetupRoad.jsx";
+// v111: แท็บ "ห้องเรียน" ของนักเรียน แบบ Google Classroom เหมือนฝั่งครู
+//   หัวห้อง: ชื่อห้อง + ครูประจำห้อง + ปุ่มทักแชทครู
+//   3 แท็บ: สตรีม (ทุกโพสต์ของครู ใหม่ → เก่า) · งานของชั้นเรียน (ที่ต้องส่ง / ส่งแล้ว / สื่อการสอน) · เพื่อนร่วมห้อง
+//   งานกรองด้วย classId + id เท่านั้น (ไม่ตัดซ้ำด้วยชื่อ) · ยังไม่มีห้อง = EmptyState ไม่ดึงงานทุกห้องมาปน
+import { useEffect, useState } from "react";
+import { Avatar } from "../components/Avatar.jsx";
 import { AnnounceMedia } from "../modals/AnnounceModal.jsx";
-import { Icon } from "../components/ui.jsx";
-import { articleOf, dueLabel, isLate } from "../data/teacher-articles.js";
-import { workOf, workStatus } from "../lib/classwork.js";
+import { EmptyState, Icon, StatusChip } from "../components/ui.jsx";
+import { articleOf, dueLabel } from "../data/teacher-articles.js";
+import { isPastDue, isTurnedIn, isGraded, workOf, workStatus } from "../lib/classwork.js";
 import { Q } from "../state/context.js";
 import { timeAgo } from "../utils/format.js";
 
-/** ภาพประกอบของการบ้านจากอาจารย์ ตามหมวดที่อาจารย์เลือกตอนโพสต์ */
-const POST_ART = {
-  แนวคิดธุรกิจ: ["lens", "t-vio"],
-  การตลาด: ["people", "t-sky"],
-  "ภาพ & โปสเตอร์": ["camera", "t-vio"],
-  "วิเคราะห์ & สะท้อนผล": ["bars", "t-sky"],
-};
+const TABS = [
+  ["stream", "สตรีม"],
+  ["work", "งานของชั้นเรียน"],
+  ["people", "เพื่อนร่วมห้อง"],
+];
 
-/** หน้า "การบ้าน" ของนักเรียน: ประกาศของห้อง + บทความทั้งหมดที่อาจารย์โพสต์ แสดงทันทีไม่ต้องกดเข้าหมวด */
+// กำหนดส่งอาจเป็น ISO เต็ม ตัดเหลือวันที่ก่อนแสดง
+const dueText = (due) => (due ? dueLabel(String(due).slice(0, 10)) : "");
+const byDateDesc = (x, y) => String(y.date || "").localeCompare(String(x.date || ""));
+const byDueAsc = (x, y) => String(x.due || "9").localeCompare(String(y.due || "9"));
+
 export function LearnPage() {
-  const { data, user, setModal } = Q();
+  const { data, user, openChat } = Q();
   const cls = data.classes.find((c) => c.id === user.classId);
-  // งานทั้งหมดของห้อง เรียงตามวันที่อาจารย์โพสต์ (เก่าก่อน = ลำดับของรายวิชา)
-  // v81: ยังไม่มีห้องเรียนก็ดูการบ้านได้เลย (เห็นของทุกห้อง ชื่อซ้ำกันขึ้นครั้งเดียว)
-  const mine = (x) => (cls ? x.classId === user.classId : true);
-  const once = (list) => list.filter((x, i) => list.findIndex((y) => y.title === x.title) === i);
-  const work = once(data.assignments.filter(mine)).sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
-  // บทความที่ไม่มีงานผูก (อาจารย์โพสต์เป็นบทความล้วน) ยังขึ้นเป็นแถวบทความเหมือนเดิม
-  const contents = once(data.contents.filter((c) => mine(c) && !work.some((a) => a.contentId === c.id || a.title === c.title)));
-  const announcements = cls ? (data.announcements || []).filter((a) => a.classId === user.classId).slice(0, 3) : [];
+  const [tab, setTab] = useState("stream");
+  useEffect(() => {
+    window.scrollTo?.({ top: 0 });
+  }, [tab]);
+
+  if (!cls)
+    return (
+      <div className="learn cr-student page-enter">
+        <h1 className="lp-title">ห้องเรียน</h1>
+        <EmptyState icon="school">ยังไม่มีห้องเรียน</EmptyState>
+      </div>
+    );
+
+  const teacher = data.users.find((u) => u.id === cls.teacherId);
+  const work = data.assignments.filter((a) => a.classId === cls.id);
+  // บทความที่มีงานผูกอยู่ (a.contentId) เนื้อหาอยู่ในงานนั้นแล้ว ไม่ขึ้นซ้ำ
+  const contents = data.contents.filter((c) => c.classId === cls.id && !work.some((a) => a.contentId === c.id));
+  const announcements = (data.announcements || []).filter((a) => a.classId === cls.id);
+  const chatTeacher = teacher ? () => openChat({ peerId: teacher.id }) : null;
 
   return (
-    <div className="learn bh lp-lessons page-enter">
-      {/* v81: ไม่มีแถบ "ยังไม่มีห้องเรียน" แล้ว ห้องเรียนจะมาจากฐานข้อมูลของโรงเรียน (ทีมหลังบ้านทำ) */}
-
-      <h1 className="lp-title">การบ้านจากอาจารย์</h1>
-
-      {announcements.length > 0 && (
-        <div className="announce-list">
-          {announcements.map((a) => (
-            <div className="announce" key={a.id}>
-              <span className="announce-icon" aria-hidden="true">
-                <Icon name="megaphone" size={18} />
-              </span>
-              <div>
-                {a.title && <strong>{a.title}</strong>}
-                <p className="pre-wrap">{a.text}</p>
-                <AnnounceMedia item={a} />
-                <small>{timeAgo(a.date)}</small>
-              </div>
-            </div>
-          ))}
+    <div className="learn classroom gc cr-student page-enter">
+      <section className="cr-banner" aria-label="ห้องเรียน">
+        <div className="cr-banner-t">
+          <h1>{cls.name}</h1>
+          {teacher && <p className="truncate">{teacher.name}</p>}
         </div>
+        {chatTeacher && (
+          <button type="button" className="cr-banner-chat" onClick={chatTeacher}>
+            <Icon name="chat" size={18} />
+            ทักแชทครู
+          </button>
+        )}
+      </section>
+
+      <div className="shop-tabs gc-tabs" role="tablist" aria-label="ห้องเรียน">
+        {TABS.map(([key, label]) => (
+          <button type="button" role="tab" aria-selected={tab === key} className={tab === key ? "selected" : ""} onClick={() => setTab(key)} key={key}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "stream" && <Stream teacher={teacher} work={work} contents={contents} announcements={announcements} />}
+      {tab === "work" && <ClassWork work={work} contents={contents} />}
+      {tab === "people" && <People cls={cls} teacher={teacher} onChatTeacher={chatTeacher} />}
+    </div>
+  );
+}
+
+/** สถานะการบ้านท้ายบทความของนักเรียนคนนี้ */
+function contentHw(data, user, c) {
+  const hw = articleOf(c).homework;
+  if (!hw) return null;
+  const sent = (data.homework || []).some((h) => h.contentId === c.id && h.userId === user.id);
+  return { due: hw.due, sent, late: !sent && isPastDue(hw.due) };
+}
+
+/** แท็บ 1: สตรีม = ใกล้ครบกำหนด + ทุกโพสต์ของครู (ประกาศ งาน สื่อการสอน) เรียงใหม่ → เก่า */
+function Stream({ teacher, work, contents, announcements }) {
+  const { data, user, setModal } = Q();
+  // โพสต์เก่าบางชิ้นไม่มี teacherId → ใช้ชื่อครูประจำห้อง
+  const nameOf = (id) => data.users.find((u) => u.id === id)?.name || teacher?.name || "ครู";
+  const upcoming = [
+    ...work.filter((a) => !isTurnedIn(workOf(data, a.id, user.id)) && a.due && !isPastDue(a.due)).map((a) => ({ kind: "asg", id: a.id, title: a.title, due: a.due })),
+    ...contents
+      .map((c) => ({ c, hw: contentHw(data, user, c) }))
+      .filter(({ hw }) => hw && !hw.sent && hw.due && !hw.late)
+      .map(({ c, hw }) => ({ kind: "content", id: c.id, title: c.title, due: hw.due })),
+  ]
+    .sort(byDueAsc)
+    .slice(0, 3);
+  const feed = [
+    ...announcements.map((a) => ({ kind: "ann", item: a, date: a.date })),
+    ...work.map((a) => ({ kind: "asg", item: a, date: a.date })),
+    ...contents.map((c) => ({ kind: "content", item: c, date: c.date })),
+  ].sort(byDateDesc);
+
+  return (
+    <div className="gc-stream">
+      {upcoming.length > 0 && (
+        <section className="card gc-upcoming" aria-label="ใกล้ครบกำหนด">
+          <h2 className="section-h">ใกล้ครบกำหนด</h2>
+          {upcoming.map((u) => (
+            <button type="button" className="gc-up-row" onClick={() => setModal({ type: u.kind === "asg" ? "assignment" : "content", id: u.id })} key={u.kind + u.id}>
+              <span className={"gc-ico" + (u.kind === "content" ? " is-book" : "")} aria-hidden="true">
+                <Icon name={u.kind === "asg" ? "file" : "book"} size={18} />
+              </span>
+              <span className="gc-up-main">
+                <strong className="truncate">{u.title}</strong>
+                <small>ส่ง {dueText(u.due)}</small>
+              </span>
+            </button>
+          ))}
+        </section>
       )}
 
-      {/* บทความทั้งหมดของอาจารย์ (มีรูปอธิบาย + การบ้านท้ายบทความ) */}
-      <section aria-label="การบ้านจากอาจารย์">
-        {contents.length === 0 && work.length === 0 ? (
-          <p className="bh-empty">
-            อาจารย์ยังไม่ได้โพสต์ เมื่ออาจารย์โพสต์ การบ้านใหม่จะขึ้นที่นี่
-          </p>
+      {feed.length === 0 && <EmptyState icon="megaphone">ครูยังไม่ได้โพสต์</EmptyState>}
+
+      {feed.map(({ kind, item }) =>
+        kind === "ann" ? (
+          <article className="card gc-post" key={"ann" + item.id}>
+            <header className="gc-post-h">
+              <Avatar name={nameOf(item.teacherId)} size="small" />
+              <div>
+                <strong>{nameOf(item.teacherId)}</strong>
+                <small>
+                  {timeAgo(item.date)}
+                  {item.editedAt ? " · แก้แล้ว" : ""}
+                </small>
+              </div>
+            </header>
+            {item.title && <h3>{item.title}</h3>}
+            <p className="pre-wrap">{item.text}</p>
+            <AnnounceMedia item={item} />
+          </article>
         ) : (
-          <div className="bh-list bh-teacher">
-            {work.map((a) => (
-              <WorkRow key={a.id} asg={a} />
-            ))}
-            {contents.map((c) => (
-              <ArticleRow key={c.id} content={c} />
-            ))}
-          </div>
-        )}
+          <button
+            type="button"
+            className="card cr-feed-row"
+            onClick={() => setModal({ type: kind === "asg" ? "assignment" : "content", id: item.id })}
+            key={kind + item.id}
+          >
+            <span className={"gc-ico" + (kind === "content" ? " is-book" : "")} aria-hidden="true">
+              <Icon name={kind === "asg" ? "file" : "book"} size={18} />
+            </span>
+            <span className="gc-up-main">
+              <span className="cr-feed-t">
+                {nameOf(item.teacherId)} {kind === "asg" ? "โพสต์งานใหม่" : "โพสต์สื่อการสอนใหม่"}: <b>{item.title}</b>
+              </span>
+              <small>{[item.date && timeAgo(item.date), kind === "asg" && item.due && `ส่ง ${dueText(item.due)}`].filter(Boolean).join(" · ")}</small>
+            </span>
+          </button>
+        ),
+      )}
+    </div>
+  );
+}
+
+/** แท็บ 2: งานของชั้นเรียน = ที่ต้องส่ง · ส่งแล้ว / ตรวจแล้ว · สื่อการสอน / บทความ */
+function ClassWork({ work, contents }) {
+  const { data, user, setModal } = Q();
+  const todo = work.filter((a) => !isTurnedIn(workOf(data, a.id, user.id))).sort(byDueAsc);
+  const done = work.filter((a) => isTurnedIn(workOf(data, a.id, user.id))).sort((x, y) => String(workOf(data, y.id, user.id).date || "").localeCompare(String(workOf(data, x.id, user.id).date || "")));
+  const posts = [...contents].sort(byDateDesc);
+  const open = (type, id) => setModal({ type, id });
+
+  return (
+    <div className="gc-work">
+      <section className="card gc-list" aria-label="ที่ต้องส่ง">
+        <h2 className="section-h">
+          ที่ต้องส่ง <span className="tabular">{todo.length}</span>
+        </h2>
+        {todo.length === 0 && <p className="hint">ไม่มีงานค้าง</p>}
+        {todo.map((a) => {
+          const st = workStatus(a, workOf(data, a.id, user.id));
+          return (
+            <button type="button" className="gc-up-row" onClick={() => open("assignment", a.id)} key={a.id}>
+              <span className="gc-ico" aria-hidden="true">
+                <Icon name="file" size={18} />
+              </span>
+              <span className="gc-up-main">
+                <strong className="truncate">{a.title}</strong>
+                <small>{a.due ? `ส่ง ${dueText(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
+              </span>
+              <StatusChip color={st.color}>{st.label}</StatusChip>
+            </button>
+          );
+        })}
+      </section>
+
+      <section className="card gc-list" aria-label="ส่งแล้ว / ตรวจแล้ว">
+        <h2 className="section-h">
+          ส่งแล้ว / ตรวจแล้ว <span className="tabular">{done.length}</span>
+        </h2>
+        {done.length === 0 && <p className="hint">ยังไม่มีงานที่ส่ง</p>}
+        {done.map((a) => {
+          const sub = workOf(data, a.id, user.id);
+          const st = workStatus(a, sub);
+          return (
+            <button type="button" className="gc-up-row cr-done-row" onClick={() => open("assignment", a.id)} key={a.id}>
+              <span className="gc-ico is-done" aria-hidden="true">
+                <Icon name="check" size={18} />
+              </span>
+              <span className="gc-up-main">
+                <strong className="truncate">{a.title}</strong>
+                {isGraded(sub) && sub.feedback ? <small className="cr-feedback">{sub.feedback}</small> : <small>{isGraded(sub) ? "ตรวจแล้ว" : "รอครูตรวจ"}</small>}
+              </span>
+              <StatusChip color={isGraded(sub) ? "green" : "blue"}>{st.label}</StatusChip>
+            </button>
+          );
+        })}
+      </section>
+
+      <section className="card gc-list" aria-label="สื่อการสอน / บทความ">
+        <h2 className="section-h">สื่อการสอน / บทความ</h2>
+        {posts.length === 0 && <p className="hint">ยังไม่มีสื่อการสอน</p>}
+        {posts.map((c) => {
+          const hw = contentHw(data, user, c);
+          return (
+            <button type="button" className="gc-up-row" onClick={() => open("content", c.id)} key={c.id}>
+              <span className="gc-ico is-book" aria-hidden="true">
+                <Icon name="book" size={18} />
+              </span>
+              <span className="gc-up-main">
+                <strong className="truncate">{c.title}</strong>
+                <small>{[c.date && timeAgo(c.date), hw && !hw.sent && hw.due && `ตอบคำถาม ส่ง ${dueText(hw.due)}`].filter(Boolean).join(" · ")}</small>
+              </span>
+              {hw && <StatusChip color={hw.sent ? "green" : hw.late ? "red" : "yellow"}>{hw.sent ? "ส่งแล้ว" : hw.late ? "เลยกำหนด" : "มีคำถาม"}</StatusChip>}
+            </button>
+          );
+        })}
       </section>
     </div>
   );
 }
 
-/** แถวบทความของอาจารย์: ภาพเล็ก + ชื่อหัวข้อ + ป้ายการบ้านพร้อมกำหนดส่ง */
-function ArticleRow({ content }) {
+/** แท็บ 3: เพื่อนร่วมห้อง = ครูประจำห้อง (ทักแชท) + เพื่อนในห้อง พร้อมป้ายร้าน (แตะเพื่อเปิดร้าน) */
+function People({ cls, teacher, onChatTeacher }) {
   const { data, user, setModal } = Q();
-  const a = articleOf(content);
-  const [art, tint] = POST_ART[content.category] || a.cover;
-  const sent = (data.homework || []).some((h) => h.contentId === content.id && h.userId === user.id);
-  const due = a.homework?.due;
-  let note = "";
-  let state = "todo";
-  if (a.homework) {
-    if (sent) (note = "ส่งแล้ว"), (state = "done");
-    else if (isLate(due)) (note = `เลยกำหนด ${dueLabel(due)}`), (state = "need");
-    else note = due ? `การบ้าน · ส่ง ${dueLabel(due)}` : "มีการบ้าน";
-  }
-  return <RoadRow art={art} tint={tint} title={content.title} state={state} note={note} onClick={() => setModal({ type: "content", id: content.id })} />;
-}
+  const shopOf = (id) => data.shops.find((s) => (s.members || []).includes(id));
+  const mates = data.users.filter((u) => u.role === "student" && u.classId === cls.id && u.id !== user.id).sort((x, y) => String(x.name).localeCompare(String(y.name), "th"));
+  return (
+    <div className="gc-work">
+      <section className="card gc-list" aria-label="ครูประจำห้อง">
+        <h2 className="section-h">ครูประจำห้อง</h2>
+        {teacher ? (
+          <div className="gc-person cr-person">
+            <Avatar name={teacher.name} size="small" />
+            <div className="gc-row-main">
+              <strong className="truncate">{teacher.name}</strong>
+            </div>
+            <button type="button" className="gc-chat" onClick={onChatTeacher} aria-label={`ทักแชท ${teacher.name}`}>
+              <Icon name="chat" size={18} />
+            </button>
+          </div>
+        ) : (
+          <p className="hint">ยังไม่มีครูประจำห้อง</p>
+        )}
+      </section>
 
-
-/** แถวงานที่อาจารย์มอบหมาย กดแล้วเปิดหน้างาน (ภาพประกอบตามหมวดของบทความที่ผูกอยู่) */
-function WorkRow({ asg }) {
-  const { data, user, setModal } = Q();
-  const lesson = asg.contentId ? data.contents.find((c) => c.id === asg.contentId) : null;
-  const [art, tint] = (lesson && POST_ART[lesson.category]) || ["coin", "t-amb"];
-  const st = workStatus(asg, workOf(data, asg.id, user.id));
-  const state = st.key === "done" ? "done" : st.key === "missing" ? "need" : "todo";
-  const note = st.key === "todo" ? (asg.due ? `งาน · ส่ง ${dueLabel(asg.due)}` : "งาน") : st.label;
-  return <RoadRow art={art} tint={tint} title={asg.title} state={state} note={note} onClick={() => setModal({ type: "assignment", id: asg.id })} />;
+      <section className="card gc-list" aria-label="เพื่อนร่วมห้อง">
+        <h2 className="section-h">
+          เพื่อนร่วมห้อง <span className="tabular">{mates.length}</span>
+        </h2>
+        {mates.length === 0 && <p className="hint">ยังไม่มีเพื่อนในห้องนี้</p>}
+        {mates.map((s) => {
+          const shop = shopOf(s.id);
+          return (
+            <div className="gc-person cr-person" key={s.id}>
+              <Avatar name={s.name} size="small" />
+              <div className="gc-row-main">
+                <strong className="truncate">{s.name}</strong>
+              </div>
+              {shop && (
+                <button type="button" className="cr-shop-btn" onClick={() => setModal({ type: "store", id: shop.id })} aria-label={`เปิดร้าน ${shop.name}`}>
+                  <span className="gc-shop-link">
+                    <span className="truncate">ร้าน: {shop.name}</span>
+                    <Icon name="chevronRight" size={14} />
+                  </span>
+                </button>
+              )}
+            </div>
+          );
+        })}
+      </section>
+    </div>
+  );
 }

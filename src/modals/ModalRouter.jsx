@@ -113,7 +113,7 @@ export function ModalRouter({ modal }) {
       body = <AddMemberModal {...modal} />;
       break;
     case "promoForm":
-      title = modal.promoType === "voucher" ? "ซื้อครบลด" : "ส่วนลดสินค้า";
+      title = (modal.id ? "แก้ไข" : "") + (modal.promoType === "voucher" ? "ซื้อครบลด" : "ส่วนลดสินค้า");
       body = <PromoFormModal shopId={modal.shopId} initialType={modal.promoType} />;
       break;
     case "calculator":
@@ -133,7 +133,7 @@ export function ModalRouter({ modal }) {
       body = <UserFormModal {...modal} />;
       break;
     case "contentForm":
-      title = modal.id ? "แก้ไขการบ้าน" : "โพสต์การบ้านให้นักเรียน";
+      title = modal.id ? "แก้ไขสื่อการสอน / บทความ" : "สื่อการสอน / บทความ";
       body = <ContentFormModal {...modal} />;
       break;
     case "assignForm":

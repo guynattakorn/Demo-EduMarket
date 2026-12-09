@@ -16,6 +16,15 @@ import { Q } from "../state/context.js";
 import { Xu, bl, na, productSold } from "../state/selectors.js";
 import { Nt, Pt, St, ct } from "../utils/format.js";
 
+/** v111: ร้านนี้อยู่ในห้องที่ครูคนนี้สอนไหม (ดูห้องของร้าน หรือห้องของสมาชิกร้าน) */
+export function teacherOwnsShop(data, user, shop) {
+  if (!user || !shop) return false;
+  const mine = new Set((data.classes || []).filter((c) => c.teacherId === user.id).map((c) => c.id));
+  if (!mine.size) return false;
+  if (shop.classId && mine.has(shop.classId)) return true;
+  return (shop.members || []).some((m) => mine.has((data.users || []).find((u) => u.id === m)?.classId));
+}
+
 /** รูปทั้งหมดของสินค้า (สินค้าเก่ามีรูปเดียวใน image) */
 export const imagesOf = (p) => (p?.images?.length ? p.images : p?.image ? [p.image] : []);
 
@@ -160,13 +169,16 @@ function AskSeller({ product, shop, own = false }) {
 }
 
 export function ProductDetailModal({ id }) {
-  const { data, user, role, dispatch, setModal, cart, addToCart, setCartOpen, toast, openChat, buyNow: openBuyNow } = Q();
+  const { data, user, role, dispatch, setModal, cart, addToCart, setCartOpen, toast, openChat, buyNow: openBuyNow, modal, setTab, setClassFocus } = Q();
   const product = data.products.find((p) => p.id === id);
   const shop = data.shops.find((s) => s.id === product?.shopId);
-  const [open, setOpen] = useState({ detail: true });
+  // v111: เปิดจากปุ่ม "เขียนรีวิว" ในออเดอร์ = กางแถวรีวิวไว้เลย
+  const wantReview = Boolean(modal?.review);
+  const [open, setOpen] = useState({ detail: !wantReview, review: wantReview });
   const [rating, setRating] = useState(5);
   const [text, setText] = useState("");
   const scroller = useRef(null);
+  const reviewForm = useRef(null);
   const close = () => setModal(null);
 
   useEffect(() => {
@@ -180,9 +192,22 @@ export function ProductDetailModal({ id }) {
     };
   }, []);
   // เปิดสินค้าอื่นจากแถว "สินค้าอื่นที่น่าสนใจ": กลับไปบนสุด
+  // v111: สลับสินค้าแล้วล้างร่างรีวิวเดิม
   useEffect(() => {
     scroller.current?.scrollTo?.({ top: 0 });
+    setText("");
+    setRating(5);
+    setOpen({ detail: !wantReview, review: wantReview });
   }, [id]);
+  // v111: เลื่อนลงไปที่ฟอร์มรีวิว
+  useEffect(() => {
+    if (!wantReview) return;
+    const t = setTimeout(() => {
+      reviewForm.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      reviewForm.current?.querySelector("textarea")?.focus?.({ preventScroll: true });
+    }, 120);
+    return () => clearTimeout(t);
+  }, [id, wantReview]);
 
   if (!product || !shop)
     return (
@@ -216,6 +241,15 @@ export function ProductDetailModal({ id }) {
   // v53: หน้าสินค้าทุกอันมีช่องทักผู้ขาย + ปุ่มซื้อเหมือนกัน · สินค้าร้านตัวเองเห็นหน้าตาเดียวกันแต่กดไม่ได้ (ซื้อของร้านตัวเองไม่ได้)
   const showBuy = role === "student";
   const unavailable = !isProductLive(product) || product.stock < 1;
+  // v111: ป้ายปุ่มซื้อบอกเหตุผลที่กดไม่ได้
+  const buyLabel = product.active === false ? "ปิดการขาย" : !isProductLive(product) ? "ยังไม่เปิดขาย" : product.stock < 1 ? "สินค้าหมด" : "ซื้อเลย";
+  // v111: ครูที่สอนห้องของร้านนี้ ลัดไปหน้าสรุปผลของร้าน
+  const teachesShop = role === "teacher" && teacherOwnsShop(data, user, shop);
+  const openShopResult = () => {
+    setClassFocus({ shopId: shop.id });
+    setTab("analytics");
+    setModal(null);
+  };
   const inCart = cart.find((c) => c.productId === id)?.qty || 0;
   const cartCount = cart.reduce((sum, c) => sum + c.qty, 0);
   const wished = product.wishedBy.includes(user.id);
@@ -365,6 +399,7 @@ export function ProductDetailModal({ id }) {
             <ReviewList productId={id} />
             {canBuy && (
               <form
+                ref={reviewForm}
                 className="pp-review-form"
                 onSubmit={(ev) => {
                   ev.preventDefault();
@@ -391,6 +426,13 @@ export function ProductDetailModal({ id }) {
           </Row>
 
           {isMember && <p className="pp-mine">สินค้าของร้านคุณ</p>}
+          {teachesShop && (
+            <div className="pp-teacher-go">
+              <Button variant="outline full" icon="chart" onClick={openShopResult}>
+                ดูสรุปผลและคอมเมนต์ร้านนี้
+              </Button>
+            </div>
+          )}
           {role === "admin" && (
             <div style={{ padding: "12px 16px 4px" }}>
               <Button variant="danger full" icon="trash" onClick={deleteProduct}>
@@ -445,7 +487,7 @@ export function ProductDetailModal({ id }) {
             {inCart > 0 ? `ใส่ตะกร้า (${inCart})` : "ใส่ตะกร้า"}
           </Button>
           <Button variant="primary pp-buy-btn" disabled={unavailable || isMember} onClick={buyNowClick}>
-            {unavailable ? "สินค้าหมด" : "ซื้อเลย"}
+            {buyLabel}
           </Button>
         </footer>
       )}

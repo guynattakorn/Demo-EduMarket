@@ -2,6 +2,8 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // v85: หน้า "ห้องเรียน" ของครูแบบ Google Classroom 3 แท็บ (สตรีม · งานของชั้นเรียน · นักเรียน)
 // รายชื่อห้องและนักเรียนมาจากฐานข้อมูลโรงเรียน ครูไม่ต้องสร้างห้อง ไม่มีรหัสเชิญ และนำนักเรียนออกเองไม่ได้ (งานของแอดมิน)
+// v111: แจ้งเตือน "นักเรียนส่งงานแล้ว" (classFocus.assignmentId) → เลือกห้องของงาน + เปิดหน้าตรวจงาน (WorkDetail)
+//       WorkDetail นับเฉพาะนักเรียนที่อยู่ในห้องตอนนี้ (ตัวเลขบนแท็บตรงกับรายชื่อ) + ปุ่มอ่านเพิ่มเติม/ย่อ บนคำสั่งงาน
 import { useEffect, useRef, useState } from "react";
 import { AttachmentList } from "../components/Attachments.jsx";
 import { MoreMenu } from "../components/MoreMenu.jsx";
@@ -28,7 +30,9 @@ const GROUPS = [
 
 /** งานที่ส่งแล้วของงานหนึ่ง แยก รอตรวจ / ยังไม่ส่ง / ตรวจแล้ว */
 function splitWork(data, a, students) {
-  const subs = data.submissions.filter((x) => x.assignmentId === a.id && x.turnedIn !== false);
+  // v111: นับเฉพาะนักเรียนในห้องตอนนี้ (คนที่ย้ายห้องไปแล้วไม่ทำให้ "ส่งแล้ว" ไม่ตรงกับแท็บ)
+  const ids = new Set(students.map((s) => s.id));
+  const subs = data.submissions.filter((x) => x.assignmentId === a.id && x.turnedIn !== false && ids.has(x.userId));
   const subOf = (id) => subs.find((x) => x.userId === id);
   return {
     subs,
@@ -49,10 +53,17 @@ export function ClassroomPage() {
     window.scrollTo?.({ top: 0 });
   }, [tab, openId]);
   useEffect(() => {
-    if (!classFocus) return;
-    if (classFocus.classId && classes.some((c) => c.id === classFocus.classId)) setClassId(classFocus.classId);
-    if (FOCUS_TAB[classFocus.section]) setTab(FOCUS_TAB[classFocus.section]);
-    setOpenId(null);
+    if (!classFocus || classFocus.shopId) return; // shopId เป็นของหน้าร้านนักเรียน
+    const asg = classFocus.assignmentId ? data.assignments.find((a) => a.id === classFocus.assignmentId) : null;
+    const focusClass = asg?.classId || classFocus.classId;
+    if (focusClass && classes.some((c) => c.id === focusClass)) setClassId(focusClass);
+    if (asg && classes.some((c) => c.id === asg.classId)) {
+      setTab("work");
+      setOpenId(asg.id);
+    } else {
+      if (FOCUS_TAB[classFocus.section] || TABS.some(([k]) => k === classFocus.section)) setTab(FOCUS_TAB[classFocus.section] || classFocus.section);
+      setOpenId(null);
+    }
     setClassFocus(null);
   }, [classFocus]);
 
@@ -94,7 +105,7 @@ export function ClassroomPage() {
   };
 
   return (
-    <div className="classroom gc page-enter">
+    <div className="classroom gc cr-teacher page-enter">
       <div className="page-head gc-head">
         <h1>ห้องเรียน</h1>
         <div className="actions">
@@ -158,7 +169,7 @@ export function ClassroomPage() {
           onDeleteAssign={askDeleteAssign}
         />
       )}
-      {tab === "work" && opened && <WorkDetail data={data} a={opened} cls={cls} students={students} onBack={() => setOpenId(null)} setModal={setModal} onDelete={() => askDeleteAssign(opened)} />}
+      {tab === "work" && opened && <WorkDetail key={opened.id} data={data} a={opened} cls={cls} students={students} onBack={() => setOpenId(null)} setModal={setModal} onDelete={() => askDeleteAssign(opened)} />}
 
       {tab === "people" && (
         <People
@@ -217,6 +228,11 @@ function CreateMenu({ onPick }) {
 /** แท็บ 1: สตรีม = กล่องโพสต์ประกาศ + งานที่ใกล้ครบกำหนด + ประกาศ (แก้/ลบได้ผ่านเมนู ⋯) */
 function Stream({ data, user, cls, announcements, assignments, students, setModal, dispatch, toast, onOpen }) {
   const [composing, setComposing] = useState(false);
+  // v111: เปิดกล่องโพสต์แล้วเลื่อนให้เห็นทั้งกล่อง (ปุ่มโพสต์ไม่จมใต้แถบเมนูล่าง)
+  const composeRef = useRef(null);
+  useEffect(() => {
+    if (composing) composeRef.current?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+  }, [composing]);
   const now = new Date().toISOString().slice(0, 10);
   const upcoming = assignments
     .filter((a) => !a.due || String(a.due).slice(0, 10) >= now)
@@ -227,7 +243,7 @@ function Stream({ data, user, cls, announcements, assignments, students, setModa
   const short = String(cls.name || "").match(/ม\.?\s*\d+\s*\/\s*\d+/)?.[0] || cls.name;
   return (
     <div className="gc-stream">
-      <section className="card gc-compose">
+      <section className="card gc-compose" ref={composeRef}>
         {composing ? (
           <AnnounceForm classId={cls.id} autoFocus onDone={() => setComposing(false)} onCancel={() => setComposing(false)} />
         ) : (
@@ -379,7 +395,7 @@ function ClassWork({ data, cls, assignments, posts, students, onOpen, setModal, 
                         type: "confirm",
                         title: "ลบสื่อการสอนนี้?",
                         confirmLabel: "ลบ",
-                        body: `"${c.title}" จะหายจากหน้าการบ้านของนักเรียนทุกคนในห้อง`,
+                        body: `"${c.title}" จะหายจากห้องเรียนของนักเรียนทุกคนในห้องนี้`,
                         action: () => {
                           dispatch({ type: "CONTENT_DELETE", id: c.id });
                           toast("ลบแล้ว");
@@ -403,6 +419,8 @@ function WorkDetail({ data, a, cls, students, onBack, setModal, onDelete }) {
   const list = w[group];
   // ลำดับตรวจ: คนที่รอตรวจก่อน แล้วค่อยคนที่ตรวจแล้ว (กด "บันทึกและไปคนถัดไป" ในหน้าตรวจงาน)
   const queue = [...w.toGrade, ...w.graded].map((x) => x.sub.id);
+  const [more, setMore] = useState(false);
+  const long = String(a.body || "").length > 180 || String(a.body || "").split("\n").length > 3;
   return (
     <div className="gc-detail">
       <div className="gc-detail-h">
@@ -420,7 +438,12 @@ function WorkDetail({ data, a, cls, students, onBack, setModal, onDelete }) {
       <section className="card gc-detail-card">
         <h2>{a.title}</h2>
         <small>{a.due ? `ส่ง ${Pt(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
-        {a.body && <p className="pre-wrap line-clamp-3">{a.body}</p>}
+        {a.body && <p className={"pre-wrap" + (long && !more ? " line-clamp-3" : "")}>{a.body}</p>}
+        {long && (
+          <button type="button" className="cr-more" onClick={() => setMore((v) => !v)} aria-expanded={more}>
+            {more ? "ย่อ" : "อ่านเพิ่มเติม"}
+          </button>
+        )}
         <AttachmentList items={a.attachments} />
         <div className="gc-sum tabular">
           <div>
@@ -498,7 +521,7 @@ function People({ data, cls, students, assignments, openChat, onShop }) {
         const shop = shopOf(s.id);
         const sent = data.submissions.filter((x) => x.userId === s.id && x.turnedIn !== false && assignments.some((a) => a.id === x.assignmentId)).length;
         return (
-          <div className="gc-person" key={s.id}>
+          <div className="gc-person cr-person" key={s.id}>
             <Avatar name={s.name} size="small" />
             <div className="gc-row-main">
               <strong className="truncate">{s.name}</strong>
@@ -506,13 +529,18 @@ function People({ data, cls, students, assignments, openChat, onShop }) {
                 ส่งงาน {sent}/{assignments.length}
               </small>
             </div>
+            {/* v111: ปุ่มร้านสูง 44px (ป้ายข้างในเล็กเท่าเดิม) · จอ ≤480px ย้ายลงบรรทัดที่ 2 ไม่บีบชื่อ */}
             {shop ? (
-              <button type="button" className="gc-shop-link" onClick={() => onShop(shop.id)} aria-label={`เปิดร้าน ${shop.name}`}>
-                <span className="truncate">อยู่ร้าน: {shop.name}</span>
-                <Icon name="chevronRight" size={14} />
+              <button type="button" className="cr-shop-btn" onClick={() => onShop(shop.id)} aria-label={`เปิดร้าน ${shop.name}`}>
+                <span className="gc-shop-link">
+                  <span className="truncate">อยู่ร้าน: {shop.name}</span>
+                  <Icon name="chevronRight" size={14} />
+                </span>
               </button>
             ) : (
-              <StatusChip color="yellow">ยังไม่มีร้าน</StatusChip>
+              <span className="cr-shop-btn">
+                <StatusChip color="yellow">ยังไม่มีร้าน</StatusChip>
+              </span>
             )}
             <button type="button" className="gc-chat" onClick={() => openChat({ peerId: s.id })} aria-label={`ทักแชท ${s.name}`}>
               <Icon name="chat" size={18} />

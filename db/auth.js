@@ -1,4 +1,5 @@
 const fs = require('fs');
+const crypto = require('crypto');
 const os = require('os');
 const path = require('path');
 const { sb } = require('./supabase');
@@ -53,6 +54,54 @@ const DEFAULT_ACCOUNTS = [
   // Admin
   { id: 'admin1', username: 'admin', password: 'admin123', name: 'ผู้ดูแลระบบ', role: 'admin', avatar: '🧑🏻‍💻', classId: null },
 ];
+
+// v111: รหัสผ่านเก็บใน state.users[].authPassword (ซิงก์ลง users.extra ใน Supabase) ไม่พึ่งไฟล์ใน /tmp ที่หายหลัง Cold Start บน Vercel
+// เก็บเป็นค่าแฮช scrypt ไม่เก็บรหัสจริง · server.js ตัด authPassword ออกก่อนส่งข้อมูลให้เบราว์เซอร์
+function hashPassword(password) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync(String(password), salt, 32).toString('hex');
+  return `scrypt$${salt}$${hash}`;
+}
+
+function verifyPassword(stored, password) {
+  if (!stored || !password) return false;
+  const [kind, salt, hash] = String(stored).split('$');
+  if (kind !== 'scrypt' || !salt || !hash) return false;
+  const test = crypto.scryptSync(String(password), salt, 32);
+  const want = Buffer.from(hash, 'hex');
+  return want.length === test.length && crypto.timingSafeEqual(want, test);
+}
+
+/** บันทึกรหัสผ่าน (แฮช) และชื่อผู้ใช้ลงในรายชื่อผู้ใช้ของแอป */
+async function savePasswordToState(id, password, username = null, profile = null) {
+  if (!id || !password) return;
+  const authPassword = hashPassword(password);
+  await store.mutate((state) => {
+    if (!Array.isArray(state.users)) return false;
+    let row = state.users.find((u) => u.id === id);
+    // แอดมินเพิ่มบัญชีใหม่: บัญชีถูกสร้างก่อนรายชื่อในแอป ใส่แถวไว้ก่อน แล้ว action USER จะเติมข้อมูลที่เหลือ
+    if (!row && profile) {
+      row = { id, name: profile.name, role: profile.role, avatar: '', classId: profile.classId ?? null };
+      state.users.push(row);
+      if (state.progress && typeof state.progress === 'object' && !state.progress[id]) state.progress[id] = [];
+    }
+    if (!row) return false;
+    row.authPassword = authPassword;
+    if (username) row.authUsername = String(username).trim().toLowerCase();
+  });
+}
+
+/** หาบัญชีจากรายชื่อผู้ใช้ของแอป (อีเมล ชื่อผู้ใช้ หรือ id) ที่รหัสผ่านตรง */
+function matchStateUser(state, cleanEmail, cleanPass) {
+  const row = (state?.users || []).find(
+    (u) =>
+      u.authPassword &&
+      (String(u.email || '').toLowerCase() === cleanEmail ||
+        String(u.authUsername || '').toLowerCase() === cleanEmail ||
+        String(u.id || '').toLowerCase() === cleanEmail),
+  );
+  return row && verifyPassword(row.authPassword, cleanPass) ? row : null;
+}
 
 function loadCredentials() {
   if (!fs.existsSync(DATA_DIR)) {
@@ -118,6 +167,22 @@ async function login(email, password) {
     if (profile) {
       matched = creds.find((credential) => credential.id === profile.id && credential.password === cleanPass);
       if (matched && !matched.email) matched.email = cleanEmail;
+    }
+  }
+
+  if (!matched) {
+    if (!state) state = await getState();
+    const row = matchStateUser(state, cleanEmail, cleanPass);
+    if (row) {
+      matched = {
+        id: row.id,
+        name: row.name,
+        role: row.role,
+        avatar: row.avatar,
+        classId: row.classId ?? null,
+        email: row.email || cleanEmail,
+        ...(row.role === 'teacher' && row.approval && row.approval !== 'approved' ? { status: row.approval } : {}),
+      };
     }
   }
 
@@ -218,7 +283,11 @@ async function teacherGate(matched, creds) {
   const row = state?.users?.find((u) => u.id === matched.id);
   if (row?.approval === 'approved') {
     matched.status = 'approved';
-    saveCredentials(creds);
+    const cred = (creds || []).find((c) => c.id === matched.id);
+    if (cred) {
+      cred.status = 'approved';
+      saveCredentials(creds);
+    }
     return null;
   }
   if (row?.approval === 'rejected') {
@@ -255,7 +324,11 @@ async function register({ name, email, password, phone = '', role = 'student', a
   }
 
   const creds = loadCredentials();
-  if (creds.some((c) => String(c.email || '').toLowerCase() === cleanEmail)) {
+  const existingState = await getState().catch(() => null);
+  if (
+    creds.some((c) => String(c.email || '').toLowerCase() === cleanEmail) ||
+    (existingState?.users || []).some((u) => String(u.email || '').toLowerCase() === cleanEmail)
+  ) {
     return { success: false, error: 'อีเมลนี้มีบัญชีผู้ใช้แล้ว กรุณาเข้าสู่ระบบ' };
   }
 
@@ -284,6 +357,7 @@ async function register({ name, email, password, phone = '', role = 'student', a
   if (teacher) {
     try {
       await addPendingTeacher(cred);
+      await savePasswordToState(newId, cleanPass, cleanEmail);
     } catch (err) {
       console.error('Error adding pending teacher:', err.message);
     }
@@ -292,9 +366,10 @@ async function register({ name, email, password, phone = '', role = 'student', a
 
   // 3. ใส่นักเรียนใหม่ลงในข้อมูลของแอป (Supabase บันทึกต่อให้ใน db/store.js)
   //    เดิมรอให้เครื่องของนักเรียนส่งข้อมูลทั้งระบบขึ้นมาเอง
+  const authPassword = hashPassword(cleanPass);
   await store.mutate((state) => {
     if (!Array.isArray(state.users) || state.users.some((u) => u.id === newUser.id)) return false;
-    state.users.push(newUser);
+    state.users.push({ ...newUser, authPassword, authUsername: cleanEmail });
   });
 
   return {
@@ -308,7 +383,7 @@ async function register({ name, email, password, phone = '', role = 'student', a
  * v73: แอดมิน/ครูเพิ่มบัญชีในแอป -> สร้างบัญชีเข้าสู่ระบบด้วย (เดิมเพิ่มแค่ในรายชื่อ เข้าสู่ระบบไม่ได้)
  * แก้ไขบัญชีเดิม: อัปเดตชื่อ/ห้อง และเปลี่ยนรหัสผ่านเมื่อส่งมา
  */
-function upsertAccount({ id, username, password, name, role, classId = null }) {
+async function upsertAccount({ id, username, password, name, role, classId = null }) {
   if (!id || !name || !role) return { success: false, error: 'ข้อมูลบัญชีไม่ครบ' };
   const creds = loadCredentials();
   const cleanUser = String(username || id).trim().toLowerCase();
@@ -325,6 +400,7 @@ function upsertAccount({ id, username, password, name, role, classId = null }) {
     creds.push({ id, username: cleanUser, password: cleanPass, name, role, avatar: '', classId });
   }
   saveCredentials(creds);
+  if (cleanPass) await savePasswordToState(id, cleanPass, cleanUser, { name, role, classId }).catch(() => {});
   return { success: true };
 }
 
@@ -357,5 +433,7 @@ module.exports = {
   register,
   getQuickAccounts,
   loadCredentials,
+  hashPassword,
+  verifyPassword,
 };
 

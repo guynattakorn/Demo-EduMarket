@@ -44,43 +44,9 @@ var PICKUP_TYPES = {
   booth: { label: "รับที่บูธ", short: "รับที่บูธ", icon: "store" },
   meetup: { label: "นัดเจอในโรงเรียน", short: "นัดเจอ", icon: "users" }
 };
-var DEFAULT_BOOTHS = {
-  s1: "ลานอเนกประสงค์",
-  s2: "หน้าโรงอาหาร",
-  s3: "ใต้ตึกเรียน 3"
-};
-var DEFAULT_OPEN_HOURS = "พักเที่ยง 12:00–13:00 น.";
 var ACTIVE_ORDER_STATUSES = ["awaiting", "confirmed", "preparing", "ready"];
 var shopThreadKey = (shopId, buyerId) => `shop:${shopId}:${buyerId}`;
 var dmThreadKey = (a, b) => `dm:${[a, b].sort().join(":")}`;
-var SAMPLE_PRODUCT_IMAGES = {
-  p1: { name: "แซนด์วิชไข่ อิ่มก่อนเรียน", image: "/assets/products/sandwich.jpg" },
-  p2: { name: "กำไลลูกปัด สีของเธอ", image: "/assets/products/bracelet.jpg" },
-  p3: { name: "สมุดโน้ต ไอเดียเล็ก ๆ", image: "/assets/products/notebook.jpg" },
-  p4: { name: "ส้มสดใส น้ำส้มคั้น", image: "/assets/products/orange-juice.jpg" },
-  p5: { name: "สติกเกอร์ วันเรียนแสนดี", image: "/assets/products/stickers.jpg" },
-  p6: { name: "บราวนี ช็อกเต็มคำ", image: "/assets/products/brownie.jpg" },
-  p7: { name: "เค้กกล้วยหอมทองครีมชีส", image: "/assets/products/banana-cake.jpg" },
-  p8: { name: "คุกกี้ข้าวโอ๊ตแครนเบอร์รี่", image: "/assets/products/oatmeal-cookie.jpg" },
-  p9: { name: "ขนมปังปิ้งสังขยาใบเตยแท้", image: "/assets/products/pandan-toast.jpg" },
-  p10: { name: "จานรองแก้วเรซิ่น ลายหินอ่อนทอง", image: "/assets/products/resin-coaster.jpg" },
-  p11: { name: "กริ๊บต๊อก (Griptok) ลายท้องฟ้าคราม", image: "/assets/products/sky-griptok.jpg" },
-  p12: { name: "พวงกุญแจชิบะดินโพลิเมอร์", image: "/assets/products/cactus-clay.jpg" },
-  p13: { name: "ชีทสรุปชีวะ ม.4: เซลล์และพันธุศาสตร์", image: "/assets/products/colored-pencils.jpg" },
-  p14: { name: "ชีทสรุปเคมี: ตารางธาตุและพันธะเคมี", image: "/assets/products/highlighter.jpg" },
-  p15: { name: "แพลนเนอร์รายเดือน B5 พิมพ์สี่สี", image: "/assets/products/notebook.jpg" },
-  p16: { name: "เซ็ตกระดาษโน้ต Memo Pad ลายเบเกอรี่", image: "/assets/products/bookmark.jpg" },
-  p17: { name: "ชานมไต้หวันบราวน์ชูการ์ไข่มุก", image: "/assets/products/brown-sugar-boba.jpg" },
-  p18: { name: "ชาเขียวมะลิส้มยูซุสดชื่น", image: "/assets/products/yuzu-green-tea.jpg" },
-  p19: { name: "นมสดสตอเบอร์รี่เกาหลี", image: "/assets/products/strawberry-milk.jpg" },
-  p20: { name: "เคสใส่ยาดมหงส์ไทย ไหมพรมรูปเป็ด", image: "/assets/products/duck-inhaler-case.jpg" },
-  p21: { name: "พวงกุญแจดอกทิวลิปไหมพรม", image: "/assets/products/tulip-keychain.jpg" },
-  p22: { name: "กระเป๋าเหรียญไหมพรมถักมีซับใน", image: "/assets/products/crochet-basket.jpg" },
-  p23: { name: "วาฟเฟิลช็อกโกแลตชิป กรอบนอกนุ่มใน", image: "/assets/products/choc-waffle.jpg" },
-  p24: { name: "ซอฟต์คุกกี้สมอร์ ช็อกมาร์ชแมลโลว์", image: "/assets/products/smores-cookie.jpg" },
-  p25: { name: "ปังกระเทียมครีมชีส เกาหลีโฮมเมด", image: "/assets/products/garlic-cream-bread.jpg" },
-  p26: { name: "พวงกุญแจหัวใจไหมพรม มินิมอล", image: "/assets/products/tote-bag.jpg" }
-};
 var MAX_LEAD_DAYS = 30;
 var leadDaysOf = (p) => {
   const n = Number(p?.leadDays);
@@ -227,7 +193,7 @@ function cartTotals(data, groups, now = Date.now()) {
 }
 
 // src/lib/shop-verify.js
-var isShopOpen = (shop) => Boolean(shop);
+var isShopOpen = (shop) => Boolean(shop && (shop.members || []).length > 0);
 function canReviewShop(data, user, shop) {
   return Boolean(user && shop && user.role === "admin");
 }
@@ -344,6 +310,53 @@ function reduce(state, action) {
   const userName = (id) => a.users.find((u) => u.id === id)?.name || "ผู้ใช้";
   const teammateIn = (shop, userId, classId) => Boolean(classId) && shop.members.some((m) => m !== userId && a.users.find((u) => u.id === m)?.classId === classId);
   const log = (entry) => a.logs.unshift({ id: St("log"), date: ct(), ...entry });
+  const recordExperiment = (p, next, reason, actor) => {
+    const changes = [];
+    for (const [field, label] of [
+      ["price", "ราคา"],
+      ["stock", "สต็อก"]
+    ]) {
+      if (next[field] === void 0 || p[field] === next[field]) continue;
+      log({ shopId: p.shopId, productId: p.id, type: label, before: p[field], after: next[field], reason, actor });
+      changes.push({
+        field,
+        label,
+        before: field === "price" ? `${p[field]} บาท` : `${p[field]} ชิ้น`,
+        after: field === "price" ? `${next[field]} บาท` : `${next[field]} ชิ้น`
+      });
+    }
+    if (!changes.length) return;
+    if (!Array.isArray(a.experiments)) a.experiments = [];
+    let orderedQty = 0;
+    let revenue = 0;
+    for (const o of a.orders || []) {
+      if (o.shopId !== p.shopId || o.status === "cancelled") continue;
+      for (const it of o.items || []) {
+        if (it.productId !== p.id) continue;
+        orderedQty += Number(it.qty || 0);
+        revenue += Number(it.qty || 0) * Number(it.price || 0);
+      }
+    }
+    a.experiments.unshift({
+      id: St("exp"),
+      shopId: p.shopId,
+      productId: p.id,
+      productName: next.name || p.name,
+      createdAt: ct(),
+      actor: actor || null,
+      changes,
+      hypothesis: String(reason || "").trim() || "ปรับแผนการขาย",
+      note: "",
+      baseline: {
+        orderedQty,
+        soldQty: orderedQty,
+        revenue: Math.round(revenue * 100) / 100,
+        views: Number(p.views || 0),
+        price: Number(p.price || 0),
+        stock: Number(p.stock || 0)
+      }
+    });
+  };
   switch (action.type) {
     case "WISH": {
       const p = a.products.find((x) => x.id === action.id);
@@ -357,16 +370,7 @@ function reduce(state, action) {
       a.shopReports = a.shopReports || [];
       if (a.shopReports.some((r) => r.shopId === shop.id && r.by === action.item.by && r.status === "open")) return state;
       a.shopReports.unshift({ status: "open", date: ct(), ...action.item });
-      const teacherId = a.classes.find((c) => c.id === shop.classId)?.teacherId;
-      if (teacherId && teacherId !== action.item.by) {
-        const threadKey = dmThreadKey(action.item.by, teacherId);
-        const text = `รายงานร้าน ${shop.name}
-เหตุผล: ${action.item.reason}${action.item.detail ? `
-${action.item.detail}` : ""}`;
-        a.messages.push({ id: St("msg"), kind: "text", threadKey, from: action.item.by, to: teacherId, senderName: userName(action.item.by), text, date: ct(), report: true });
-        notify(teacherId, `มีคนรายงานร้าน ${shop.name}`, `${userName(action.item.by)}: ${action.item.reason}`, "message", { targetType: "chat", threadKey, peerId: action.item.by });
-      }
-      a.users.filter((u) => u.role === "admin" && u.id !== teacherId).forEach((u) => notify(u.id, `มีคนรายงานร้าน ${shop.name}`, action.item.reason, "report", { targetType: "shop", shopId: shop.id }));
+      a.users.filter((u) => u.role === "admin").forEach((u) => notify(u.id, `มีคนรายงานร้าน ${shop.name}`, action.item.reason, "report", { targetType: "shop", shopId: shop.id }));
       break;
     }
     case "SHOP_REPORT_CLOSE": {
@@ -422,7 +426,7 @@ ${action.item.detail}` : ""}`;
       else {
         a.homework.unshift(it);
         const post = a.contents.find((c) => c.id === it.contentId);
-        if (post) notify(post.teacherId, "นักเรียนส่งการบ้าน", `${userName(it.userId)} · ${post.title}`, "teacher", { targetType: "content", targetId: post.id });
+        if (post) notify(a.classes.find((c) => c.id === post.classId)?.teacherId || post.teacherId, "นักเรียนส่งการบ้าน", `${userName(it.userId)} · ${post.title}`, "teacher", { targetType: "content", targetId: post.id });
       }
       break;
     }
@@ -468,7 +472,7 @@ ${action.item.detail}` : ""}`;
       if (!asg) return state;
       a.submissions = a.submissions.filter((x) => !(x.assignmentId === action.item.assignmentId && x.userId === action.item.userId));
       a.submissions.push(action.item);
-      notify(asg.teacherId, "นักเรียนส่งงานแล้ว", `${userName(action.item.userId)} · ${asg.title}`, "submission", {
+      notify(a.classes.find((c) => c.id === asg.classId)?.teacherId || asg.teacherId, "นักเรียนส่งงานแล้ว", `${userName(action.item.userId)} · ${asg.title}`, "submission", {
         targetType: "assignment",
         targetId: asg.id
       });
@@ -493,7 +497,7 @@ ${action.item.detail}` : ""}`;
       if (!asg || !sub) return state;
       sub.turnedIn = true;
       sub.date = action.date;
-      notify(asg.teacherId, "นักเรียนส่งงานแล้ว", `${userName(sub.userId)} · ${asg.title}`, "submission", { targetType: "assignment", targetId: asg.id });
+      notify(a.classes.find((c) => c.id === asg.classId)?.teacherId || asg.teacherId, "นักเรียนส่งงานแล้ว", `${userName(sub.userId)} · ${asg.title}`, "submission", { targetType: "assignment", targetId: asg.id });
       break;
     }
     case "WORK_UNSUBMIT": {
@@ -561,60 +565,7 @@ ${action.item.detail}` : ""}`;
       untomb(a, "products", action.item.id);
       const p = a.products.find((x) => x.id === action.item.id);
       if (p) {
-        const expChanges = [];
-        for (const [field, label] of [
-          ["price", "ราคา"],
-          ["stock", "สต็อก"]
-        ])
-          if (p[field] !== action.item[field]) {
-            log({
-              shopId: p.shopId,
-              productId: p.id,
-              type: label,
-              before: p[field],
-              after: action.item[field],
-              reason: action.reason || "ปรับแผนการขาย",
-              actor: action.user
-            });
-            expChanges.push({
-              field,
-              label,
-              before: field === "price" ? `฿${p[field]}` : `${p[field]} ชิ้น`,
-              after: field === "price" ? `฿${action.item[field]}` : `${action.item[field]} ชิ้น`
-            });
-          }
-        if (expChanges.length > 0) {
-          if (!Array.isArray(a.experiments)) a.experiments = [];
-          let orderedQty = 0;
-          let revenue = 0;
-          for (const o of a.orders || []) {
-            if (o.shopId !== p.shopId || o.status === "cancelled") continue;
-            for (const it of o.items || []) {
-              if (it.productId !== p.id) continue;
-              orderedQty += Number(it.qty || 0);
-              revenue += Number(it.qty || 0) * Number(it.price || 0);
-            }
-          }
-          a.experiments.unshift({
-            id: St("exp"),
-            shopId: p.shopId,
-            productId: p.id,
-            productName: action.item.name || p.name,
-            createdAt: ct(),
-            actor: action.user || "student1",
-            changes: expChanges,
-            hypothesis: String(action.reason || "").trim() || "ปรับแผนการขาย",
-            note: "",
-            baseline: {
-              orderedQty,
-              soldQty: orderedQty,
-              revenue: Math.round(revenue * 100) / 100,
-              views: Number(p.views || 0),
-              price: Number(p.price || 0),
-              stock: Number(p.stock || 0)
-            }
-          });
-        }
+        recordExperiment(p, action.item, action.reason || "ปรับแผนการขาย", action.user);
         Object.assign(p, action.item);
         if (reviewOf(p) === "rejected") {
           p.review = "pending";
@@ -768,7 +719,7 @@ ${action.item.detail}` : ""}`;
       for (const g of groups) {
         const shop = shopById(g.shopId);
         if (!shop || shop.members.includes(action.user) || !isShopOpen(shop)) return state;
-        if (g.payment?.method !== "promptpay" || !shop.verify?.promptpay || !g.payment.slipUrl) return state;
+        if (g.payment?.method !== "promptpay" || !(shop.verify?.promptpay || shop.verify?.qrImage) || !g.payment.slipUrl) return state;
         if (!PICKUP_TYPES[g.pickupType]) return state;
         if (!g.items?.length) return state;
         for (const it of g.items) {
@@ -1042,7 +993,7 @@ ${action.item.detail}` : ""}`;
       if (!cls || !student || student.classId !== cls.id) return state;
       student.classId = null;
       a.shops.filter((s) => s.classId === cls.id && s.members.includes(student.id) && !teammateIn(s, student.id, cls.id)).forEach((s) => s.classId = null);
-      notify(student.id, "ครูนำคุณออกจากห้องเรียน", `${cls.name} · ถ้าเข้าห้องผิด ใส่รหัสห้องที่ถูกต้องจากครูได้เลย`, "system", { targetType: "lessons" });
+      notify(student.id, "ครูนำคุณออกจากห้องเรียน", cls.name, "system", { targetType: "lessons" });
       break;
     }
     case "JOIN": {
@@ -1072,8 +1023,9 @@ ${action.item.detail}` : ""}`;
     }
     case "USER": {
       untomb(a, "users", action.item.id);
-      const u = a.users.find((x) => x.id === action.item.id);
-      u ? Object.assign(u, action.item) : (a.users.push(action.item), a.progress[action.item.id] = []);
+      const { authPassword, authUsername, ...item } = action.item;
+      const u = a.users.find((x) => x.id === item.id);
+      u ? Object.assign(u, item) : (a.users.push(item), a.progress[item.id] = []);
       break;
     }
     case "DELETE_USER": {
@@ -1082,6 +1034,7 @@ ${action.item.detail}` : ""}`;
       a.shops.forEach((s) => {
         s.members = s.members.filter((m) => m !== action.id);
         if (s.ownerId === action.id) s.ownerId = s.members[0] || null;
+        if (!s.members.length) a.products.forEach((p) => p.shopId === s.id && (p.active = false));
       });
       delete a.progress[action.id];
       tomb(a, "users", action.id);
@@ -1165,12 +1118,7 @@ ${action.item.detail}` : ""}`;
       const { review, reviewReason, reviewedBy, reviewedAt, ...product } = action.product;
       const p = a.products.find((x) => x.id === product.id);
       if (p) {
-        for (const [field, label] of [
-          ["price", "ราคา"],
-          ["stock", "สต็อก"]
-        ])
-          if (p[field] !== product[field])
-            log({ shopId: p.shopId, productId: p.id, type: label, before: p[field], after: product[field], reason: "แก้แผนจากปั้นร้าน", actor: action.user });
+        recordExperiment(p, product, "แก้แผนจากปั้นร้าน", action.user);
         Object.assign(p, product);
         if (reviewOf(p) === "rejected") {
           p.review = "pending";
@@ -1292,7 +1240,7 @@ ${action.item.detail}` : ""}`;
           type: `เปิดรอบขายที่ ${nextNo}`,
           before: `รอบ ${r.roundNo}`,
           after: `รอบ ${nextNo} (${nextPrice} บาท)`,
-          reason: exp.reason || "ต่อยอดแผนจาก Learning Loop",
+          reason: exp.reason || "ต่อยอดแผนจากสรุปผล",
           actor: action.user || "student1"
         });
       }
@@ -1300,13 +1248,18 @@ ${action.item.detail}` : ""}`;
     }
     case "PLAN_RELIST": {
       if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];
-      const { product, round } = action;
+      const { round } = action;
+      const { review, reviewReason, reviewedBy, reviewedAt, ...product } = action.product || {};
       const p = a.products.find((x) => x.id === product?.id);
       if (!p || !round) return state;
       const now = ct();
-      if (p.price !== product.price) log({ shopId: p.shopId, productId: p.id, type: "ราคา", before: p.price, after: product.price, reason: "ขายอีกรอบ", actor: action.user });
-      if (p.stock !== product.stock) log({ shopId: p.shopId, productId: p.id, type: "สต็อก", before: p.stock, after: product.stock, reason: "ขายอีกรอบ", actor: action.user });
+      recordExperiment(p, product, "ขายอีกรอบ", action.user);
       Object.assign(p, product, { active: true });
+      if (reviewOf(p) === "rejected") {
+        p.review = "pending";
+        p.submittedAt = now;
+        askAdmins(p);
+      }
       for (const r of a.sellingRounds)
         if (r.productId === p.id && r.status !== "closed") {
           r.status = "closed";
@@ -2069,370 +2022,6 @@ function Mn() {
   return state;
 }
 
-// src/data/sample-rounds.js
-function addSampleSellingRounds(state) {
-  if (!Array.isArray(state.sellingRounds)) state.sellingRounds = [];
-  const existingIds = new Set(state.sellingRounds.map((r) => r.id));
-  const samples = [
-    // =========================================================================
-    // 1. แซนด์วิชไข่ อิ่มก่อนเรียน (p1 / ร้าน s1 มินต์กับเพื่อน) — พร้อมขาย (แพ็ก)
-    //    รอบที่ 1 (ปิดรอบแล้ว — มีผลจริงครบ + แสดงค่า 0 จริง vs ยังไม่มีข้อมูล)
-    // =========================================================================
-    {
-      id: "r-p1-1",
-      productId: "p1",
-      shopId: "s1",
-      roundNo: 1,
-      status: "closed",
-      startedAt: "2026-11-18T01:00:00Z",
-      closedAt: "2026-11-24T10:00:00Z",
-      pickupDate: "2026-11-24",
-      targetAudience: "เพื่อน ม.4 ที่เรียนคาบเช้าแล้วหิวก่อนพักเที่ยง ซื้อแบ่งกันกินกับเพื่อน 2 คน",
-      saleMode: "ready",
-      unitType: "pack",
-      piecesPerPack: 2,
-      unitLabel: "แพ็ก",
-      costsChecked: true,
-      costItems: [
-        { id: "c-p1-1a", name: "ขนมปัง + ไข่ต้ม + มายองเนส", type: "variable", amount: 300, coversUnits: 20 },
-        { id: "c-p1-1b", name: "กล่องกระดาษ + สติกเกอร์ร้าน", type: "variable", amount: 80, coversUnits: 20 },
-        { id: "c-p1-1c", name: "ค่าป้ายตั้งโต๊ะและถุงหิ้วรวม", type: "fixed", amount: 100, coversUnits: null }
-      ],
-      price: 35,
-      readyPlan: {
-        expectedDemand: 15,
-        demandReason: "ลองสำรวจเพื่อนในห้อง ม.4/1 มีคนสนใจประมาณ 15 คน",
-        uncertaintyPct: 20,
-        preparedQty: 18
-      },
-      preorderPlan: null,
-      initialSnapshot: {
-        capturedAt: "2026-11-18T01:00:00Z",
-        price: 35,
-        preparedQty: 18,
-        bookingCap: null
-      },
-      archivedOrders: {
-        orderedUnits: 16,
-        deliveredUnits: 16,
-        cancelledUnits: 0,
-        orderCount: 11,
-        deliveredRevenue: 560
-      },
-      actuals: {
-        producedQty: 18,
-        leftoverQty: 2,
-        actualTotalCost: 442,
-        missedDemandCount: 0,
-        // 0 จริง (ไม่ใช่ยังไม่มีข้อมูล)
-        note: "เหลือ 2 แพ็กช่วงบ่ายเพราะขนมปังเริ่มนิ่ม",
-        updatedAt: "2026-11-24T10:30:00Z"
-      },
-      funnel: {
-        impressions: 290,
-        impressionsNote: "กลุ่มแชตห้อง ม.4/1 170 ครั้ง • ป้ายหน้าร้านบูธ A1 120 ครั้ง",
-        inquiries: 48,
-        insight: "เพื่อนในห้องทักจองช่วงเช้าไวมาก แต่ช่วงบ่ายคนเดินผ่านบูธน้อยลงทำให้เหลือ 2 แพ็กท้ายรอบ"
-      },
-      audienceCheck: {
-        matchScore: 88,
-        targetSide: {
-          label: "เพื่อน ม.4 ที่หิวก่อนพักเที่ยง ซื้อแบ่งกันกิน",
-          soldText: "ซื้อจริง 14 แพ็ก (88%)",
-          statusBadge: "ตรงตามแผนชัดเจน",
-          detail: "สั่งผ่านแชตห้องและแวะรับช่วงพักเช้า 10:30 น. ตรงกับกลุ่มที่วางแผนไว้"
-        },
-        newSide: {
-          label: "รุ่นพี่ ม.5 แวะซื้อหน้าบูธ A1 ช่วงเที่ยง",
-          soldText: "ซื้อจริง 2 แพ็ก (12%)",
-          statusBadge: "โอกาสขยายตลาดใหม่",
-          detail: "เห็นป้ายหน้าร้านแล้วลองซื้อชิมพร้อมเพื่อน"
-        }
-      },
-      nextExperiment: {
-        focus: "quantity",
-        plannedPrice: 35,
-        plannedQty: 24,
-        plannedBottleneckFix: "",
-        reason: "รอบ 1 ขายได้ 16 แพ็ก รอบ 2 จะตั้งบูธหน้าโรงอาหารช่วงพักเช้าเพิ่ม ลองเตรียม 24 แพ็ก",
-        savedAt: "2026-11-25T02:00:00Z"
-      }
-    },
-    // =========================================================================
-    // 2. แซนด์วิชไข่ อิ่มก่อนเรียน (p1 / ร้าน s1 มินต์กับเพื่อน) — รอบที่ 2 (ปัจจุบัน)
-    //    มี Snapshot ตั้งต้น ฿35 -> ลดระหว่างรอบเหลือ ฿30 และช่องผลจริงยังเว้นว่าง
-    // =========================================================================
-    {
-      id: "r-p1-2",
-      productId: "p1",
-      shopId: "s1",
-      roundNo: 2,
-      status: "active",
-      startedAt: "2026-11-26T01:00:00Z",
-      closedAt: null,
-      pickupDate: "2026-12-06",
-      targetAudience: "เพื่อน ม.4–ม.5 ช่วงพัก 10 โมงที่อยากได้ของรองท้องแบบแบ่งกันกินเป็นแพ็ก",
-      saleMode: "ready",
-      unitType: "pack",
-      piecesPerPack: 2,
-      unitLabel: "แพ็ก",
-      costsChecked: true,
-      costItems: [
-        { id: "c-p1-2a", name: "ขนมปัง + ไข่ต้ม + มายองเนส", type: "variable", amount: 300, coversUnits: 20 },
-        { id: "c-p1-2b", name: "กล่องกระดาษ + สติกเกอร์ร้าน", type: "variable", amount: 80, coversUnits: 20 },
-        { id: "c-p1-2c", name: "ค่าป้ายโปรโมชัน + น้ำแข็งแช่เย็น", type: "fixed", amount: 120, coversUnits: null }
-      ],
-      price: 30,
-      readyPlan: {
-        expectedDemand: 20,
-        demandReason: "อ้างอิงจากรอบ 1 ที่ขายได้ 16 แพ็ก และรอบนี้ย้ายมาหน้าโรงอาหาร + ทำโปรลด ฿5",
-        uncertaintyPct: 20,
-        preparedQty: 24
-      },
-      preorderPlan: null,
-      initialSnapshot: {
-        capturedAt: "2026-11-26T01:00:00Z",
-        price: 35,
-        preparedQty: 24,
-        bookingCap: null
-      },
-      archivedOrders: {
-        orderedUnits: 11,
-        deliveredUnits: 9,
-        cancelledUnits: 1,
-        orderCount: 8,
-        deliveredRevenue: 270
-      },
-      actuals: {
-        producedQty: 24,
-        leftoverQty: null,
-        // ยังไม่มีข้อมูล (ยังไม่ปิดรอบ)
-        actualTotalCost: null,
-        // ยังไม่มีข้อมูล
-        missedDemandCount: null,
-        // ยังไม่มีข้อมูล
-        note: "",
-        updatedAt: null
-      },
-      funnel: {
-        impressions: 420,
-        impressionsNote: "กลุ่มแชตหอพัก/ห้องเรียน 260 ครั้ง • ป้ายหน้าร้านบูธ A1 160 ครั้ง",
-        inquiries: 64,
-        insight: "กลุ่มแชตสร้างการมองเห็นได้ถึง 260 ครั้งและปิดการขายไว แต่ยังมีคนทักถามช่วงเย็นที่ยังไม่ได้ปิดออเดอร์"
-      },
-      audienceCheck: {
-        matchScore: 85,
-        targetSide: {
-          label: "เพื่อน ม.4–ม.5 ช่วงพัก 10 โมงที่ซื้อแบ่งกันกินเป็นแพ็ก",
-          soldText: "ซื้อจริง 85% ของยอดขาย",
-          statusBadge: "ตรงตามแผนชัดเจน",
-          detail: "สั่งซื้อผ่านแชตช่วงพักเช้าและแวะรับที่บูธ A1 ตรงตามแผนที่วางไว้"
-        },
-        newSide: {
-          label: "คุณครูและเจ้าหน้าที่แวะซื้อหน้าบูธช่วงพักเที่ยง",
-          soldText: "ซื้อจริง 15% ของยอดขาย",
-          statusBadge: "โอกาสขยายตลาดใหม่",
-          detail: "เห็นป้ายโปรลด ฿5 หน้าบูธ A1 ช่วงเที่ยงแล้วแวะซื้อคู่กับเครื่องดื่ม"
-        }
-      },
-      nextExperiment: {
-        focus: null,
-        plannedPrice: null,
-        plannedQty: null,
-        plannedBottleneckFix: "",
-        reason: "",
-        savedAt: null
-      }
-    },
-    // =========================================================================
-    // 3. สมุดโน้ต ไอเดียเล็ก ๆ (p3 / ร้าน s1 มินต์กับเพื่อน) — พรีออเดอร์ (ชิ้น)
-    //    โชว์กำลังผลิต ขั้นตอนคอขวด และเพดานรับจอง
-    // =========================================================================
-    {
-      id: "r-p3-1",
-      productId: "p3",
-      shopId: "s1",
-      roundNo: 1,
-      status: "active",
-      startedAt: "2026-11-25T01:00:00Z",
-      closedAt: null,
-      pickupDate: "2026-12-08",
-      targetAudience: "เพื่อนที่ชอบจดสรุปสั้นๆ พกใส่กระเป๋ากระโปรง/กางเกงได้ เลือกลายปกได้",
-      saleMode: "preorder",
-      unitType: "piece",
-      piecesPerPack: null,
-      unitLabel: "ชิ้น",
-      costsChecked: true,
-      costItems: [
-        { id: "c-p3-1a", name: "กระดาษถนอมสายตา + ปกคราฟต์", type: "variable", amount: 150, coversUnits: 10 },
-        { id: "c-p3-1b", name: "ด้ายเย็บสัน + ซองใส", type: "variable", amount: 30, coversUnits: 10 },
-        { id: "c-p3-1c", name: "ตรายางลายร้าน (ใช้ซ้ำได้ทั้งรอบ)", type: "fixed", amount: 90, coversUnits: null }
-      ],
-      price: 29,
-      readyPlan: null,
-      preorderPlan: {
-        capacityQty: 15,
-        bottleneck: "ขั้นตอนเย็บสันสมุดและปั๊มลายปกด้วยมือ (ทำได้ 3 เล่ม/วัน)",
-        bookingCap: 12,
-        closeDate: "2026-12-06",
-        prepDays: 4
-      },
-      initialSnapshot: {
-        capturedAt: "2026-11-25T01:00:00Z",
-        price: 29,
-        preparedQty: null,
-        bookingCap: 12
-      },
-      archivedOrders: {
-        orderedUnits: 11,
-        deliveredUnits: 9,
-        cancelledUnits: 0,
-        orderCount: 9,
-        deliveredRevenue: 261
-      },
-      actuals: {
-        producedQty: null,
-        leftoverQty: 0,
-        // พรีออเดอร์ทำตามสั่ง -> ของเหลือ 0 ชิ้นจริง
-        actualTotalCost: null,
-        missedDemandCount: 3,
-        // มีเพื่อนมาถามหลังใกล้เต็มโควตา 3 คน
-        note: "เพื่อนขอสั่งเพิ่มหลังใกล้เต็มโควตา 3 เล่ม",
-        updatedAt: "2026-12-04T09:00:00Z"
-      },
-      funnel: {
-        impressions: 310,
-        impressionsNote: "โพสต์ตลาดนัด 190 ครั้ง • สตอรี่/เพื่อนบอกต่อ 120 ครั้ง",
-        inquiries: 34,
-        insight: "คนที่ทักแชทเข้ามาตัดสินใจจองสูงมาก แต่สัดส่วนคนเห็นโพสต์แล้วทักถามยังเพิ่มได้ถ้าใส่รูปตัวอย่างลายปกจริงเพิ่มในโพสต์แรก"
-      },
-      audienceCheck: {
-        matchScore: 91,
-        targetSide: {
-          label: "เพื่อนที่ชอบจดสรุปสั้นๆ พกใส่กระเป๋าและเลือกลายปกได้",
-          soldText: "ซื้อจริง 91% ของยอดจอง",
-          statusBadge: "ตรงกลุ่มเป้าหมายสูงมาก",
-          detail: "สั่งจองเพื่อใช้จดสรุปก่อนสอบและเลือกลายปกตามกลุ่มเป้าหมายหลัก"
-        },
-        newSide: {
-          label: "เพื่อนที่สั่งทำเป็นของขวัญวันเกิดให้เพื่อนสนิท",
-          soldText: "ซื้อจริง 9% ของยอดจอง",
-          statusBadge: "เพิ่มการ์ดอวยพรได้",
-          detail: "ทักถามขอเพิ่มป้ายเขียนชื่อบนปกเพื่อมอบเป็นของขวัญ"
-        }
-      },
-      nextExperiment: {
-        focus: null,
-        plannedPrice: null,
-        plannedQty: null,
-        plannedBottleneckFix: "",
-        reason: "",
-        savedAt: null
-      }
-    },
-    // =========================================================================
-    // 4. กำไลลูกปัด สีของเธอ (p2 / ร้าน s2 ฟ้าทำเอง) — พรีออเดอร์ (ชิ้น)
-    // =========================================================================
-    {
-      id: "r-p2-1",
-      productId: "p2",
-      shopId: "s2",
-      roundNo: 1,
-      status: "active",
-      startedAt: "2026-11-25T01:00:00Z",
-      closedAt: null,
-      pickupDate: "2026-12-07",
-      targetAudience: "เพื่อนที่อยากได้กำไลโทนสีเข้ากับชุดกีฬาสีหรือของขวัญวันเกิดเพื่อน",
-      saleMode: "preorder",
-      unitType: "piece",
-      piecesPerPack: null,
-      unitLabel: "ชิ้น",
-      costsChecked: true,
-      costItems: [
-        { id: "c-p2-1a", name: "ลูกปัด + เอ็นยืด + ตะขอ", type: "variable", amount: 220, coversUnits: 10 },
-        { id: "c-p2-1b", name: "การ์ดรองกำไล + ซองซิป", type: "variable", amount: 40, coversUnits: 10 },
-        { id: "c-p2-1c", name: "คีมและถาดจัดลูกปัด", type: "fixed", amount: 85, coversUnits: null }
-      ],
-      price: 49,
-      readyPlan: null,
-      preorderPlan: {
-        capacityQty: 12,
-        bottleneck: "ร้อยลูกปัดตามโทนสีที่ลูกค้าสั่งและผูกปมเก็บงาน",
-        bookingCap: 10,
-        closeDate: "2026-12-05",
-        prepDays: 3
-      },
-      initialSnapshot: {
-        capturedAt: "2026-11-25T01:00:00Z",
-        price: 49,
-        preparedQty: null,
-        bookingCap: 10
-      },
-      archivedOrders: {
-        orderedUnits: 8,
-        deliveredUnits: 6,
-        cancelledUnits: 0,
-        orderCount: 7,
-        deliveredRevenue: 294
-      },
-      actuals: {
-        producedQty: null,
-        leftoverQty: null,
-        actualTotalCost: null,
-        missedDemandCount: null,
-        note: "",
-        updatedAt: null
-      },
-      funnel: {
-        impressions: 240,
-        impressionsNote: "หน้าตลาด EduMarket 150 ครั้ง • สตอรี่เพื่อน 90 ครั้ง",
-        inquiries: 26,
-        insight: "ลูกค้าที่ทักเลือกโทนสีมีโอกาสจองสูง แนะนำลงรูปจับคู่ 3 โทนสียอดนิยมในภาพแรก"
-      },
-      audienceCheck: {
-        matchScore: 89,
-        targetSide: {
-          label: "เพื่อนที่อยากได้กำไลโทนสีเข้ากับชุดกีฬาสี",
-          soldText: "ซื้อจริง 89% ของยอดจอง",
-          statusBadge: "ตรงตามแผนชัดเจน",
-          detail: "ทักเลือกโทนสีประจำสีและสั่งทำพร้อมเพื่อนในกลุ่ม"
-        },
-        newSide: {
-          label: "ลูกค้าสั่งทำเป็นของขวัญวันเกิด",
-          soldText: "ซื้อจริง 11% ของยอดจอง",
-          statusBadge: "โอกาสขยายตลาดใหม่",
-          detail: "ขอเพิ่มการ์ดเขียนข้อความสั้นๆ คู่กับกำไล"
-        }
-      },
-      nextExperiment: {
-        focus: null,
-        plannedPrice: null,
-        plannedQty: null,
-        plannedBottleneckFix: "",
-        reason: "",
-        savedAt: null
-      }
-    }
-  ];
-  for (const r of samples) {
-    if (!existingIds.has(r.id)) {
-      state.sellingRounds.push(r);
-    }
-  }
-}
-function enrichExistingRounds(state) {
-  if (!Array.isArray(state.sellingRounds)) return;
-  const fresh = { sellingRounds: [] };
-  addSampleSellingRounds(fresh);
-  const byId = new Map(fresh.sellingRounds.map((r) => [r.id, r]));
-  for (const r of state.sellingRounds) {
-    const ref = byId.get(r.id);
-    if (!ref) continue;
-    if (!r.funnel && ref.funnel) r.funnel = ref.funnel;
-    if (!r.audienceCheck && ref.audienceCheck) r.audienceCheck = ref.audienceCheck;
-  }
-}
-
 // src/state/migrate.js
 function Qh(t) {
   if (!t.visualVersion) return t;
@@ -2478,67 +2067,25 @@ function upgradeState(state) {
     if (!Array.isArray(s[key])) s[key] = [];
   }
   if (!s.progress || typeof s.progress !== "object") s.progress = {};
-  if (!s.marketShopsV1 && Array.isArray(s.shops) && Array.isArray(s.products)) {
-    addMarketExtras(s);
-    s.marketShopsV1 = true;
-  }
-  if (!s.extraCatalogV1 && Array.isArray(s.shops) && Array.isArray(s.products)) {
-    addExtraCatalog(s);
-    s.extraCatalogV1 = true;
-  }
-  if (!s.marketPromosV1 && Array.isArray(s.promotions)) {
-    if (s.promotions.length === 0) addSamplePromotions(s);
-    s.marketPromosV1 = true;
-  }
-  if (!s.sellingRoundsV1 && Array.isArray(s.sellingRounds)) {
-    addSampleSellingRounds(s);
-    s.sellingRoundsV1 = true;
-  }
-  if (!s.sellingRoundsV2 && Array.isArray(s.sellingRounds)) {
-    enrichExistingRounds(s);
-    s.sellingRoundsV2 = true;
-  }
-  const defaultDemoMeta = {
-    student1: { gender: "F", grade: "ม.4", phone: "081-234-5601" },
-    student2: { gender: "M", grade: "ม.4", phone: "081-234-5602" },
-    student3: { gender: "F", grade: "ม.4", phone: "081-234-5603" },
-    student4: { gender: "M", grade: "ม.5", phone: "081-234-5604" },
-    student5: { gender: "F", grade: "ม.4", phone: "081-234-5605" },
-    student6: { gender: "M", grade: "ม.4", phone: "081-234-5606" },
-    student7: { gender: "F", grade: "ม.5", phone: "081-234-5607" },
-    student8: { gender: "M", grade: "ม.5", phone: "081-234-5608" },
-    student9: { gender: "F", grade: "ม.6", phone: "081-234-5609" },
-    student10: { gender: "M", grade: "ม.6", phone: "081-234-5610" },
-    student11: { gender: "F", grade: "ม.3", phone: "081-234-5611" },
-    student12: { gender: "M", grade: "ม.3", phone: "081-234-5612" },
-    teacher1: { gender: "F", phone: "089-100-0001" },
-    teacher2: { gender: "M", phone: "089-100-0002" },
-    admin1: { gender: "M", phone: "089-999-0000" }
-  };
   const classNameMap = new Map((s.classes || []).map((c) => [c.id, c.name || ""]));
   (s.users || []).forEach((u) => {
-    const demo = defaultDemoMeta[u.id];
-    if (!u.gender && demo?.gender) u.gender = demo.gender;
-    if (!u.phone && demo?.phone) u.phone = demo.phone;
     if (!u.grade && u.role === "student") {
-      const cname = classNameMap.get(u.classId) || "";
-      const match = cname.match(/ม\.[1-6]/);
-      u.grade = match ? match[0] : demo?.grade || null;
+      const match = (classNameMap.get(u.classId) || "").match(/ม\.[1-6]/);
+      if (match) u.grade = match[0];
     }
   });
-  s.shops.forEach((shop, index) => {
+  (s.shops || []).forEach((shop) => {
     if (!Array.isArray(shop.members)) shop.members = [];
-    if (shop.boothLocation === void 0)
-      shop.boothLocation = DEFAULT_BOOTHS[shop.id] || `บูธ ${String.fromCharCode(65 + index % 26)}${index + 1} ลานกิจกรรม`;
-    if (shop.openHours === void 0) shop.openHours = DEFAULT_OPEN_HOURS;
     if (shop.ownerId === void 0) shop.ownerId = shop.members[0] || null;
   });
+  if (!Array.isArray(s.shops)) s.shops = [];
+  if (!Array.isArray(s.products)) s.products = [];
+  if (!Array.isArray(s.users)) s.users = [];
+  if (!Array.isArray(s.classes)) s.classes = [];
   s.products.forEach((p) => {
     if (p.active === void 0) p.active = true;
     if (p.leadDays === void 0) p.leadDays = leadDaysOf(p);
     delete p.preorder;
-    const sample = SAMPLE_PRODUCT_IMAGES[p.id];
-    if (sample && (!p.image || p.image === "")) p.image = sample.image;
     if (!Array.isArray(p.wishedBy)) p.wishedBy = [];
   });
   s.orders.forEach((o) => {

@@ -226,7 +226,9 @@ export function ShopFormModal({ id, invite, fresh }) {
       >
         {!shop && invite && <p className="sf-or">หรือเปิดร้านของเราเอง</p>}
         <div className="field">
-          <span>โลโก้ร้าน</span>
+          <span>
+            โลโก้ร้าน <small className="sf-opt">(ไม่บังคับ)</small>
+          </span>
           <div className="sf-logo">
             <ShopLogo shop={preview} />
             <div className="sf-logo-actions">
@@ -254,8 +256,16 @@ export function ShopFormModal({ id, invite, fresh }) {
         )}
         {!shop && (
           <fieldset className="sv-group sf-pay">
-            <legend>บัญชีรับเงิน</legend>
+            {/* v111: ไม่ใส่ตอนเปิดร้านก็ได้ ใส่ทีหลังในตั้งค่าร้าน · มีปุ่มเอารูป QR ออก */}
+            <legend>
+              บัญชีรับเงิน <small className="sf-opt">(ไม่บังคับ)</small>
+            </legend>
             <PayFields no={payNo} setNo={setPayNo} qr={payQr} setQr={setPayQr} busy={payBusy} setBusy={setPayBusy} />
+            {payQr && !payBusy && (
+              <button type="button" className="sf-logo-remove sf-qr-remove" onClick={() => setPayQr("")}>
+                เอารูปออก
+              </button>
+            )}
             {!payOk && <small className="error">ใส่ให้ครบทั้งเลขบัญชีและรูป QR</small>}
           </fieldset>
         )}

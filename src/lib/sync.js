@@ -67,6 +67,26 @@ const REJECT_TEXT = {
   SHOP_VERIFY: "ส่งข้อมูลยืนยันตัวตนไม่สำเร็จ ลองอีกครั้ง",
   SHOP_REVIEW: "บันทึกการอนุมัติร้านไม่สำเร็จ ข้อมูลร้านเปลี่ยนไปแล้ว",
   GRADE: "บันทึกคะแนนไม่สำเร็จ ลองอีกครั้ง",
+  // v111: งานของครูและแอดมิน
+  ANNOUNCE: "โพสต์ประกาศไม่สำเร็จ ลองอีกครั้ง",
+  ANNOUNCE_DELETE: "ลบประกาศไม่สำเร็จ ลองอีกครั้ง",
+  ASSIGN: "บันทึกงานไม่สำเร็จ ลองอีกครั้ง",
+  ASSIGN_DELETE: "ลบงานไม่สำเร็จ ลองอีกครั้ง",
+  CONTENT: "บันทึกสื่อการสอนไม่สำเร็จ ลองอีกครั้ง",
+  CONTENT_DELETE: "ลบสื่อการสอนไม่สำเร็จ ลองอีกครั้ง",
+  FEEDBACK: "ส่งคอมเมนต์ไม่สำเร็จ ลองอีกครั้ง",
+  FEEDBACK_DELETE: "ลบคอมเมนต์ไม่สำเร็จ ลองอีกครั้ง",
+  CLASS: "บันทึกห้องเรียนไม่สำเร็จ ลองอีกครั้ง",
+  CLASS_REMOVE_STUDENT: "นำนักเรียนออกไม่สำเร็จ ข้อมูลห้องเปลี่ยนไปแล้ว",
+  DELETE_CLASS: "ลบห้องเรียนไม่สำเร็จ ลองอีกครั้ง",
+  DELETE_USER: "ลบบัญชีไม่สำเร็จ บัญชีนี้อาจเป็นครูประจำห้องอยู่",
+  USER: "บันทึกบัญชีไม่สำเร็จ ลองอีกครั้ง",
+  TEACHER_REVIEW: "บันทึกการอนุมัติครูไม่สำเร็จ ลองอีกครั้ง",
+  PRODUCT_REVIEW: "บันทึกการตรวจสินค้าไม่สำเร็จ สินค้าอาจเปลี่ยนไปแล้ว",
+  SHOP_REPORT_CLOSE: "ปิดรายงานไม่สำเร็จ ลองอีกครั้ง",
+  PRODUCT: "บันทึกสินค้าไม่สำเร็จ ลองอีกครั้ง",
+  DELETE_PRODUCT: "ลบสินค้าไม่สำเร็จ ลองอีกครั้ง",
+  PROMO_SAVE: "บันทึกโปรโมชันไม่สำเร็จ ลองอีกครั้ง",
 };
 export const rejectText = (action, body) =>
   body?.error === "not-allowed" ? "บัญชีนี้ทำรายการนี้ไม่ได้" : REJECT_TEXT[action?.type] || null;
@@ -211,5 +231,14 @@ export function useServerSync({ dispatch, migrate, getData, onRejected, onAccoun
     };
   }, [sync]);
 
-  return { send, refresh, refreshing, pending: () => outbox.current.length };
+  /** v111: ออกจากระบบ = ล้าง action ที่ค้างในคิวของบัญชีนั้น (ไม่ให้ไปถูกส่งตอนคนอื่นเข้าระบบบนเครื่องเดียวกัน) */
+  const clearOutbox = useCallback((actorId) => {
+    outbox.current = outbox.current.filter((a) => {
+      if (actorId && a.__actor !== actorId) return true;
+      dropEntry(a.__id);
+      return false;
+    });
+  }, []);
+
+  return { send, refresh, refreshing, clearOutbox, pending: () => outbox.current.length };
 }

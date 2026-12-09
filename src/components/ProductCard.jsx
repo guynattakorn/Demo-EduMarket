@@ -8,12 +8,13 @@ import { Xu } from "../state/selectors.js";
 import { Nt } from "../utils/format.js";
 import { ProductImage } from "./ProductImage.jsx";
 import { Icon } from "./ui.jsx";
+import { REVIEW_LABEL, reviewOf } from "../lib/product-review.js";
 
 export const stockLabel = (p) => (isNoCap(p) ? "รับจองไม่จำกัด" : p.stock <= 0 ? "หมด" : `เหลือ ${p.stock} ชิ้น`);
 const LOW_STOCK = 3;
 
 /** การ์ดสินค้าในตลาดนัด: รูป 1:1 · ชื่อ · ราคา · โปรโมชัน · จุดนัดรับ · เหลือกี่ชิ้น · ดาว */
-export function ProductCard({ p, observer = false, soldCount, hot = false }) {
+export function ProductCard({ p, observer = false, soldCount, hot = false, showReview = false }) {
   const { data, user, role, dispatch, setModal } = Q();
   const shop = data.shops.find((s) => s.id === p.shopId);
   const pricing = productPricing(data, p);
@@ -27,19 +28,23 @@ export function ProductCard({ p, observer = false, soldCount, hot = false }) {
   const voucher = deals.find((d) => d.kind === "voucher");
 
 
+  // v111: สินค้าหมด = สต็อก 0 และไม่ใช่รับจองไม่จำกัด · เจ้าของร้านเปิดดูของตัวเองไม่นับยอดเข้าชม
+  const soldOut = !isNoCap(p) && p.stock <= 0;
   const open = () => {
-    dispatch({ type: "VIEW", id: p.id });
+    if (!(shop?.members || []).includes(user?.id)) dispatch({ type: "VIEW", id: p.id });
     setModal({ type: "product", id: p.id });
   };
 
   return (
-    <article className={"pcard" + (p.stock <= 0 ? " is-out" : "")} role="listitem">
+    <article className={"pcard" + (soldOut ? " is-out" : "")} role="listitem">
       <div className="pcard-media">
         <button type="button" className="pcard-image" onClick={open} aria-label={"ดู " + p.name}>
           <ProductImage p={p} />
         </button>
-        {p.stock <= 0 && <span className="pcard-soldout">สินค้าหมด</span>}
-        {hot && p.stock > 0 && (
+        {soldOut && <span className="pcard-soldout">สินค้าหมด</span>}
+        {/* v111: เจ้าของร้านเห็นสถานะตรวจของสินค้าที่ยังไม่ขึ้นตลาดนัด */}
+        {showReview && reviewOf(p) !== "approved" && <span className={"pcard-review is-" + reviewOf(p)}>{REVIEW_LABEL[reviewOf(p)]}</span>}
+        {hot && !soldOut && (
           <span className="pcard-hot">
             <Icon name="flame" size={13} /> คนสั่งเยอะ
           </span>

@@ -1,0 +1,136 @@
+/* v111: ส่วนที่ 2 (ผู้ซื้อ · ร้านนักเรียน · แอดมิน) — โหลดหลัง tone.css จึงทับสไตล์เดิมได้ */
+
+/* ---------- ตัวอักษรไทย: สระ/วรรณยุกต์ไม่โดนตัด ---------- */
+.truncate { line-height: 1.45; padding-block: 1px; }
+
+/* ข้อความรองบนพื้น surface-2 เข้มขึ้นให้ผ่าน WCAG AA */
+.pt-empty, .pt-state, .sa-empty, .ck-empty, .pp-own-note, .ppq-demo, .lp-empty, .pe-pending { color: #4b5563; }
+
+/* ---------- ตลาดนัด ---------- */
+.market-product.is-out .market-product-image img,
+.market-product.is-out .market-product-image .product-art { opacity: .55; }
+.market-product-soldout {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 4px 10px; border-radius: 999px; background: rgba(17, 19, 21, .72);
+  color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; pointer-events: none;
+}
+.pcard-review {
+  position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 7px;
+  background: #fff7e6; color: #9a5a06; font-size: 12px; font-weight: 700; pointer-events: none;
+}
+.pcard-review.is-rejected { background: #fdf1ef; color: #b42318; }
+
+/* ---------- ตะกร้า ---------- */
+.ck-block-why {
+  display: flex; align-items: center; gap: 6px; margin: 0 0 8px; padding: 8px 12px;
+  border-radius: 10px; background: #fdf1ef; color: #b42318; font-size: 13.5px; font-weight: 600; line-height: 1.45;
+}
+.ck-block-why svg { flex: none; }
+
+/* ---------- โปรไฟล์: คำสั่งซื้อของฉัน ---------- */
+.prof-orders {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 50px; padding: 0 14px;
+  border: 1px solid var(--border-soft); border-radius: 14px; background: #fff; color: var(--ink);
+  font: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+}
+.prof-orders span { flex: 1; text-align: left; }
+.prof-orders svg { color: var(--muted); }
+.prof-orders-badge {
+  min-width: 22px; height: 22px; padding: 0 6px; display: inline-grid; place-items: center;
+  border-radius: 999px; background: #e85d4a; color: #fff; font-size: 12px; font-weight: 800;
+}
+
+/* ---------- ออเดอร์: ผู้ซื้อดู/เปลี่ยนสลิประหว่างรอร้านตรวจ ---------- */
+.pay-wait { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 0; padding: 10px; border-radius: 14px; background: #fff7e6; }
+.pay-wait-main { display: grid; gap: 8px; flex: 1; min-width: 0; }
+.pay-wait-main strong { font-size: 14.5px; color: #9a5a06; }
+.pay-wait .slip { margin: 0; }
+
+/* ---------- หน้าสินค้า / หน้าร้าน: ทางลัดของครู ---------- */
+.pp-teacher-go { padding: 12px 16px 4px; }
+.sp-scroll > .pp-teacher-go { padding: 12px 16px 0; }
+
+/* ---------- แชท ---------- */
+.chat-thread-who { display: block; margin-top: 1px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); }
+.chat-start-teacher { border: 1px dashed var(--border); }
+.chat-start-teacher .chat-thread-meta { color: var(--ink-2); }
+
+/* ---------- สรุปผล: หัวหน้า ย้อนกลับไม่ทับชื่อหน้าบนจอ 390px ---------- */
+.lp-bar h1 { min-width: 0; }
+@media (max-width: 520px) {
+  .lp-bar { grid-template-columns: auto minmax(0, 1fr); gap: 6px; padding: 8px 10px; }
+  .lp-bar h1 { padding-right: 0; text-align: left; font-size: 16px; }
+  .lp-back { min-height: 44px; min-width: 44px; padding: 6px 8px 6px 2px; }
+}
+@media (max-width: 360px) {
+  .lp-back-t { display: none; }
+}
+
+/* ---------- สินค้าและโปรโมชัน: แตะโปรเพื่อแก้ ---------- */
+.pt-pmain {
+  display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding: 0;
+  border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 12px;
+}
+.pt-pmain:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+/* ---------- ตั้งค่าร้าน ---------- */
+.sf-opt { font-size: 12.5px; font-weight: 500; color: #4b5563; }
+.sf-qr-remove { justify-self: start; margin-top: 6px; min-height: 32px; }
+
+/* ---------- แก้ไขสินค้า ---------- */
+.pe-reject { display: grid; gap: 6px; background: #fdf1ef; border-color: #f7c6bf; }
+.pe-reject strong { display: flex; align-items: center; gap: 6px; color: #b42318; font-size: 15px; }
+.pe-reject p { margin: 0; color: #7a271a; font-size: 14.5px; line-height: 1.5; }
+.pe-pending { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fff7e6; color: #9a5a06; font-size: 14px; font-weight: 600; }
+.pe-delete {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 48px; margin: 4px 0 8px;
+  border: 1px solid #f7c6bf; border-radius: 12px; background: #fff; color: #b42318; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.pe-confirm { flex-wrap: wrap; }
+.pe-confirm p { flex: 1 1 100%; margin: 0 0 4px; font-size: 14px; color: var(--ink); }
+.pe-confirm .btn { flex: 1; min-height: 48px; }
+
+/* ---------- แอดมิน: ตรวจสินค้า ---------- */
+.pr-wrap { display: grid; gap: 12px; }
+.pr-tabs .of { min-height: 44px; }
+.pr-img { flex: none; padding: 0; border: 0; background: none; cursor: zoom-in; border-radius: 10px; }
+.pr-img:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
+.pr-state { margin-left: auto; flex: none; padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 700; background: var(--surface-2); color: #4b5563; }
+.pr-state.is-approved { background: #e3f6e9; color: #166534; }
+.pr-state.is-rejected { background: #fdf1ef; color: #b42318; }
+.pr-reason { margin: 0; padding: 8px 10px; border-radius: 10px; background: #fdf1ef; color: #7a271a; font-size: 14px; line-height: 1.5; }
+.pr-quick { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.pr-chip {
+  min-height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: 999px; background: #fff;
+  font: inherit; font-size: 13.5px; font-weight: 600; color: var(--ink); cursor: pointer;
+}
+.pr-chip.is-on { border-color: #b42318; background: #fdf1ef; color: #b42318; }
+
+/* ---------- แอดมิน: ค้นหา / กรองห้อง / กระดิ่ง ---------- */
+.ad-filter { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
+.ad-search {
+  display: flex; align-items: center; gap: 6px; flex: 1 1 200px; min-height: 44px; padding: 0 12px;
+  border: 1px solid var(--border); border-radius: 12px; background: #fff; color: var(--muted);
+}
+.ad-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 15px; color: var(--ink); }
+.ad-filter select { min-height: 44px; padding: 0 10px; border: 1px solid var(--border); border-radius: 12px; background: #fff; font: inherit; font-size: 15px; }
+.ad-bell { position: relative; width: 44px; height: 44px; }
+.ad-bell.is-on { background: var(--surface-2); }
+.ad-bell .badge-count { position: absolute; top: 2px; right: 2px; }
+.ad-notes { display: grid; gap: 8px; }
+.ad-notes > .btn { justify-self: end; }
+.ad-note, .ad-shop-row { width: 100%; font: inherit; color: inherit; text-align: left; cursor: pointer; flex-wrap: nowrap; }
+.ad-note.is-unread { border-color: #c8f23b; box-shadow: inset 3px 0 0 #8bc34a; }
+.ad-note-ic { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 10px; background: var(--surface-2); color: var(--ink-2); }
+.ad-shop-row > svg { flex: none; color: var(--muted); }
+
+/* ---------- ปุ่มหลักบนมือถือ ≥ 44×44 ---------- */
+@media (max-width: 760px) {
+  .m-topbar-btn, .pp-top-btn, .pt-del, .icon-btn, .chat-attach, .chat-send { min-width: 44px; min-height: 44px; }
+  .of, .chat-filter button, .pf-unit button, .pe-chip { min-height: 44px; }
+  .ppq-save, .slip-btn, .pay-done-slip button { min-height: 44px; }
+}
+
+/* v111: ป้ายสถานะบนการ์ดตรวจสินค้าไม่ตัดบรรทัด และชื่อสินค้ากินที่ที่เหลือ */
+.pr-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px}
+.pr-head .pr-state{white-space:nowrap;align-self:center}

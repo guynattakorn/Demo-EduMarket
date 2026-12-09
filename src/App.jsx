@@ -11,7 +11,6 @@ import { PullSpinner } from "./components/PullSpinner.jsx";
 import { isStandalone, useBackButton, useOnline, usePullToRefresh } from "./lib/mobile.js";
 import { rejectText, stampAction, useServerSync } from "./lib/sync.js";
 import { Gu, dmThreadKey, shopThreadKey } from "./config/constants.js";
-import { Mn } from "./data/seed.js";
 import { CartDrawer } from "./modals/CartDrawer.jsx";
 import { ModalRouter } from "./modals/ModalRouter.jsx";
 import { AdminPage } from "./pages/AdminPage.jsx";
@@ -34,7 +33,7 @@ const ACTIVE_SHOP_KEY = "edumarket_active_shop";
 const NAV = {
   student: [
     ["market", "ตลาดนัด", "cart"],
-    ["lessons", "การบ้าน", "book"],
+    ["lessons", "ห้องเรียน", "book"],
     ["messages", "ข้อความ", "chat"],
     ["shop", "ร้านของฉัน", "store"],
   ],
@@ -90,12 +89,41 @@ const takeShopInvite = () => {
   }
 };
 
+/** v111: โครงข้อมูลว่าง (ไม่มีข้อมูลจำลอง) ใช้ระหว่างรอ /api/state จาก Supabase */
+const emptyState = () => ({
+  schema: 2,
+  users: [],
+  classes: [],
+  shops: [],
+  products: [],
+  orders: [],
+  reviews: [],
+  progress: {},
+  assignments: [],
+  submissions: [],
+  contents: [],
+  logs: [],
+  notifications: [],
+  messages: [],
+  feedback: [],
+  promotions: [],
+});
+
+/** แคชในเครื่องจากครั้งก่อน (ข้อมูลจริงที่เคยโหลดจากเซิร์ฟเวอร์) · ไม่มีแคช = ข้อมูลว่างแล้วรอเซิร์ฟเวอร์ */
+const hasCachedState = () => {
+  try {
+    return JSON.parse(localStorage.getItem(Gu))?.schema === 2;
+  } catch {
+    return false;
+  }
+};
+
 function loadInitialState() {
   try {
     const saved = JSON.parse(localStorage.getItem(Gu));
-    return upgradeState(saved?.schema === 2 ? Qh(saved) : Mn());
+    return upgradeState(saved?.schema === 2 ? Qh(saved) : emptyState());
   } catch {
-    return upgradeState(Mn());
+    return upgradeState(emptyState());
   }
 }
 
@@ -110,6 +138,13 @@ const readJson = (key) => {
 /** โครงหลักของแอป: state, auth (login/logout/auto-login), แท็บนำทาง — เดิมชื่อ Zh */
 export function App() {
   const [data, rawDispatch] = useReducer(Up, null, loadInitialState);
+  // v111: ไม่มีแคชในเครื่อง = รอข้อมูลจริงจากเซิร์ฟเวอร์ก่อน (ไม่โชว์ข้อมูลจำลอง) · ช้าเกิน 10 วินาทีค่อยเปิดหน้าให้ใช้ต่อ
+  const [ready, setReady] = useState(hasCachedState);
+  useEffect(() => {
+    if (ready) return;
+    const t = setTimeout(() => setReady(true), 10000);
+    return () => clearTimeout(t);
+  }, [ready]);
   const [account, setAccount] = useState(null); // the signed-in account
   const [adminView, setAdminView] = useState("admin"); // admin: "admin" | "student" | "teacher"
   const [tab, setTab] = useState("market");
@@ -182,8 +217,11 @@ export function App() {
   const accountRef = useRef(account);
   accountRef.current = account;
   const removedRef = useRef(null);
-  const { send, refresh, refreshing } = useServerSync({
-    dispatch: rawDispatch,
+  const { send, refresh, refreshing, clearOutbox } = useServerSync({
+    dispatch: (action) => {
+      if (action?.type === "REPLACE_STATE") setReady(true);
+      rawDispatch(action);
+    },
     migrate: migrateServerState,
     getData: () => dataRef.current,
     onRejected: (action, body) => {
@@ -322,8 +360,8 @@ export function App() {
         : requestedRole === "admin"
           ? data.users.find((u) => u.id === "admin1")
           : data.users.find((u) => u.id === "student1")) ||
-      data.users.find((u) => u.role === requestedRole) ||
-      Mn().users[0];
+      data.users.find((u) => u.role === requestedRole);
+    if (!next) return toast("ยังโหลดข้อมูลไม่เสร็จ ลองใหม่อีกครั้ง");
     // v78: เครื่องใหม่ที่ยังไม่มีรายชื่อนี้ ใส่ไว้ในเครื่องก่อน (ไม่ส่งขึ้นเซิร์ฟเวอร์) แล้วดึงข้อมูลจริงลงมาทันที
     if (!data.users.some((u) => u.id === next.id)) rawDispatch({ type: "USER", item: next, __local: true });
     accountRef.current = next;
@@ -357,6 +395,7 @@ export function App() {
     try {
       localStorage.removeItem(AUTH_KEY);
     } catch (err) {}
+    if (accountRef.current?.id) clearOutbox(accountRef.current.id);
     accountRef.current = null;
     setAccount(null);
     setModalRaw(null);
@@ -445,6 +484,12 @@ export function App() {
   );
 
   const unread = data.notifications.filter((n) => n.to === user?.id && !n.read).length;
+  // v111: สินค้าที่ถูกลบหรือปิดการขายไปแล้ว เอาออกจากตะกร้าเอง (ไม่ให้ตัวเลขบนตะกร้าค้าง)
+  useEffect(() => {
+    if (!cart.length || !data.products.length) return;
+    const left = cart.filter((c) => data.products.some((p) => p.id === c.productId && p.active !== false));
+    if (left.length !== cart.length) setCart(left);
+  }, [cart, data.products]);
   const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
   const navItems = role === "admin" ? [] : NAV[role] || NAV.student;
 
@@ -537,6 +582,16 @@ export function App() {
       </span>
     </a>
   );
+
+  if (!ready)
+    return (
+      <div className="app-loading" role="status" aria-live="polite">
+        <span className="brand-mark">
+          e<span>m</span>
+        </span>
+        <p>กำลังโหลดข้อมูล…</p>
+      </div>
+    );
 
   return (
     <Yp.Provider value={ctx}>

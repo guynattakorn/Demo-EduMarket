@@ -3,14 +3,23 @@
 // หน้าร้านที่คนอื่นกดเข้ามาดู: หน้าตาเดียวกับ "ร้านของฉัน" (โปรไฟล์แบบเฟซบุ๊ก) แต่ไม่มีปุ่มแก้ไข มีปุ่มติดตาม
 import { useEffect } from "react";
 import { ShopProfile } from "../components/ShopProfile.jsx";
-import { EmptyState, Icon } from "../components/ui.jsx";
+import { Button, EmptyState, Icon } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
+import { teacherOwnsShop } from "./ProductDetailModal.jsx";
 
 export function StoreModal({ id, back = null }) {
-  const { data, user, setModal } = Q();
+  const { data, user, role, account, setModal, setTab, setClassFocus } = Q();
   const shop = data.shops.find((s) => s.id === id);
-  // v91: ปุ่ม "รายงานร้าน" มุมขวาบน (ไม่แสดงกับร้านของตัวเอง) รายงานไปที่แชทของครูประจำห้อง
-  const canReport = shop && user && !shop.members.includes(user.id);
+  // v91: ปุ่ม "รายงานร้าน" มุมขวาบน (ไม่แสดงกับร้านของตัวเอง)
+  // v111: ซ่อนจากครูและแอดมิน (รายงานวิ่งเข้าแอดมิน)
+  const canReport = shop && user && role === "student" && account?.role !== "admin" && !shop.members.includes(user.id);
+  // v111: ครูที่สอนห้องของร้านนี้ ลัดไปหน้าสรุปผลของร้าน
+  const teachesShop = role === "teacher" && teacherOwnsShop(data, user, shop);
+  const openShopResult = () => {
+    setClassFocus({ shopId: shop.id });
+    setTab("analytics");
+    setModal(null);
+  };
   const report = () => {
     setModal({ type: "shopReport", shopId: id, back: { type: "store", id, back } });
   };
@@ -45,6 +54,13 @@ export function StoreModal({ id, back = null }) {
           <EmptyState icon="store">ไม่พบร้านค้า</EmptyState>
         ) : (
           <>
+            {teachesShop && (
+              <div className="pp-teacher-go">
+                <Button variant="outline full" icon="chart" onClick={openShopResult}>
+                  ดูสรุปผลและคอมเมนต์ร้านนี้
+                </Button>
+              </div>
+            )}
             <ShopProfile shop={shop} />
           </>
         )}

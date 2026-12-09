@@ -1,6 +1,7 @@
 // modals/ContentFormModal.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { useState } from "react";
+// v111: เมนู "สร้าง" เรียกสิ่งนี้ว่า "สื่อการสอน / บทความ" (ของที่ต้องส่งใช้ "งานมอบหมาย") · กันกดส่งซ้ำ · ปิดปุ่มส่งระหว่างอัปโหลด
+import { useRef, useState } from "react";
 import { AttachmentEditor } from "../components/Attachments.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
 import { articleOf } from "../data/teacher-articles.js";
@@ -10,7 +11,7 @@ import { St, ct } from "../utils/format.js";
 
 const CATEGORIES = ["แนวคิดธุรกิจ", "การตลาด", "ภาพ & โปสเตอร์", "วิเคราะห์ & สะท้อนผล"];
 
-/** ฟอร์มโพสต์การบ้านจากอาจารย์ (contentForm) + แนบ PDF/Canva; ส่ง id มาด้วย = แก้ไขโพสต์เดิม — เดิมชื่อ o1 */
+/** ฟอร์มโพสต์สื่อการสอน / บทความ (contentForm) + แนบ PDF/Canva; ส่ง id มาด้วย = แก้ไขโพสต์เดิม — เดิมชื่อ o1 */
 export function ContentFormModal({ classId, id }) {
   const { data, user, dispatch, setModal, toast } = Q();
   const editing = id ? data.contents.find((c) => c.id === id) : null;
@@ -22,6 +23,9 @@ export function ContentFormModal({ classId, id }) {
   const [homework, setHomework] = useState(editing ? editing.homework ?? articleOf(editing).homework?.q ?? "" : "");
   const [hwDue, setHwDue] = useState(editing ? editing.hwDue ?? articleOf(editing).homework?.due ?? "" : "");
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const sent = useRef(false);
+  const cls = data.classes.find((c) => c.id === (editing?.classId || classId));
   const addImages = async (files) => {
     setBusy(true);
     try {
@@ -38,7 +42,9 @@ export function ContentFormModal({ classId, id }) {
       className="stack"
       onSubmit={(e) => {
         e.preventDefault();
+        if (busy || uploading || sent.current) return;
         if (!body.trim() && !attachments.length) return toast("ใส่เนื้อหาหรือแนบไฟล์ก่อน");
+        sent.current = true;
         dispatch({
           type: "CONTENT",
           item: editing
@@ -56,12 +62,12 @@ export function ContentFormModal({ classId, id }) {
               }
             : { id: St("ct"), classId, teacherId: user.id, title: title.trim(), category, body, attachments, images, homework: homework.trim(), hwDue: homework.trim() ? hwDue : "", date: ct() },
         });
-        toast(editing ? "บันทึกการแก้ไขแล้ว" : "โพสต์แล้ว นักเรียนในห้องเห็นในหน้าปั้นร้าน");
+        toast(editing ? "บันทึกการแก้ไขแล้ว" : "โพสต์แล้ว");
         setModal(null);
       }}
     >
-      <p className="hint">นักเรียนจะเห็นการบ้านนี้ในแท็บ "การบ้าน"</p>
-      <Field label="ชื่อการบ้าน">
+      {cls && <p className="hint cr-form-class">ห้อง {cls.name}</p>}
+      <Field label="ชื่อเรื่อง">
         <input required value={title} onChange={(e) => setTitle(e.target.value)} maxLength={100} />
       </Field>
       <Field label="หมวดหมู่">
@@ -94,17 +100,17 @@ export function ContentFormModal({ classId, id }) {
           )}
         </div>
       </div>
-      <Field label="การบ้านท้ายบทความ (ไม่ใส่ก็ได้)">
+      <Field label="คำถามท้ายบทความ (ไม่บังคับ)">
         <textarea rows="2" value={homework} onChange={(e) => setHomework(e.target.value)} placeholder="โจทย์ที่อยากให้นักเรียนตอบหลังอ่านจบ" maxLength={400} />
       </Field>
       {homework.trim() && (
-        <Field label="กำหนดส่งการบ้าน">
+        <Field label="กำหนดส่งคำตอบ">
           <input type="date" value={hwDue} onChange={(e) => setHwDue(e.target.value)} />
         </Field>
       )}
-      <AttachmentEditor value={attachments} onChange={setAttachments} />
-      <Button variant="black full" disabled={!title.trim()}>
-        {editing ? "บันทึกการแก้ไข" : "โพสต์ให้นักเรียนในห้อง"}
+      <AttachmentEditor value={attachments} onChange={setAttachments} onBusy={setUploading} />
+      <Button variant="black full" disabled={!title.trim() || busy || uploading}>
+        {busy || uploading ? "รออัปโหลดไฟล์…" : editing ? "บันทึกการแก้ไข" : "โพสต์"}
       </Button>
     </form>
   );

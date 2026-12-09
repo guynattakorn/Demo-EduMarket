@@ -2,7 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { formatPhone, phoneOfUser } from "../lib/phone.js";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CUSTOM_OPTION, MEETUP_POINTS, ORDER_STATUS, PICKUP_TIMES, timeLabel } from "../config/constants.js";
+import { CUSTOM_OPTION, MEETUP_POINTS, ORDER_STATUS, PICKUP_TIMES } from "../config/constants.js";
 import { activeOrderBetween, describeThread, threadMessages, threadsForUser } from "../lib/chat.js";
 import { orderTotal, productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
@@ -14,11 +14,13 @@ import { Art } from "./Art.jsx";
 import { Avatar, ShopLogo } from "./Avatar.jsx";
 import { ProductImage } from "./ProductImage.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "./ui.jsx";
+import { timeText } from "./OrderCard.jsx";
 
+// v111: ชื่อหมวดบอกว่าอีกฝั่งเป็นใคร (as=buyer = เราเป็นผู้ซื้อ คุยกับร้าน · as=shop = เราเป็นร้าน คุยกับลูกค้า)
 const ROLE_FILTERS = [
   ["all", "ทั้งหมด"],
-  ["buyer", "แชทคำสั่งซื้อ"],
-  ["shop", "แชทร้านของฉัน"],
+  ["buyer", "ร้านค้า"],
+  ["shop", "ลูกค้า"],
   ["teacher", "ครู"],
 ];
 const matchRole = (t, f) => f === "all" || (f === "teacher" ? t.kind === "dm" && t.peer?.role === "teacher" : t.as === f);
@@ -57,7 +59,7 @@ function ThreadAvatar({ thread }) {
 
 /** แชทซื้อขายแบบ Shopee: รายชื่อห้อง (ซ้าย) + หน้าต่างสนทนา (ขวา / เต็มจอบนมือถือ) */
 export function ChatPanel() {
-  const { data, user, role, chat, setChat, closeChat, dispatch } = Q();
+  const { data, user, role, chat, setChat, closeChat, dispatch, openChat } = Q();
   const [roleFilter, setRoleFilter] = useState("all");
   const [query, setQuery] = useState("");
 
@@ -67,8 +69,22 @@ export function ChatPanel() {
   const selected = isSys ? sys : chat ? describeThread(data, user, chat) : null;
   if (selected && !isSys && !threads.some((t) => t.key === selected.key)) threads = [{ ...selected, last: null, unread: 0 }, ...threads];
   const q = query.trim().toLowerCase();
+  // v111: ครูเห็นห้องเรียนและชื่อร้านของนักเรียนในรายการแชท
+  const studentMeta = (t) => {
+    if (role !== "teacher" || t.kind !== "dm" || t.peer?.role !== "student") return "";
+    const cls = (data.classes || []).find((c) => c.id === t.peer.classId)?.name;
+    const shop = data.shops.find((s) => (s.members || []).includes(t.peer.id))?.name;
+    return [cls, shop && `ร้าน ${shop}`].filter(Boolean).join(" · ");
+  };
+  // v111: นักเรียนยังไม่เคยคุยกับครูประจำห้อง → ปุ่มเริ่มแชทในหมวด "ครู"
+  const classTeacherId = role === "student" ? (data.classes || []).find((c) => c.id === user.classId)?.teacherId : null;
+  const classTeacher = classTeacherId ? data.users.find((u) => u.id === classTeacherId) : null;
+  const noTeacherChat = Boolean(classTeacher) && !threads.some((t) => t.peerId === classTeacherId && t.last);
   const visible = threads.filter(
-    (t) => matchRole(t, roleFilter) && (!q || `${t.title} ${t.label}`.toLowerCase().includes(q)),
+    (t) =>
+      matchRole(t, roleFilter) &&
+      !(roleFilter === "teacher" && noTeacherChat && t.peerId === classTeacherId) &&
+      (!q || `${t.title} ${t.label} ${studentMeta(t)}`.toLowerCase().includes(q)),
   );
   // ข้อความจากระบบอยู่บนสุดเสมอ แม้มีข้อความจากเพื่อนเข้ามาพร้อมกัน
   if (sys && roleFilter === "all" && (!q || `${sys.title} ${sys.label}`.toLowerCase().includes(q))) visible.unshift(sys);
@@ -82,6 +98,18 @@ export function ChatPanel() {
   useEffect(() => {
     if (isSys && sys?.unread > 0) dispatch({ type: "READ_SYSTEM", user: user.id });
   }, [isSys, sys?.unread]);
+  // v111: แจ้งเตือนข้อความที่ไม่มีห้องแชทให้เปิด (ห้องถูกลบ / ไม่มี threadKey) ทำให้เลขบนแท็บค้างตลอด → ถือว่าอ่านแล้ว
+  const threadKeys = new Set(threads.map((t) => t.key));
+  const orphanKeys = [
+    ...new Set(
+      (data.notifications || [])
+        .filter((n) => n.to === user.id && !n.read && n.type === "message" && (!n.threadKey || !threadKeys.has(n.threadKey)))
+        .map((n) => n.threadKey || ""),
+    ),
+  ];
+  useEffect(() => {
+    orphanKeys.forEach((k) => dispatch({ type: "READ_THREAD", user: user.id, threadKey: k || undefined }));
+  }, [orphanKeys.join("|")]);
 
   return (
     <div className={"chat-split" + (selected ? " has-thread" : "")}>
@@ -102,6 +130,23 @@ export function ChatPanel() {
           )}
         </div>
         <div className="chat-threads">
+          {role === "student" && roleFilter === "teacher" && noTeacherChat && !q && (
+            <button type="button" className="chat-thread chat-start-teacher" onClick={() => openChat({ peerId: classTeacherId })}>
+              <Avatar name={classTeacher.name} />
+              <span className="chat-thread-main">
+                <span className="chat-thread-title">
+                  <strong className="truncate">{classTeacher.name}</strong>
+                  <span className="thread-tag dm">ครูประจำห้อง</span>
+                </span>
+                <small className="chat-thread-sub">
+                  <span className="truncate">เริ่มแชทกับครู</span>
+                </small>
+              </span>
+              <span className="chat-thread-meta">
+                <Icon name="chat" size={18} />
+              </span>
+            </button>
+          )}
           {visible.map((t) => (
             <button
               className={"chat-thread" + (t.kind === "system" ? " is-system" : "") + (selected?.key === t.key ? " active" : "") + (t.unread ? " unread" : "")}
@@ -114,6 +159,7 @@ export function ChatPanel() {
                   <strong className="truncate">{t.title}</strong>
                   {t.label && <span className={"thread-tag " + t.as}>{t.label}</span>}
                 </span>
+                {studentMeta(t) && <small className="chat-thread-who truncate">{studentMeta(t)}</small>}
                 <small className="chat-thread-sub">
                   <span className="truncate">
                     {t.last ? (t.last.kind === "system" ? t.last.text : t.last.imageUrl ? "รูปภาพ" : t.last.text) : "ยังไม่มีข้อความ"}
@@ -124,7 +170,7 @@ export function ChatPanel() {
               <span className="chat-thread-meta">{t.unread > 0 && <b className="badge-count">{t.unread}</b>}</span>
             </button>
           ))}
-          {!visible.length && (
+          {!visible.length && !(role === "student" && roleFilter === "teacher" && noTeacherChat && !q) && (
             <EmptyState icon="chat" hint="เมื่อคุณแชทกับร้านค้าหรือลูกค้า ห้องสนทนาจะปรากฏที่นี่">
               ยังไม่มีห้องแชท
             </EmptyState>
@@ -155,6 +201,11 @@ function SystemRoom({ thread, onBack }) {
   const ctx = Q();
   const endRef = useRef(null);
   const [openKey, setOpenKey] = useState(null);
+  // v111: ปิดห้องระบบก่อนไปเรื่องอื่น กลับมาแท็บข้อความแล้วไม่เจอหน้าต่างแชทค้าง
+  const openFrom = (n) => {
+    ctx.setChat(null);
+    openNotification(ctx, n);
+  };
   // v109: แจ้งเตือนเรื่องเดียวกัน (ชนิด + หัวข้อเดียวกัน) รวมเป็นการ์ดเดียว เรียงตามอันล่าสุดของแต่ละกลุ่ม
   const groups = useMemo(() => {
     const by = new Map();
@@ -187,7 +238,7 @@ function SystemRoom({ thread, onBack }) {
           const open = openKey === g.key;
           return (
             <div className="sys-card" key={g.key}>
-              <button type="button" className="sys-card-main" onClick={() => (many ? setOpenKey(open ? null : g.key) : openNotification(ctx, n))} aria-expanded={many ? open : undefined}>
+              <button type="button" className="sys-card-main" onClick={() => (many ? setOpenKey(open ? null : g.key) : openFrom(n))} aria-expanded={many ? open : undefined}>
                 <span className="sys-card-icon" aria-hidden="true">
                   <Icon name={notificationIcon(n)} size={18} />
                 </span>
@@ -204,7 +255,7 @@ function SystemRoom({ thread, onBack }) {
                 <ul className="sys-card-list">
                   {[...g.items].reverse().map((it) => (
                     <li key={it.id}>
-                      <button type="button" onClick={() => openNotification(ctx, it)}>
+                      <button type="button" onClick={() => openFrom(it)}>
                         <span className="truncate">{it.text || it.title}</span>
                         <small>{timeAgo(it.date)}</small>
                       </button>
@@ -427,6 +478,17 @@ function AppointmentBar({ thread, activeOrder }) {
   const [time, setTime] = useState(shown?.time && timeValues.includes(shown.time) ? shown.time : shown?.time ? CUSTOM_OPTION : "12:00");
   const [customTime, setCustomTime] = useState(shown?.time && !timeValues.includes(shown.time) ? shown.time : "");
 
+  // v111: เปิดฟอร์มแก้ไขทุกครั้ง ดึงค่านัดล่าสุดมาใส่ใหม่ (เดิมค้างค่าตอนเปิดห้อง)
+  const startEdit = () => {
+    const l = shown?.location;
+    const t = shown?.time;
+    setLoc(l && locationOptions.includes(l) ? l : l ? CUSTOM_OPTION : locationOptions[0]);
+    setCustomLoc(l && !locationOptions.includes(l) ? l : "");
+    setTime(t && timeValues.includes(t) ? t : t ? CUSTOM_OPTION : "12:00");
+    setCustomTime(t && !timeValues.includes(t) ? t : "");
+    setEditing(true);
+  };
+
   const sideOf = (uid) => (uid === thread.buyerId ? "buyer" : "shop");
   const mySide = thread.as === "shop" ? "shop" : "buyer";
   const waitingForMe = appt && !appt.confirmed && sideOf(appt.proposedBy) !== mySide;
@@ -453,7 +515,7 @@ function AppointmentBar({ thread, activeOrder }) {
                   <Icon name="pin" size={15} /> <strong>{shown.location}</strong>
                 </span>
                 <span className="appt-chip">
-                  <Icon name="clock" size={15} /> {timeLabel(shown.time)} น.
+                  <Icon name="clock" size={15} /> {timeText(shown.time)}
                 </span>
                 {appt?.confirmed && <StatusChip color="green">ยืนยันแล้ว</StatusChip>}
                 {waitingForOther && <StatusChip color="yellow">รออีกฝ่ายยืนยัน</StatusChip>}
@@ -477,7 +539,7 @@ function AppointmentBar({ thread, activeOrder }) {
                 ยืนยันนัดรับ
               </Button>
             )}
-            <Button variant="outline small" onClick={() => setEditing(true)}>
+            <Button variant="outline small" onClick={startEdit}>
               {shown && !shown.fromOrder ? "แก้ไขนัดรับ" : "นัดรับของ"}
             </Button>
           </div>

@@ -2,16 +2,25 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // รูปโปรไฟล์ / โลโก้ร้าน / รูปสินค้าสำรอง แบบตัวอักษรย่อ (แทนอีโมจิเดิม)
 
-const PREFIXES = /^(คุณครู|ครู|คุณ|ร้าน|ชมรม)\s*/;
-const LEADING_VOWELS = /^[เแโใไ]/;
+const PREFIXES = /^(คุณครู|ครู|อาจารย์|อ\.|คุณ|ร้าน|ชมรม)\s*/;
+// v111: ตัดอักขระที่มองไม่เห็น (zero-width, BOM) ออกก่อน · ชื่อที่มีตัวไทยใช้พยัญชนะไทยตัวแรกเสมอ
+// (กันกรณี "ครูพลอย" แสดงเป็นตัวอังกฤษ เช่น W เมื่อชื่อมีอักษรละตินหรืออักขระแปลกปนอยู่ข้างหน้า)
+const INVISIBLE = /[\u200B-\u200D\u2060\uFEFF]/g;
+const THAI_CONSONANT = /[\u0E01-\u0E2E]/;
+const LETTER = /[\p{L}\p{N}]/u;
 
 /** ตัวอักษรย่อจากชื่อ: "ครูพลอย" → "พ", "เบล" → "บ", "mint" → "M" */
 export function initialOf(name = "") {
-  let s = String(name).trim();
-  const stripped = s.replace(PREFIXES, "");
-  if (stripped) s = stripped;
-  s = s.replace(LEADING_VOWELS, "");
-  const ch = Array.from(s)[0] || "?";
+  let s = String(name ?? "").replace(INVISIBLE, "").trim();
+  for (let i = 0; i < 2; i++) {
+    const stripped = s.replace(PREFIXES, "");
+    if (!stripped || stripped === s) break;
+    s = stripped;
+  }
+  const chars = Array.from(s);
+  const thai = chars.find((ch) => THAI_CONSONANT.test(ch));
+  if (thai) return thai;
+  const ch = chars.find((c) => LETTER.test(c)) || "?";
   return ch.toUpperCase();
 }
 

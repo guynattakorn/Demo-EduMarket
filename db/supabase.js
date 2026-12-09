@@ -58,16 +58,8 @@ function getLocalState() {
   }
   try {
     const raw = fs.readFileSync(LOCAL_DB_PATH, 'utf8').replace(/^\uFEFF/, '');
-    const parsed = JSON.parse(raw);
-    if (!parsed.marketPromosV1 && Array.isArray(parsed.promotions)) {
-      if (parsed.promotions.length === 0) {
-        const { addSamplePromotions } = require('./seed-data');
-        if (typeof addSamplePromotions === 'function') addSamplePromotions(parsed);
-      }
-      parsed.marketPromosV1 = true;
-      saveLocalState(parsed);
-    }
-    return parsed;
+    // v111: ไม่เติมโปรโมชันตัวอย่างอีกแล้ว ข้อมูลมีเท่าที่บันทึกไว้จริง
+    return JSON.parse(raw);
   } catch (e) {
     const seed = getSeedData();
     fs.writeFileSync(LOCAL_DB_PATH, JSON.stringify(seed, null, 2), 'utf8');
@@ -331,8 +323,8 @@ const TABLES = [
   {
     key: 'shopReports', table: 'shop_reports', level: 5, order: ['created_at', false],
     toRow: (r) => ({
-      id: String(r.id), shop_id: r.shopId || null, reporter_id: r.reporterId || null, reason: r.reason || '',
-      detail: r.detail || '', status: r.status || 'open', resolved_by: r.resolvedBy || null, resolved_at: r.resolvedAt || null, created_at: iso(r.date || r.createdAt),
+      id: String(r.id), shop_id: r.shopId || null, reporter_id: r.by || r.reporterId || null, reason: r.reason || '',
+      detail: r.detail || '', status: r.status || 'open', resolved_by: r.closedBy || r.resolvedBy || null, resolved_at: r.closedAt || r.resolvedAt || null, created_at: iso(r.date || r.createdAt),
     }),
     fromRow: (r) => ({
       id: r.id, shopId: r.shop_id, reporterId: r.reporter_id, reason: r.reason, detail: r.detail,
@@ -437,8 +429,12 @@ async function upsertTable(def, items) {
   }
   if (error && isMissingColumn(error) && def.legacy) {
     warnOnce('cols:' + def.table, `[Supabase] "${def.table}" is missing new columns — syncing basic fields only. Run supabase/upgrade-phase1-8.sql`);
-    const legacyRows = rows.map((r) => Object.fromEntries(def.legacy.map((c) => [c, r[c]])));
+    // v111: คงคอลัมน์ extra ไว้ด้วย ฟิลด์ใหม่จะได้ไม่หายตอนตารางยังไม่มีคอลัมน์ครบ
+    const legacyRows = rows.map((r) => ({ ...Object.fromEntries(def.legacy.map((c) => [c, r[c]])), ...(r.extra ? { extra: r.extra } : {}) }));
     ({ error } = await supabase.from(def.table).upsert(legacyRows, { onConflict: 'id' }));
+    if (error && isMissingColumn(error) && /extra/.test(error.message || '')) {
+      ({ error } = await supabase.from(def.table).upsert(legacyRows.map(({ extra, ...r }) => r), { onConflict: 'id' }));
+    }
   }
   if (error) {
     if (isMissingTable(error)) warnOnce('write:' + def.table, `[Supabase] Table "${def.table}" not found — run supabase/upgrade-phase1-8.sql`);

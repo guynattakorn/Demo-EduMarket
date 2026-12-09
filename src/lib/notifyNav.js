@@ -46,7 +46,12 @@ export function openNotification(ctx, n) {
       if (n.peerId) return openChat({ peerId: n.peerId });
       break;
     case "assignment":
-      setTab(role === "teacher" ? "classroom" : "lessons");
+      // v111: ครูเปิดหน้าตรวจงาน (WorkDetail) ในห้องเรียน · นักเรียนเปิดหน้าส่งงาน
+      if (role === "teacher") {
+        ctx.setClassFocus?.({ section: "work", assignmentId: n.targetId });
+        return setTab("classroom");
+      }
+      setTab("lessons");
       return setModal({ type: "assignment", id: n.targetId });
     case "content":
       setTab(role === "teacher" ? "classroom" : "lessons");

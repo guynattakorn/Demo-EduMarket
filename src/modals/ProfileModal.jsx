@@ -3,14 +3,18 @@
 // โปรไฟล์ที่ใช้อยู่: แตะรูปโปรไฟล์มุมขวาบน → เห็นว่าเข้าระบบเป็นใคร แล้วค่อยออกจากระบบ
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { useState } from "react";
-import { Button } from "../components/ui.jsx";
+import { Button, Icon } from "../components/ui.jsx";
 import { cleanPhone, formatPhone, isPhone } from "../lib/phone.js";
 import { Q } from "../state/context.js";
+import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 
 const ROLE = { student: "นักเรียน", teacher: "ครู", admin: "แอดมิน" };
 
 export function ProfileModal() {
-  const { data, user, role, logout, dispatch, toast } = Q();
+  const { data, user, role, logout, dispatch, toast, setModal } = Q();
+  // v111: ปุ่มเข้า "คำสั่งซื้อของฉัน" + จำนวนที่ยังดำเนินการอยู่
+  const myOrders = (data.orders || []).filter((o) => o.buyer === user?.id);
+  const activeOrders = myOrders.filter((o) => ACTIVE_ORDER_STATUSES.includes(o.status)).length;
   // v63: เบอร์โทร (ใช้กับปุ่มโทรในแชท) แก้ได้ที่นี่
   const [phone, setPhone] = useState(cleanPhone(user?.phone));
   const changed = phone !== cleanPhone(user?.phone);
@@ -49,6 +53,13 @@ export function ProfileModal() {
             </li>
           ))}
         </ul>
+      )}
+      {role === "student" && (
+        <button type="button" className="prof-orders" onClick={() => setModal({ type: "orders" })}>
+          <span>คำสั่งซื้อของฉัน</span>
+          {activeOrders > 0 && <b className="prof-orders-badge tabular">{activeOrders}</b>}
+          <Icon name="chevronRight" size={18} />
+        </button>
       )}
       <form className="prof-phone" onSubmit={savePhone}>
         <label htmlFor="prof-phone">เบอร์โทรศัพท์</label>

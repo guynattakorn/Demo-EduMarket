@@ -151,7 +151,7 @@ export const TEACHER_ARTICLES = {
           ["lens", "t-amb", "ต่างกันเพราะอะไร"],
           ["flag", "t-lime", "รอบหน้าเปลี่ยนอะไร"],
         ],
-        cap: "สี่คำถามที่ใช้ได้ทุกรอบ ตรงกับหน้า Learning Loop ในร้านของฉัน",
+        cap: "สี่คำถามที่ใช้ได้ทุกรอบ ตรงกับหน้าสรุปผลในร้านของฉัน",
       },
       { t: "h", x: "อย่าดูแค่ยอดขาย" },
       {
@@ -172,7 +172,7 @@ export const TEACHER_ARTICLES = {
       { t: "tip", x: "เปลี่ยนแค่ 1 อย่างต่อรอบ ถ้าเปลี่ยนทั้งราคาและจำนวนพร้อมกัน จะไม่รู้ว่าอะไรได้ผล" },
     ],
     homework: {
-      q: "เปิด Learning Loop ในร้านของฉัน ดูผลรอบล่าสุดของสินค้า 1 ชิ้น แล้วเขียนบันทึก",
+      q: "เปิดสรุปผลในร้านของฉัน ดูผลรอบล่าสุดของสินค้า 1 ชิ้น แล้วเขียนบันทึก",
       due: "2026-12-21",
       steps: ["คาดไว้ว่าอย่างไร", "เกิดอะไรจริง", "ทำไมถึงต่างกัน", "รอบหน้าร้านเราจะเปลี่ยน 1 อย่าง คืออะไร"],
     },
@@ -191,10 +191,10 @@ export const CATEGORY_COVER = {
 export function articleOf(content) {
   const known = TEACHER_ARTICLES[content.id];
   if (known && !content.editedAt) {
-    // อาจารย์แก้แค่ชื่อ/หมวด/การบ้าน: เนื้อหาบทความกับรูปเดิมยังอยู่
+    // อาจารย์แก้แค่ชื่อ/หมวด: เนื้อหาบทความกับรูปเดิมยังอยู่
+    // v111: การบ้านและวันกำหนดส่งอ่านจากข้อมูลจริงเท่านั้น (c.homework, c.hwDue) ไม่เติมโจทย์หรือวันส่งตัวอย่างให้
     const hw = content.homework?.trim();
-    const homework = hw ? { q: hw, steps: hw === known.homework.q ? known.homework.steps : [], due: known.homework.due } : { ...known.homework };
-    if (content.hwDue !== undefined) homework.due = content.hwDue;
+    const homework = hw ? { q: hw, steps: hw === known.homework?.q ? known.homework.steps : [], due: content.hwDue || "" } : null;
     return { ...known, image: known.blocks.find((b) => b.t === "img")?.src || "", homework };
   }
   const paras = (content.body || "")

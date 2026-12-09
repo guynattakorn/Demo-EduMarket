@@ -109,7 +109,7 @@ export function RelistModal({ productId }) {
       <Button variant="black full" icon="refresh" disabled={busy || !form.price || form.qty === ""}>
         ลงขายรอบที่ {now + 1}
       </Button>
-      <p className="rl-note">ผลของรอบที่ {now} ยังดูได้ในร้านของฉัน → Learning Loop → บันทึกรอบขาย</p>
+      <p className="rl-note">ผลของรอบที่ {now} ยังดูได้ในร้านของฉัน → สรุปผล</p>
     </form>
   );
 }

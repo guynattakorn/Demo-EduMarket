@@ -171,3 +171,46 @@ export function MarketPage({ shop, product }) {
     </div>
   );
 }
+
+/** v110: หน้าสรุปผลสินค้า บล็อก "เทียบกับร้านอื่น" — ตารางเรา vs ร้านอื่น (ข้อเท็จจริงล้วน ไม่มีคำแนะนำ) */
+export function marketRows(a) {
+  if (!a) return [];
+  return ROWS.map((r) => ({ ...r, b: a.benchmarks.find((b) => b.key === r.key) }))
+    .filter((r) => r.b)
+    .map((r) => ({ ...r, v: verdictOf(r.b) }));
+}
+
+export function MarketCompare({ a }) {
+  const rows = marketRows(a);
+  if (!rows.length) return <p className="lp-muted lp-empty">ยังไม่มีร้านอื่นให้เทียบ</p>;
+  const has = (x) => x !== null && x !== undefined && Number.isFinite(Number(x));
+  return (
+    <>
+      <div className="lp-table" role="table" aria-label="เทียบกับร้านอื่น">
+        <div className="lp-tr is-h" role="row">
+          <span role="columnheader" />
+          <span role="columnheader">เรา</span>
+          <span role="columnheader">ร้านอื่น</span>
+        </div>
+        {rows.map((r) => (
+          <div className="lp-tr" role="row" key={r.key}>
+            <span className="lp-td-l" role="cell">
+              <Icon name={r.icon} size={18} />
+              <span>
+                {r.label(a.unit)}
+                <b className={"lp-verdict v-" + r.v.tone}>{r.v.text}</b>
+              </span>
+            </span>
+            <strong className={"tabular v-" + r.v.tone} role="cell">
+              {has(r.b.ours) ? r.show(r.b.ours, a.unit) : "–"}
+            </strong>
+            <span className="tabular lp-muted" role="cell">
+              {has(r.b.median) ? r.show(r.b.median, a.unit) : "–"}
+            </span>
+          </div>
+        ))}
+      </div>
+      <LoopNote>ร้านอื่น = ค่ากลางของสินค้าใน{a.group.label} · ยอดขายนับรวมทุกรอบ</LoopNote>
+    </>
+  );
+}

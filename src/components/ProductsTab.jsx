@@ -100,16 +100,20 @@ function PromoRow({ promo }) {
     promo.expiresAt ? `ถึง ${Pt(promo.expiresAt)}` : "",
   ].filter(Boolean);
   const icon = PROMO_TYPES.find(([t]) => t === promo.type)?.[2] || "%";
+  // v111: แตะโปรเพื่อแก้ไข
+  const edit = () => setModal({ type: "promoForm", shopId: promo.shopId, promoType: promo.type, id: promo.id });
   return (
     <div className={"pt-prow t-" + promo.type + (on && !expired && !full ? "" : " is-off")}>
-      <span className="pt-pbadge" aria-hidden="true">
-        {icon === "%" ? "%" : <Icon name={icon} size={18} />}
-      </span>
-      <span className="pt-txt">
-        <strong className="truncate">{promo.title}</strong>
-        <span className="pt-meta line-clamp-2">{detail.join(" · ")}</span>
-        {state && <span className="pt-state">{state}</span>}
-      </span>
+      <button type="button" className="pt-pmain" onClick={edit} aria-label={"แก้ไข " + promo.title}>
+        <span className="pt-pbadge" aria-hidden="true">
+          {icon === "%" ? "%" : <Icon name={icon} size={18} />}
+        </span>
+        <span className="pt-txt">
+          <strong className="truncate">{promo.title}</strong>
+          <span className="pt-meta line-clamp-2">{detail.join(" · ")}</span>
+          {state && <span className="pt-state">{state}</span>}
+        </span>
+      </button>
       <div className="pt-side">
         <Toggle
           on={on}

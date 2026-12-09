@@ -14,7 +14,8 @@ export function ClassFormModal({ id: t }) {
     [g, h] = useState(u?.code || "BIZ" + Math.floor(1e3 + Math.random() * 9e3)),
     [p, r] = useState(
       u?.teacherId ||
-        (l === "teacher" ? a.id : e.users.find((v) => v.role === "teacher")?.id || ""),
+        // v111: ค่าเริ่มต้นเลือกเฉพาะครูที่อนุมัติแล้ว (ตรงกับตัวเลือกใน select)
+        (l === "teacher" ? a.id : e.users.find((v) => isActiveTeacher(v))?.id || ""),
     );
   return (
     <form

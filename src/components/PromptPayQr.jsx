@@ -19,6 +19,31 @@ export function PromptPayQr({ id, amount, name, shopName, image }) {
     }
   }, [id, amount]);
   const amt = Number(amount).toLocaleString("th-TH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // v111: บันทึกรูป QR ที่ร้านอัปโหลดเอง — ดึงเป็น blob ก่อน (ข้ามโดเมนแล้ว download ใช้ไม่ได้) ไม่สำเร็จค่อยเปิดรูปในแท็บใหม่
+  const saveImage = async () => {
+    const fname = `QR-${shopName || "promptpay"}-${amount}บาท`;
+    try {
+      const res = await fetch(image);
+      if (!res.ok) throw new Error("fetch");
+      const blob = await res.blob();
+      const ext = (blob.type.split("/")[1] || "png").replace("jpeg", "jpg");
+      const href = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = href;
+      a.download = `${fname}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(href), 4000);
+    } catch {
+      const a = document.createElement("a");
+      a.href = image;
+      a.download = fname;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.click();
+    }
+  };
   if (image)
     return (
       <div className="ppq">
@@ -29,6 +54,9 @@ export function PromptPayQr({ id, amount, name, shopName, image }) {
           <small className="ppq-to">{[name, maskPromptpay(id)].filter(Boolean).join(" · ")}</small>
         </div>
         <p className="ppq-demo">ใส่ยอด {amt} บาท เองตอนโอน</p>
+        <button type="button" className="ppq-save" onClick={saveImage}>
+          <Icon name="download" size={16} /> บันทึกรูป QR
+        </button>
       </div>
     );
   if (!qr) return <p className="error">ร้านนี้ยังไม่มีพร้อมเพย์ที่ใช้ได้</p>;

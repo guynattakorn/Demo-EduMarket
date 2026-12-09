@@ -4,6 +4,8 @@
 // ชื่องาน · คะแนน · เส้นคั่น · คำสั่ง (ข้อความล้วน) · ไฟล์แนบ (ภาพตัวอย่าง + ชื่อไฟล์)
 // ล่างสุดเป็นแผ่น "งานของคุณ" : วันส่ง/สถานะ · ไฟล์ที่แนบ · ปุ่ม เพิ่มงาน / ส่งงาน / ยกเลิกการส่ง
 // ไม่มีไอคอน ภาพประกอบ หรือกล่องสีเพิ่ม ใช้แค่โทนสีของแอป
+// v111: ส่งงานแบบพิมพ์ข้อความอย่างเดียวได้ · ปุ่ม "เพิ่ม" เด่น "ปิด" รอง · Enter ในช่องลิงก์ = เพิ่มลิงก์
+//       ภาพตัวอย่าง PDF เป็นป้าย PDF แทน iframe (iframe บล็อกการเลื่อนบน iOS Safari)
 import { useEffect, useRef, useState } from "react";
 import { Icon } from "../components/ui.jsx";
 import { dueLabel } from "../data/teacher-articles.js";
@@ -56,7 +58,10 @@ export function FileCard({ file, onOpen, onRemove }) {
 function Attachment({ file, onOpen }) {
   const preview =
     file.type === "pdf" ? (
-      <iframe src={file.url + "#toolbar=0&navpanes=0&scrollbar=0&view=FitH"} title="" tabIndex={-1} loading="lazy" />
+      <span className="wk-att-pdf">
+        <Icon name="file" size={30} />
+        <b>PDF</b>
+      </span>
     ) : file.type === "image" ? (
       <img src={file.url} alt="" />
     ) : file.type === "xlsx" ? (
@@ -121,6 +126,7 @@ function MyWork({ asg, onOpen, text, setText }) {
   const [link, setLink] = useState("");
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
+  const canSend = files.length > 0 || text.trim().length > 0;
 
   const save = (patch) => dispatch({ type: "WORK_SAVE", item: { id: sub?.id || St("sub"), assignmentId: asg.id, userId: user.id, date: ct(), ...patch } });
 
@@ -210,31 +216,39 @@ function MyWork({ asg, onOpen, text, setText }) {
         </>
       ) : (
         <>
-          {files.length > 0 && (
-            <input
-              className="wk-note"
-              value={text}
-              onChange={(e) => setText(e.target.value)}
-              onBlur={() => text !== (sub?.text || "") && save({ text })}
-              placeholder="ข้อความถึงครู (ไม่ใส่ก็ได้)"
-              maxLength={500}
-            />
-          )}
+          <textarea
+            className="wk-note"
+            rows={text.includes("\n") || text.length > 60 ? 3 : 1}
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            onBlur={() => text !== (sub?.text || "") && save({ text })}
+            placeholder="ข้อความถึงครู"
+            aria-label="ข้อความถึงครู"
+            maxLength={1000}
+          />
           {menu && (
             <div className="wk-menu">
               <button type="button" className="wk-menu-opt" onClick={() => fileRef.current?.click()}>
                 ไฟล์ PDF, Excel หรือรูป
               </button>
               <div className="wk-link">
-                <input value={link} onChange={(e) => setLink(e.target.value)} placeholder="วางลิงก์ https://" inputMode="url" aria-label="ลิงก์งาน" />
-                <button type="button" onClick={addLink} disabled={!link.trim()}>
+                <input
+                  value={link}
+                  onChange={(e) => setLink(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), link.trim() && addLink())}
+                  placeholder="วางลิงก์ https://"
+                  inputMode="url"
+                  enterKeyHint="done"
+                  aria-label="ลิงก์งาน"
+                />
+                <button type="button" className="wk-link-add" onClick={addLink} disabled={!link.trim()}>
                   เพิ่ม
                 </button>
               </div>
             </div>
           )}
           <input ref={fileRef} type="file" accept="application/pdf,.pdf,.xlsx,image/*" multiple hidden onChange={addFiles} />
-          <button type="button" className={"wk-btn" + (files.length ? " is-line" : "")} onClick={() => setMenu((v) => !v)} disabled={busy}>
+          <button type="button" className={"wk-btn" + (files.length || menu || canSend ? " is-line" : "")} onClick={() => setMenu((v) => !v)} disabled={busy}>
             {busy ? (
               "กำลังอัปโหลด…"
             ) : menu ? (
@@ -245,7 +259,7 @@ function MyWork({ asg, onOpen, text, setText }) {
               </>
             )}
           </button>
-          {files.length > 0 && (
+          {canSend && (
             <button type="button" className="wk-btn" onClick={turnIn} disabled={busy}>
               {late ? "ส่งงาน (เลยกำหนดแล้ว)" : "ส่งงาน"}
             </button>

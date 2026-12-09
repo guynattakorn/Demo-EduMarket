@@ -14,12 +14,13 @@ import { commentsOf } from "../lib/coaching.js";
 import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 import { Q } from "../state/context.js";
 import { na } from "../state/selectors.js";
+import { shopSales } from "../components/LearningLoop.jsx";
 import { Nt, Pt, ct } from "../utils/format.js";
 
 const TABS = [
   ["orders", "คำสั่งซื้อ"],
   ["inventory", "สินค้าและโปรโมชัน"],
-  ["insights", "Learning Loop"],
+  ["insights", "สรุปผล"],
 ];
 // ตัวกรองคำสั่งซื้อ (v51: ไม่มียกเลิก สั่งแล้วคือซื้อเลย · v48: เอาช่อง "รีวิว" ออก เพราะรีวิวร้านอยู่ในหน้าร้านด้านบนแล้ว)
 const ORDER_FILTERS = [
@@ -60,6 +61,8 @@ export function MyShopPage() {
     );
 
   const stats = na(data, shop.id);
+  // v111: ยอดขายรวมใช้แหล่งเดียวกับหน้าสรุปผล (deriveRoundMetrics) ตัวเลขตรงกันทุกหน้า
+  const sales = shopSales(data, shop);
   const products = data.products.filter((p) => p.shopId === shop.id);
   const pending = data.orders.filter((o) => o.shopId === shop.id && ACTIVE_ORDER_STATUSES.includes(o.status));
   const unreadComments = commentsOf(data, shop.id).filter((f) => !f.readAt).length;
@@ -79,7 +82,7 @@ export function MyShopPage() {
           <button type="button" className="lp-back" onClick={closeNewProduct} aria-label="กลับไปร้านของฉัน">
             <Icon name="back" size={20} />
           </button>
-          <h1>ตั้งร้านค้าใหม่</h1>
+          <h1>เพิ่มสินค้าใหม่</h1>
         </div>
         <SetupRoad shop={shop} />
       </div>
@@ -127,9 +130,9 @@ export function MyShopPage() {
           <div className="bo-stat bo-sales">
             <span className="bo-l">ยอดขายรวม</span>
             <strong className="bo-n tabular">
-              {Nt(stats.revenue)} <small>บาท</small>
+              {Nt(sales.revenue)} <small>บาท</small>
             </strong>
-            <span className="bo-s">{stats.orders ? `จาก ${Nt(stats.orders)} คำสั่งซื้อที่ส่งของแล้ว` : "ยังไม่มีคำสั่งซื้อที่ส่งของแล้ว"}</span>
+            <span className="bo-s">{sales.sold ? `ส่งของแล้ว ${Nt(sales.sold)} ชิ้น` : "ยังไม่มีคำสั่งซื้อที่ส่งของแล้ว"}</span>
           </div>
           <button type="button" className={"bo-stat bo-todo" + (pending.length ? " is-due" : "")} onClick={() => goOrders("pending")}>
             <span className="bo-l">ต้องส่งของ</span>
@@ -148,9 +151,9 @@ export function MyShopPage() {
         </span>
         <span className="lp-row-t">
           <strong>
-            สรุปผล Learning Loop{unreadComments > 0 && <b className="lp-badge tabular">ใหม่ {unreadComments}</b>}
+            สรุปผล{unreadComments > 0 && <b className="lp-badge tabular">ใหม่ {unreadComments}</b>}
           </strong>
-          <small className="truncate">ภาพรวมร้าน · สรุปรอบนี้ · ข้อมูลการขาย · คอมเมนต์ครู</small>
+          <small className="truncate">ข้อมูลร้าน · ผลของแต่ละสินค้า · คอมเมนต์ครู</small>
         </span>
         <Icon name="chevronRight" size={20} />
       </button>

@@ -3001,3 +3001,59 @@ body.lp-plain::after { background: none; }
   .pay-check-slip img { height: 110px; }
   .pay-check-btns .btn { min-height: 44px; padding: 0 14px; }
 }
+
+/* v110: หน้า "สรุปผล" (แทน Learning Loop) */
+.rs-info { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rs-info-c { display: grid; gap: 2px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2, #f4f5f2); min-width: 0; }
+.rs-info-c small { font-size: 12.5px; color: var(--muted); }
+.rs-info-c strong { font-size: 15.5px; font-weight: 800; }
+@media (max-width: 520px) { .rs-info { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.rs-plist { display: grid; gap: 10px; }
+.rs-prow { display: flex; align-items: center; gap: 14px; width: 100%; padding: 12px 14px 12px 12px; border: 0; border-radius: var(--radius); background: #fff; font: inherit; color: var(--ink); text-align: left; cursor: pointer; box-shadow: 0 1px 2px rgb(17 19 21 / 0.05); }
+.rs-prow:hover { box-shadow: 0 0 0 1.5px var(--ink) inset; }
+.rs-prow:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.rs-prow > svg { flex: none; color: var(--muted); }
+.rs-prow-img { flex: none; width: 64px; height: 64px; border-radius: 12px; object-fit: cover; }
+.rs-prow-img.is-empty { display: grid; place-items: center; background: var(--surface-2, #f4f5f2); color: var(--muted); }
+.rs-prow-t { flex: 1; min-width: 0; display: grid; gap: 3px; justify-items: start; }
+.rs-prow-t strong { font-size: 16px; font-weight: 800; max-width: 100%; }
+.rs-prow-t small { font-size: 13.5px; color: var(--muted); }
+.rs-chip { margin-top: 2px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 700; background: var(--surface-2, #f4f5f2); color: var(--ink-2); }
+.rs-chip.is-neg { background: #fdecec; }
+.rs-chip.is-pos { background: #e6f6ee; }
+.rs-chip.is-na { color: var(--muted); }
+
+.rs-facts { margin: 0; display: grid; }
+.rs-fact { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-soft); }
+.rs-fact:first-child { padding-top: 0; }
+.rs-fact:last-child { border-bottom: 0; padding-bottom: 0; }
+.rs-fact dt { font-size: 14px; color: var(--ink-2); }
+.rs-fact dd { margin: 0; font-size: 15px; font-weight: 800; text-align: right; }
+.rs-fact dd.is-na { font-weight: 600; color: var(--muted); }
+
+.rs-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.rs-stats.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.rs-stat { display: grid; gap: 2px; padding: 12px; border-radius: 12px; background: var(--surface-2, #f4f5f2); text-align: center; }
+.rs-stat strong { font-size: 18px; font-weight: 800; }
+.rs-stat strong.is-warn { color: #a15c00; }
+.rs-stat small { font-size: 12.5px; color: var(--muted); }
+
+.rs-review { display: grid; gap: 4px; }
+.rs-review + .rs-review { padding-top: 12px; border-top: 1px solid var(--border-soft); }
+.rs-review p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.rs-review-h { display: flex; align-items: center; justify-content: space-between; }
+.rs-review-h small { color: var(--muted); font-size: 12.5px; }
+.rs-stars { color: #f2a900; letter-spacing: 1px; }
+.rs-stars i { font-style: normal; color: #d9dbd4; }
+
+.rs-ai-row { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--surface-2, #f4f5f2); }
+.rs-ai-row > svg { flex: none; margin-top: 2px; }
+.rs-ai-row b { display: block; font-size: 15px; }
+.rs-ai-row p { margin: 4px 0 0; font-size: 14px; line-height: 1.6; color: var(--ink-2); }
+.rs-ai .lp-card { border: 1.5px solid #d6f37a; }
+.rs-fact dt { flex: none; white-space: nowrap; }
+
+/* v111: หน้ารอโหลดข้อมูลจากเซิร์ฟเวอร์ (ไม่มีข้อมูลจำลองแล้ว) */
+.app-loading { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; color: var(--muted); }
+.app-loading p { margin: 0; font-size: 15px; }

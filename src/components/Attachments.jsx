@@ -32,6 +32,12 @@ export function AttachmentList({ items }) {
             <span className="attach-kind">Excel</span>
             <span className="truncate">{a.title}</span>
           </a>
+        ) : a.type === "link" ? (
+          // v111: ลิงก์ทั่วไป (ไม่ใช่ Canva) เปิดในแท็บใหม่
+          <a className="attach-btn link" href={a.url} target="_blank" rel="noopener noreferrer" key={a.id}>
+            <span className="attach-kind">ลิงก์</span>
+            <span className="truncate">{a.title}</span>
+          </a>
         ) : a.type === "image" ? (
           <button className="attach-btn image" onClick={() => setModal({ type: "image", src: a.url, alt: a.title })} key={a.id}>
             <Icon name="image" size={16} /> <span className="truncate">{a.title || "รูปภาพ"}</span>
@@ -47,10 +53,12 @@ export function AttachmentList({ items }) {
   );
 }
 
-/** ตัวแก้ไขรายการสื่อแนบในฟอร์มของครู */
-export function AttachmentEditor({ value, onChange }) {
+/** ตัวแก้ไขรายการสื่อแนบในฟอร์มของครู
+ *  v111: onBusy(true/false) แจ้งฟอร์มแม่ตอนกำลังอัปโหลด (ปิดปุ่มส่งไว้ก่อน) · แนบลิงก์ได้ทั้ง Canva และลิงก์ https ทั่วไป */
+export function AttachmentEditor({ value, onChange, onBusy = null }) {
   const { toast } = Q();
-  const [uploading, setUploading] = useState(false);
+  const [uploading, setUploadingRaw] = useState(false);
+  const setUploading = (v) => (setUploadingRaw(v), onBusy?.(v));
   const [canvaOpen, setCanvaOpen] = useState(false);
   const [canvaTitle, setCanvaTitle] = useState("");
   const [canvaUrl, setCanvaUrl] = useState("");
@@ -78,12 +86,18 @@ export function AttachmentEditor({ value, onChange }) {
       toast(`แนบไฟล์แล้ว ${added.length} ไฟล์`);
     }
   };
-  const addCanva = () => {
-    if (!isCanvaUrl(canvaUrl)) return toast("ใส่ลิงก์ Canva ที่ขึ้นต้นด้วย https://www.canva.com/");
-    onChange([...items, { id: St("att"), type: "canva", title: canvaTitle.trim() || "สไลด์ Canva", url: canvaUrl.trim() }]);
+  const closeLink = () => {
     setCanvaTitle("");
     setCanvaUrl("");
     setCanvaOpen(false);
+  };
+  const addCanva = () => {
+    const url = canvaUrl.trim();
+    if (!/^https:\/\/\S+$/i.test(url)) return toast("ใส่ลิงก์ที่ขึ้นต้นด้วย https://");
+    const canva = isCanvaUrl(url);
+    const title = canvaTitle.trim() || (canva ? "สไลด์ Canva" : url.replace(/^https:\/\//i, "").slice(0, 60));
+    onChange([...items, { id: St("att"), type: canva ? "canva" : "link", title, url }]);
+    closeLink();
   };
 
   return (
@@ -93,7 +107,7 @@ export function AttachmentEditor({ value, onChange }) {
         <ul className="attach-editor-list">
           {items.map((a) => (
             <li key={a.id}>
-              <span className={"attach-kind " + a.type}>{a.type === "pdf" ? "PDF" : a.type === "xlsx" ? "Excel" : a.type === "canva" ? "Canva" : "รูป"}</span>
+              <span className={"attach-kind " + a.type}>{a.type === "pdf" ? "PDF" : a.type === "xlsx" ? "Excel" : a.type === "canva" ? "Canva" : a.type === "link" ? "ลิงก์" : "รูป"}</span>
               <span className="truncate">{a.title}</span>
               <button type="button" className="team-remove" aria-label={"ลบ " + a.title} onClick={() => onChange(items.filter((x) => x.id !== a.id))}>
                 <Icon name="close" size={14} />
@@ -107,17 +121,29 @@ export function AttachmentEditor({ value, onChange }) {
           <Icon name="file" size={16} /> {uploading ? "กำลังอัปโหลด…" : "อัปโหลดไฟล์จากเครื่อง (PDF / Excel)"}
           <input type="file" accept="application/pdf,.pdf,.xlsx" multiple hidden onChange={addPdf} disabled={uploading} />
         </label>
-        <Button type="button" variant="outline small" icon="link" onClick={() => setCanvaOpen(!canvaOpen)}>
-          แนบลิงก์ Canva
+        <Button type="button" variant="outline small" icon="link" onClick={() => (canvaOpen ? closeLink() : setCanvaOpen(true))} aria-expanded={canvaOpen}>
+          แนบลิงก์
         </Button>
       </div>
       {canvaOpen && (
         <div className="canva-form">
-          <input value={canvaTitle} onChange={(e) => setCanvaTitle(e.target.value)} placeholder="ชื่อสื่อ เช่น สไลด์ต้นทุนคงที่" aria-label="ชื่อสื่อ Canva" maxLength={60} />
-          <input value={canvaUrl} onChange={(e) => setCanvaUrl(e.target.value)} placeholder="https://www.canva.com/design/.../view" aria-label="ลิงก์ Canva" inputMode="url" />
-          <Button type="button" variant="black small" onClick={addCanva} disabled={!canvaUrl.trim()}>
-            เพิ่มลิงก์
-          </Button>
+          <input value={canvaTitle} onChange={(e) => setCanvaTitle(e.target.value)} placeholder="ชื่อลิงก์ (ไม่บังคับ)" aria-label="ชื่อลิงก์" maxLength={60} />
+          <input
+            value={canvaUrl}
+            onChange={(e) => setCanvaUrl(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), canvaUrl.trim() && addCanva())}
+            placeholder="https://"
+            aria-label="ลิงก์"
+            inputMode="url"
+          />
+          <div className="canva-acts">
+            <Button type="button" variant="outline small" onClick={closeLink}>
+              ยกเลิก
+            </Button>
+            <Button type="button" variant="black small" onClick={addCanva} disabled={!canvaUrl.trim()}>
+              เพิ่มลิงก์
+            </Button>
+          </div>
         </div>
       )}
     </div>

@@ -3,7 +3,8 @@
 // งานที่อาจารย์มอบหมาย แบบ Google Classroom: งานของนักเรียน (submission) มีไฟล์ที่แนบ + ข้อความถึงครู
 // turnedIn === false คือแนบไฟล์ไว้แต่ยังไม่กดส่ง (ครูยังไม่เห็น) งานเก่าที่ไม่มีช่องนี้ถือว่าส่งแล้ว
 
-const endOfDay = (due) => new Date(`${due}T23:59:59`).getTime();
+// v111: due อาจเป็น ISO เต็ม (2026-12-14T00:00:00.000Z) ตัดเหลือวันที่ก่อน กัน Invalid Date
+const endOfDay = (due) => new Date(`${String(due).slice(0, 10)}T23:59:59`).getTime();
 
 export const workOf = (data, assignmentId, userId) => data.submissions.find((s) => s.assignmentId === assignmentId && s.userId === userId);
 export const isTurnedIn = (sub) => Boolean(sub) && sub.turnedIn !== false;

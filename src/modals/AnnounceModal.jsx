@@ -3,7 +3,8 @@
 // v102: ประกาศแบบ Google Classroom: แนบรูปได้สูงสุด 6 รูป + ไฟล์ PDF / Excel / ลิงก์ Canva · แก้ไขประกาศเดิมได้ (id)
 //       ห้องที่ยังไม่มีนักเรียนก็โพสต์เตรียมไว้ได้ (นักเรียนที่เข้าห้องทีหลังจะเห็น)
 //       ใช้ทั้งในหน้าต่าง (AnnounceModal) และกล่องโพสต์ด้านบนแท็บสตรีม (AnnounceForm)
-import { useState } from "react";
+// v111: กันกดโพสต์ซ้ำ + ปิดปุ่มโพสต์ระหว่างอัปโหลดไฟล์แนบ
+import { useRef, useState } from "react";
 import { AttachmentEditor, AttachmentList } from "../components/Attachments.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
@@ -23,6 +24,8 @@ export function AnnounceForm({ classId, id = null, onDone, onCancel = null, auto
   const [images, setImages] = useState(existing?.images || []);
   const [attachments, setAttachments] = useState(existing?.attachments || []);
   const [busy, setBusy] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const sent = useRef(false);
 
   const addImages = async (e) => {
     const files = [...(e.target.files || [])].slice(0, MAX_IMAGES - images.length);
@@ -44,7 +47,8 @@ export function AnnounceForm({ classId, id = null, onDone, onCancel = null, auto
 
   const submit = (e) => {
     e.preventDefault();
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || uploading || sent.current) return;
+    sent.current = true;
     const item = { id: existing?.id || St("ann"), classId: cid, teacherId: existing?.teacherId || user.id, title: title.trim(), text: text.trim(), images, attachments, date: existing?.date || ct() };
     if (existing) item.editedAt = ct();
     dispatch({ type: "ANNOUNCE", item });
@@ -55,7 +59,7 @@ export function AnnounceForm({ classId, id = null, onDone, onCancel = null, auto
   return (
     <form className="stack announce-form" onSubmit={submit}>
       <p className="hint">
-        {cls?.name} · {count ? `${count} คน` : "ยังไม่มีนักเรียนในห้อง โพสต์เตรียมไว้ได้"}
+        {cls?.name} · {count ? `${count} คน` : "ยังไม่มีนักเรียนในห้อง"}
       </p>
       <Field label="หัวข้อ (ไม่บังคับ)">
         <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} />
@@ -84,14 +88,14 @@ export function AnnounceForm({ classId, id = null, onDone, onCancel = null, auto
           </label>
         )}
       </div>
-      <AttachmentEditor value={attachments} onChange={setAttachments} />
+      <AttachmentEditor value={attachments} onChange={setAttachments} onBusy={setUploading} />
       <div className="ann-acts">
         {onCancel && (
           <Button type="button" variant="outline" onClick={onCancel}>
             ยกเลิก
           </Button>
         )}
-        <Button variant="black" disabled={!text.trim() || busy}>
+        <Button variant="black" disabled={!text.trim() || busy || uploading}>
           {existing ? "บันทึก" : "โพสต์ประกาศ"}
         </Button>
       </div>
