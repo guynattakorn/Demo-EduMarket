@@ -683,6 +683,8 @@ function reduce(state, action) {
     case "APPOINTMENT_SET": {
       const { threadKey, shopId, buyerId, location, time, user } = action;
       if (!String(location || "").trim() || !String(time || "").trim()) return state;
+      // v112: ห้องแชทต้องมีผู้ซื้อเสมอ (กันข้อความนัดรับหลุดไปห้อง shop:x:null)
+      if (!shopId || !buyerId || threadKey !== shopThreadKey(shopId, buyerId)) return state;
       const appt = a.chatAppointments.find((x) => x.threadKey === threadKey);
       const next = { threadKey, shopId, buyerId, location: location.trim(), time: time.trim(), proposedBy: user, confirmed: false, confirmedBy: null, updatedAt: ct() };
       appt ? Object.assign(appt, next) : a.chatAppointments.push({ id: St("appt"), ...next });
@@ -695,6 +697,7 @@ function reduce(state, action) {
         senderName: userName(user),
         kind: "system",
         appt: "proposal", // v111: แชทแสดงเป็นการ์ดนัดรับ มีปุ่มยืนยันให้อีกฝ่าย
+        to: user === buyerId ? shopById(shopId)?.members.find((m) => m !== user) || null : buyerId,
         text: `เสนอนัดรับ: ${location.trim()} \xB7 ${timeLabel(time.trim())} น.`,
         date: ct(),
       });
@@ -739,6 +742,7 @@ function reduce(state, action) {
         senderName: userName(action.user),
         kind: "system",
         appt: "confirmed",
+        to: action.user === appt.buyerId ? appt.proposedBy : appt.buyerId,
         text: `ยืนยันนัดรับแล้ว: ${appt.location}${appt.time ? ` \xB7 ${timeLabel(appt.time)} น.` : ""}`,
         date: ct(),
       });

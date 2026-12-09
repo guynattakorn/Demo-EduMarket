@@ -242,6 +242,8 @@ const TABLES = [
       return out;
     },
     legacy: ['id', 'user_id', 'title', 'text', 'type', 'is_read', 'created_at'],
+    // v112: ตารางบนเว็บจริงยังไม่มีคอลัมน์เป้าหมาย → เก็บซ้ำใน extra กันหาย (กดแจ้งเตือนแล้วเปิดแชทผิดห้อง)
+    keepInExtra: ['targetType', 'targetId', 'shopId', 'buyerId', 'threadKey', 'peerId'],
   },
   {
     key: 'messages', table: 'messages', level: 5, order: ['created_at', true],
@@ -257,6 +259,8 @@ const TABLES = [
       return out;
     },
     legacy: ['id', 'from_user_id', 'to_user_id', 'text', 'created_at'],
+    // v112: ห้องแชท/ชนิดข้อความต้องไม่หาย แม้ตารางจะยังไม่มีคอลัมน์ครบ (ข้อความนัดรับเคยหลุดไปห้อง shop:x:null)
+    keepInExtra: ['threadKey', 'shopId', 'buyerId', 'kind', 'senderName', 'imageUrl', 'contextProductId', 'contextOrderId'],
   },
   {
     key: 'assignments', table: 'assignments', level: 5,
@@ -346,6 +350,7 @@ function rowWithExtra(def, item) {
     if (v === undefined || (def.noExtra && def.noExtra.includes(k))) continue;
     if (JSON.stringify(back[k]) !== JSON.stringify(v)) extra[k] = v;
   }
+  for (const k of def.keepInExtra || []) if (item[k] !== undefined && item[k] !== null) extra[k] = item[k];
   row.extra = extra;
   return row;
 }
@@ -354,6 +359,12 @@ const readRow = (def, row) => ({ ...def.fromRow(row), ...(row.extra && typeof ro
 /** ข้อมูลระดับแอปที่ไม่ใช่แถวของตาราง (รอบขาย Learning Loop, ป้ายว่าเติมข้อมูลตัวอย่างแล้ว) -> ตาราง app_state */
 const NOT_META = new Set(['schema', 'progress', 'deletedRecords', ...TABLES.map((t) => t.key)]);
 const metaKeys = (state) => Object.keys(state || {}).filter((k) => !NOT_META.has(k));
+// v112: ตารางที่อ่าน/เขียนไม่ได้ (เช่น chat_appointments ยังไม่ถูกสร้างบน Supabase) → เก็บทั้งชุดไว้ใน app_state แทน
+const FALLBACK_PREFIX = '__table_';
+// ใช้กับทุกตารางที่ "ยังไม่ถูกสร้าง" (promotions, announcements, chat_appointments, shop_feedback บนเว็บจริงตอนนี้)
+const brokenTables = new Set();
+// ตารางที่สร้างแล้วแต่ยังมีชุดสำรองค้างใน app_state → ย้ายเข้าตารางตอนบันทึกครั้งถัดไป แล้วลบชุดสำรอง
+const pendingMove = new Set();
 
 const isMissingTable = (error) =>
   error && (error.code === '42P01' || error.code === 'PGRST205' || /does not exist|could not find the table/i.test(error.message || ''));
@@ -396,8 +407,12 @@ async function getState() {
     }
 
     const state = { schema: 2, progress: {} };
+    // v112: ตรวจใหม่ทุกครั้งที่โหลด (รัน SQL สร้างตารางแล้ว instance ที่ยังเปิดอยู่ต้องเลิกใช้ชุดสำรองทันที)
+    brokenTables.clear();
+    pendingMove.clear();
     for (const t of TABLES) {
       const { data, error } = byKey[t.key];
+      if (error && isMissingTable(error)) brokenTables.add(t.key);
       if (error) {
         if (isMissingTable(error)) warnOnce('read:' + t.table, `[Supabase] Table "${t.table}" not found — run supabase/upgrade-phase1-8.sql`);
         else console.warn(`[Supabase] Could not read ${t.table}:`, error.message);
@@ -409,7 +424,22 @@ async function getState() {
     });
     if (metaRes.error) warnOnce('read:app_state', '[Supabase] Table "app_state" not found — run supabase/upgrade-v79-extra.sql (รอบขายและป้ายข้อมูลตัวอย่างจะไม่ถูกเก็บ)');
     (metaRes.data || []).forEach((row) => {
-      if (row.key && !NOT_META.has(row.key)) state[row.key] = row.value;
+      if (!row.key) return;
+      if (row.key.startsWith(FALLBACK_PREFIX)) {
+        // v112: รวมแถวจากตารางกับชุดสำรองใน app_state (ชุดสำรองใหม่กว่าเมื่อเขียนตารางไม่ได้)
+        const key = row.key.slice(FALLBACK_PREFIX.length);
+        if (!Array.isArray(row.value) || !Array.isArray(state[key])) return;
+        if (!brokenTables.has(key)) pendingMove.add(key);
+        const idOf = (x) => String(x.id || x.threadKey);
+        const merged = new Map(state[key].map((x) => [idOf(x), x]));
+        row.value.forEach((x) => {
+          const cur = merged.get(idOf(x));
+          if (!cur || String(x.updatedAt || '') > String(cur.updatedAt || '')) merged.set(idOf(x), x);
+        });
+        state[key] = [...merged.values()];
+        return;
+      }
+      if (!NOT_META.has(row.key)) state[row.key] = row.value;
     });
     return state;
   } catch (err) {
@@ -420,7 +450,31 @@ async function getState() {
 
 async function upsertTable(def, items) {
   if (!Array.isArray(items) || items.length === 0) return;
-  const rows = items.map((it) => rowWithExtra(def, it));
+  let error = await writeRows(def, items, items.map((it) => rowWithExtra(def, it)));
+  // v112: ตาราง orders บนเว็บจริงยังใช้กติกาสถานะเก่า (ไม่มี "ready") → เขียนคอลัมน์เป็น "preparing" ส่วนสถานะจริงอยู่ใน extra
+  if (error && /orders_status_check/.test(error.message || '') && def.key === 'orders') {
+    warnOnce('status:orders', '[Supabase] orders_status_check ยังเป็นแบบเก่า — เก็บสถานะจริงไว้ใน extra. Run supabase/fix-live-v112.sql');
+    const OLD = new Set(['awaiting', 'confirmed', 'preparing', 'delivered', 'cancelled']);
+    error = await writeRows(
+      def,
+      items,
+      items.map((it) => {
+        const row = rowWithExtra(def, it);
+        if (!OLD.has(row.status)) row.status = 'preparing';
+        row.extra = { ...row.extra, status: it.status };
+        return row;
+      }),
+    );
+  }
+  if (error && isMissingTable(error)) brokenTables.add(def.key);
+  if (error) {
+    if (isMissingTable(error)) warnOnce('write:' + def.table, `[Supabase] Table "${def.table}" not found — run supabase/fix-live-v112.sql`);
+    else console.error(`[Supabase Sync Error] ${def.table}:`, error.message);
+  }
+}
+
+/** เขียนแถวลงตาราง ถ้าตารางยังไม่มีคอลัมน์ครบ ถอยไปเขียนคอลัมน์พื้นฐาน + extra (เก็บทั้งรายการไว้ใน extra) */
+async function writeRows(def, items, rows) {
   const conflict = def.conflict || 'id';
   let { error } = await supabase.from(def.table).upsert(rows, { onConflict: conflict });
   if (error && isMissingColumn(error) && /extra/.test(error.message || '')) {
@@ -428,18 +482,18 @@ async function upsertTable(def, items) {
     ({ error } = await supabase.from(def.table).upsert(rows.map(({ extra, ...r }) => r), { onConflict: conflict }));
   }
   if (error && isMissingColumn(error) && def.legacy) {
-    warnOnce('cols:' + def.table, `[Supabase] "${def.table}" is missing new columns — syncing basic fields only. Run supabase/upgrade-phase1-8.sql`);
-    // v111: คงคอลัมน์ extra ไว้ด้วย ฟิลด์ใหม่จะได้ไม่หายตอนตารางยังไม่มีคอลัมน์ครบ
-    const legacyRows = rows.map((r) => ({ ...Object.fromEntries(def.legacy.map((c) => [c, r[c]])), ...(r.extra ? { extra: r.extra } : {}) }));
+    warnOnce('cols:' + def.table, `[Supabase] "${def.table}" is missing new columns — syncing basic fields only. Run supabase/fix-live-v112.sql`);
+    // v112: คอลัมน์ที่เขียนไม่ได้ต้องไม่หาย → เก็บทั้งรายการไว้ใน extra (อ่านกลับแล้ว extra ทับค่าจากคอลัมน์)
+    const legacyRows = rows.map((r, i) => ({
+      ...Object.fromEntries(def.legacy.map((c) => [c, r[c]])),
+      extra: { ...JSON.parse(JSON.stringify(items[i])), ...(r.extra || {}) },
+    }));
     ({ error } = await supabase.from(def.table).upsert(legacyRows, { onConflict: 'id' }));
     if (error && isMissingColumn(error) && /extra/.test(error.message || '')) {
       ({ error } = await supabase.from(def.table).upsert(legacyRows.map(({ extra, ...r }) => r), { onConflict: 'id' }));
     }
   }
-  if (error) {
-    if (isMissingTable(error)) warnOnce('write:' + def.table, `[Supabase] Table "${def.table}" not found — run supabase/upgrade-phase1-8.sql`);
-    else console.error(`[Supabase Sync Error] ${def.table}:`, error.message);
-  }
+  return error;
 }
 
 /**
@@ -526,9 +580,20 @@ async function persistState(prev, next) {
     return { def, changed, removed };
   });
 
+  // v112: ตารางที่เพิ่งสร้าง → เขียนทุกแถว (รวมที่เคยอยู่ในชุดสำรอง app_state)
+  const moving = [...pendingMove].filter((k) => !brokenTables.has(k));
+  plan.forEach((p) => {
+    if (moving.includes(p.def.key)) p.changed = (next[p.def.key] || []).filter(Boolean);
+  });
+
   try {
     for (const level of levels) {
       await Promise.all(plan.filter((p) => p.def.level === level).map((p) => upsertTable(p.def, p.changed)));
+    }
+    for (const key of moving) {
+      if (brokenTables.has(key)) continue;
+      const { error } = await supabase.from('app_state').delete().eq('key', FALLBACK_PREFIX + key);
+      if (!error) pendingMove.delete(key);
     }
     // ลบลูกก่อนแม่ (ระดับมากไปน้อย)
     for (const level of [...levels].reverse()) {
@@ -545,6 +610,11 @@ async function persistState(prev, next) {
     const metaRows = metaKeys(next)
       .filter((k) => JSON.stringify(next[k]) !== JSON.stringify(prev && prev[k]))
       .map((key) => ({ key, value: next[key] === undefined ? null : next[key], updated_at: new Date().toISOString() }));
+    // v112: ตารางที่เขียนไม่ได้ → เก็บทั้งชุดใน app_state
+    for (const key of brokenTables) {
+      if (JSON.stringify(next[key] || []) === JSON.stringify((prev && prev[key]) || [])) continue;
+      metaRows.push({ key: FALLBACK_PREFIX + key, value: next[key] || [], updated_at: new Date().toISOString() });
+    }
     if (metaRows.length) {
       const { error } = await supabase.from('app_state').upsert(metaRows, { onConflict: 'key' });
       if (error) warnOnce('write:app_state', `[Supabase] Could not save app_state (${error.message}) — run supabase/upgrade-v79-extra.sql`);

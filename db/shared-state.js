@@ -886,6 +886,7 @@ function reduce(state, action) {
     case "APPOINTMENT_SET": {
       const { threadKey, shopId, buyerId, location, time, user } = action;
       if (!String(location || "").trim() || !String(time || "").trim()) return state;
+      if (!shopId || !buyerId || threadKey !== shopThreadKey(shopId, buyerId)) return state;
       const appt = a.chatAppointments.find((x) => x.threadKey === threadKey);
       const next = { threadKey, shopId, buyerId, location: location.trim(), time: time.trim(), proposedBy: user, confirmed: false, confirmedBy: null, updatedAt: ct() };
       appt ? Object.assign(appt, next) : a.chatAppointments.push({ id: St("appt"), ...next });
@@ -899,6 +900,7 @@ function reduce(state, action) {
         kind: "system",
         appt: "proposal",
         // v111: แชทแสดงเป็นการ์ดนัดรับ มีปุ่มยืนยันให้อีกฝ่าย
+        to: user === buyerId ? shopById(shopId)?.members.find((m) => m !== user) || null : buyerId,
         text: `เสนอนัดรับ: ${location.trim()} · ${timeLabel(time.trim())} น.`,
         date: ct()
       });
@@ -939,6 +941,7 @@ function reduce(state, action) {
         senderName: userName(action.user),
         kind: "system",
         appt: "confirmed",
+        to: action.user === appt.buyerId ? appt.proposedBy : appt.buyerId,
         text: `ยืนยันนัดรับแล้ว: ${appt.location}${appt.time ? ` · ${timeLabel(appt.time)} น.` : ""}`,
         date: ct()
       });
@@ -2106,6 +2109,18 @@ function upgradeState(state) {
   });
   const shopOf = (userId) => s.shops.find((sh) => sh.members.includes(userId));
   const roleOf = (userId) => s.users.find((u) => u.id === userId)?.role;
+  const sorted = [...s.messages].sort((x, y) => String(x.date).localeCompare(String(y.date)));
+  sorted.forEach((m) => {
+    const broken = m.shopId && (!m.buyerId || /:(null|undefined)$/.test(m.threadKey || ""));
+    if (!broken) return;
+    const shop = s.shops.find((sh) => sh.id === m.shopId);
+    let buyer = shop && !shop.members.includes(m.from) ? m.from : m.to && shop && !shop.members.includes(m.to) ? m.to : null;
+    if (!buyer) {
+      const prev = sorted.filter((x) => x !== m && x.shopId === m.shopId && x.buyerId && !/:(null|undefined)$/.test(x.threadKey || "") && String(x.date) <= String(m.date));
+      buyer = prev.length ? prev[prev.length - 1].buyerId : null;
+    }
+    if (buyer) Object.assign(m, { buyerId: buyer, threadKey: shopThreadKey(m.shopId, buyer) });
+  });
   s.messages.forEach((m) => {
     if (m.threadKey) return;
     const toShop = shopOf(m.to);

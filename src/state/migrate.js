@@ -96,6 +96,20 @@ export function upgradeState(state) {
   // Legacy messages had only from/to — attach them to a shop thread (shopId + buyerId) when possible.
   const shopOf = (userId) => s.shops.find((sh) => sh.members.includes(userId));
   const roleOf = (userId) => s.users.find((u) => u.id === userId)?.role;
+  // v112: ซ่อมข้อความนัดรับที่หลุดไปห้อง shop:<ร้าน>:null (บันทึกขึ้น Supabase แล้วห้องแชทหาย)
+  // คนส่งไม่ใช่สมาชิกร้าน = ผู้ซื้อ · คนส่งเป็นสมาชิกร้าน = ลูกค้าคนล่าสุดที่คุยกับร้านนี้ก่อนข้อความนั้น
+  const sorted = [...s.messages].sort((x, y) => String(x.date).localeCompare(String(y.date)));
+  sorted.forEach((m) => {
+    const broken = m.shopId && (!m.buyerId || /:(null|undefined)$/.test(m.threadKey || ""));
+    if (!broken) return;
+    const shop = s.shops.find((sh) => sh.id === m.shopId);
+    let buyer = shop && !shop.members.includes(m.from) ? m.from : m.to && shop && !shop.members.includes(m.to) ? m.to : null;
+    if (!buyer) {
+      const prev = sorted.filter((x) => x !== m && x.shopId === m.shopId && x.buyerId && !/:(null|undefined)$/.test(x.threadKey || "") && String(x.date) <= String(m.date));
+      buyer = prev.length ? prev[prev.length - 1].buyerId : null;
+    }
+    if (buyer) Object.assign(m, { buyerId: buyer, threadKey: shopThreadKey(m.shopId, buyer) });
+  });
   s.messages.forEach((m) => {
     if (m.threadKey) return;
     const toShop = shopOf(m.to);

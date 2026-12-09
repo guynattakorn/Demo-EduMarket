@@ -14,6 +14,7 @@ const IS_VERCEL = Boolean(process.env.VERCEL);
 const UPLOAD_DIR = IS_VERCEL ? path.join(os.tmpdir(), 'edumarket-uploads') : path.join(__dirname, '..', 'data', 'uploads');
 const STORAGE_BUCKET = 'uploads';
 const MAX_UPLOAD_BYTES = 10 * 1024 * 1024; // decoded file size
+const INLINE_MAX_BYTES = 3 * 1024 * 1024; // v112: ขนาดสูงสุดที่ฝังเป็น data URL ได้ (ตอนยังไม่มี bucket)
 // JSON body limit for /api/upload: base64 is ~4/3 of the file size, plus field names.
 const MAX_UPLOAD_BODY_BYTES = Math.ceil(MAX_UPLOAD_BYTES * 4 / 3) + 64 * 1024;
 const CLOUD_TIMEOUT_MS = 8000;
@@ -148,6 +149,20 @@ async function saveUpload(body, supabase) {
   const fileName = `${Date.now().toString(36)}-${crypto.randomBytes(8).toString('hex')}${file.ext}`;
   await fs.promises.writeFile(path.join(UPLOAD_DIR, fileName), file.buffer, { flag: 'wx' });
   const cloudUrl = await copyToCloud(supabase, fileName, file);
+  // v112: บน Vercel ไฟล์ใน /tmp หายเมื่อ instance ปิด ถ้ายังไม่มี bucket "uploads" ให้ฝังไฟล์เป็น data URL ไว้ในข้อมูลแทน
+  if (IS_VERCEL && !cloudUrl) {
+    if (file.buffer.length > INLINE_MAX_BYTES) {
+      throw new UploadError(503, 'ไฟล์ใหญ่เกิน 3 MB อัปโหลดไม่ได้จนกว่าจะสร้างที่เก็บไฟล์ (Supabase Storage bucket "uploads")');
+    }
+    return {
+      ok: true,
+      url: `data:${file.mimeType};base64,${file.buffer.toString('base64')}`,
+      name: file.name || fileName,
+      mimeType: file.mimeType,
+      size: file.buffer.length,
+      storage: 'inline',
+    };
+  }
   return {
     ok: true,
     url: IS_VERCEL && cloudUrl ? cloudUrl : `/uploads/${fileName}`,
