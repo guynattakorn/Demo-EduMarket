@@ -1,7 +1,7 @@
 // components/ProductCard.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { pickupShort } from "../lib/pickup.js";
-import { leadDaysOf } from "../config/constants.js";
+import { isNoCap, leadDaysOf } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { dealsOf } from "../lib/deals.js";
 import { Q } from "../state/context.js";
@@ -10,7 +10,7 @@ import { Nt } from "../utils/format.js";
 import { ProductImage } from "./ProductImage.jsx";
 import { Icon } from "./ui.jsx";
 
-export const stockLabel = (p) => (p.stock <= 0 ? "หมด" : `เหลือ ${p.stock} ชิ้น`);
+export const stockLabel = (p) => (isNoCap(p) ? "รับจองไม่จำกัด" : p.stock <= 0 ? "หมด" : `เหลือ ${p.stock} ชิ้น`);
 const LOW_STOCK = 3;
 
 function shortBooth(location) {

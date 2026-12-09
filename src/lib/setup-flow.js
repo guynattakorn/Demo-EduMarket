@@ -2,6 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // ปั้นร้าน: รายการขั้น (ใช้ทั้งหน้าภาพรวมและ Learning Loop) + แปลงแผนที่นักเรียนกรอกเป็นสินค้าและรอบขายจริง
 import { St, ct } from "../utils/format.js";
+import { NO_CAP_STOCK } from "../config/constants.js";
 
 /** คำที่ใช้เรียกขั้นตอนตั้งร้านทั้งเว็บ: เรียนรู้ไปพร้อมกับตั้งร้านและขายจริง
  *  (คำว่า "บทเรียน" ใช้เฉพาะส่วน "บทเรียนจากอาจารย์" ที่อาจารย์โพสต์เพิ่ม — เจ้าของงานยืนยัน 7 ธ.ค. 2026) */
@@ -128,7 +129,9 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
   const productId = existingProduct?.id || St("p");
   const isPre = plan.mode === "pre";
   const now = ct();
-  const qty = Math.max(0, Math.round(Number(plan.qty) || 0));
+  // v83: รับจองไม่กรอกจำนวนสูงสุด = รับเท่าไรก็ได้
+  const noCap = isPre && (plan.qty === null || plan.qty === undefined || plan.qty === "");
+  const qty = noCap ? null : Math.max(0, Math.round(Number(plan.qty) || 0));
   const price = Number(plan.price);
   const cost = plan.variablePerUnit == null ? null : Math.round(Number(plan.variablePerUnit) * 100) / 100;
 
@@ -139,7 +142,8 @@ export function planToRecords(plan, { data, shop, user, image, images }) {
     name: plan.name,
     price,
     cost,
-    stock: qty,
+    stock: noCap ? NO_CAP_STOCK : qty,
+    noCap,
     category: plan.category,
     description: plan.description,
     image: image || existingProduct?.image || "",

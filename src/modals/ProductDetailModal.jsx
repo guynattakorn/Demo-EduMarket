@@ -10,7 +10,7 @@ import { ProductImage } from "../components/ProductImage.jsx";
 import { dealsOf } from "../lib/deals.js";
 import { ReviewList } from "../components/ReviewList.jsx";
 import { Button, EmptyState, Field, Icon } from "../components/ui.jsx";
-import { categoryOf, leadDaysOf, readyByDate, shopThreadKey } from "../config/constants.js";
+import { categoryOf, isNoCap, leadDaysOf, readyByDate, shopThreadKey } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { pickupOf } from "../lib/pickup.js";
 import { Q } from "../state/context.js";
@@ -317,7 +317,7 @@ export function ProductDetailModal({ id }) {
               </div>
               <div>
                 <small>เหลือ</small>
-                <strong className="tabular">{product.stock > 0 ? `${Nt(product.stock)} ชิ้น` : "หมด"}</strong>
+                <strong className="tabular">{isNoCap(product) ? "ไม่จำกัด" : product.stock > 0 ? `${Nt(product.stock)} ชิ้น` : "หมด"}</strong>
               </div>
               <div>
                 <small>รีวิว</small>

@@ -47,7 +47,7 @@ function getDynamicQuickQuestions(tag) {
 
 function diagnoseProductAction(m, product) {
   const unit = m.unit || "ชิ้น";
-  const stock = Number(product?.stock ?? 0);
+  const stock = product?.noCap ? Infinity : Number(product?.stock ?? 0);
   const isPreorder = Number(product?.leadDays || 0) > 0;
 
   if (!isPreorder && stock <= 2 && m.orderedQty > 0) {

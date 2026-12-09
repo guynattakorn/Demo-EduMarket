@@ -23,6 +23,9 @@ export const ls = ["10:30", "12:00", "16:00"];
 export const CATEGORIES = ["อาหาร", "น้ำ", "ขนม", "อื่นๆ"];
 
 /** v67: ความยาวสูงสุดตอนลงโพสต์ ให้การ์ดทุกใบหน้าตาเท่ากัน (ชื่อ 2 บรรทัดพอดี) */
+/* v83: รับจองแบบไม่กำหนดจำนวนสูงสุด = product.noCap (สต็อกตั้งไว้สูงมาก ให้การเช็กสต็อกเดิมยังใช้ได้) */
+export const NO_CAP_STOCK = 99999;
+export const isNoCap = (p) => Boolean(p && p.noCap);
 export const NAME_MAX = 36;
 export const DESC_MAX = 300;
 

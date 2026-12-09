@@ -3,6 +3,7 @@
 // ร้านของฉัน → แท็บ "สินค้าและโปรโมชัน" (v44 รวมแท็บสินค้ากับโปรโมชันเป็นช่องเดียว ให้ดูง่าย)
 // บน: สินค้า แถวละชิ้น (รูป · ชื่อ · ราคา/เหลือกี่ชิ้น · โปรที่ใช้อยู่ · สวิตช์เปิดขาย) แตะแถว = หน้าแก้ไขสินค้า
 // ล่าง: โปรโมชัน ปุ่มสร้าง 3 แบบ + การ์ดโปรสั้น ๆ (สวิตช์ · ลบ)
+import { isNoCap } from "../config/constants.js";
 import { isExpired, productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
 import { Nt, Pt } from "../utils/format.js";
@@ -34,7 +35,7 @@ function ProductRow({ product }) {
   const active = product.active !== false;
   const pricing = productPricing(data, product);
   const promos = (data.promotions || []).filter((p) => p.shopId === product.shopId && !p.deleted && p.type === "discount" && (p.productIds || []).includes(product.id) && p.active !== false && !isExpired(p));
-  const stockText = product.stock <= 0 ? "สินค้าหมด" : `เหลือ ${Nt(product.stock)} ชิ้น`;
+  const stockText = isNoCap(product) ? "รับจองไม่จำกัด" : product.stock <= 0 ? "สินค้าหมด" : `เหลือ ${Nt(product.stock)} ชิ้น`;
   const edit = () => setModal({ type: "productEdit", id: product.id });
   return (
     <div className={"pt-row" + (active ? "" : " is-off")}>

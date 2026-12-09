@@ -91,7 +91,7 @@ export function productFacts(state, p) {
     descLen: String(p.description || "").trim().length,
     hasImage: Boolean(p.image),
     daysListed: p.createdAt ? Math.max(0, Math.floor((Date.now() - Date.parse(p.createdAt)) / 864e5)) : null,
-    stock: Number(p.stock) || 0,
+    stock: p.noCap ? null : Number(p.stock) || 0,
     buyers,
     times,
   };

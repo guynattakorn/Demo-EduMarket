@@ -208,9 +208,9 @@ function ShopAlerts({ shop }) {
       .filter((o) => o.status === "delivered" && o.items.some((it) => it.productId === p.id))
       .map((o) => new Date(o.date).getTime());
     const last = sold.length ? Math.max(...sold) : new Date(p.createdAt || ct()).getTime();
-    return p.stock > 0 && Date.now() - last > 7 * 864e5;
+    return (p.noCap || p.stock > 0) && Date.now() - last > 7 * 864e5;
   };
-  const items = data.products.filter((p) => p.shopId === shop.id && p.active !== false && (p.stock < 5 || (p.cost ?? 0) > p.price || stale(p)));
+  const items = data.products.filter((p) => p.shopId === shop.id && p.active !== false && ((!p.noCap && p.stock < 5) || (p.cost ?? 0) > p.price || stale(p)));
   if (!items.length) return null;
   return (
     <section className="card">

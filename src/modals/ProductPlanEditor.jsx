@@ -37,7 +37,7 @@ function initialForm(data, p) {
     vcU,
     fcT,
     price: s(r?.price ?? p.price),
-    qty: s(pre ? r?.preorderPlan?.bookingCap ?? p.stock : r?.readyPlan?.preparedQty ?? p.stock),
+    qty: pre && p.noCap ? "" : s(pre ? r?.preorderPlan?.bookingCap ?? p.stock : r?.readyPlan?.preparedQty ?? p.stock),
     open: s(r?.preorderPlan?.openDays ?? ""),
     prep: s(r?.preorderPlan?.prepDays ?? (pre ? p.leadDays : "")),
     images: p.images?.length ? p.images : p.image ? [p.image] : [],
@@ -126,7 +126,7 @@ export function ProductPlanEditor({ id, back = null }) {
     !f.name.trim() && "ชื่อสินค้า",
     !f.mode && "วิธีขาย",
     !(P > 0) && "ราคาขาย",
-    n(f.qty) == null && (pre ? "จำนวนที่จะผลิต" : "จำนวนที่จะทำ"),
+    !pre && n(f.qty) == null && "จำนวนที่จะทำ",
     pre && !(openN >= 1) && "วันที่เปิดรับจอง",
     pre && n(f.prep) == null && "วันที่ใช้เตรียมของ",
     !f.category && "หมวด",
@@ -357,8 +357,9 @@ export function ProductPlanEditor({ id, back = null }) {
                 </label>
               </div>
               <label className="pe-field">
-                <span className="pe-l">จะผลิตกี่ชิ้น</span>
-                <NumBox value={f.qty} onChange={set("qty")} unit="ชิ้น" label="จะผลิตกี่ชิ้น" />
+                <span className="pe-l">จำนวนชิ้นสูงสุดที่รับจอง</span>
+                <NumBox value={f.qty} onChange={set("qty")} unit="ชิ้น" label="จำนวนชิ้นสูงสุดที่รับจอง" />
+                <small className="pe-hint">ถ้าไม่กรอก รับจองเท่าไรก็ได้</small>
               </label>
               {pickDay && (
                 <div className="pe-calc">

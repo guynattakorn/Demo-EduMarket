@@ -215,7 +215,7 @@ const PREP = () => (BUY() ? 'สั่งของ รอของมาส่�
 const PRE3 = () => [
   ['clip', 't-vio', 'เปิดรับจองกี่วัน', 'นานไป คนจองต้องรอของนาน สั้นไป เพื่อนเห็นโพสต์ไม่ทัน'],
   [BUY() ? 'cart' : 'bake', 't-tan', 'เตรียมของกี่วัน', `นับรวมทุกอย่าง ${PREP()} ถ้ามีเวลารอ ${BUY() ? 'เช่น รอของมาส่ง' : 'เช่น รออบ รอให้เย็น'} ก็นับด้วย`],
-  ['box', 't-amb', BUY() ? 'หามาได้กี่ชิ้น' : 'ผลิตได้กี่ชิ้น', `${BUY() ? 'ร้านมีของพอไหม มีเงินซื้อกี่ชิ้น' : 'ในวันที่เตรียม ทำไหวกี่ชิ้น'} แล้วเผื่อ${BUY() ? 'ของเสีย' : 'ทำพลาด'}ไว้นิดหน่อย`],
+  ['box', 't-amb', 'รับจองได้สูงสุดกี่ชิ้น', `${BUY() ? 'ร้านมีของพอไหม มีเงินซื้อกี่ชิ้น' : 'ในวันที่เตรียม ทำไหวกี่ชิ้น'} เผื่อ${BUY() ? 'ของเสีย' : 'ทำพลาด'}ไว้นิดหน่อย ถ้าทำได้ไม่จำกัด ไม่ต้องกรอก`],
 ];
 const EXPRE = {
   make: { t: 'คุกกี้ทำเอง', open: 3, prep: 2, qty: 60, prepL: 'ทำ แพ็ก' },
@@ -238,7 +238,8 @@ function closePart() {
 }
 function qtyPPart() {
   const p = plan();
-  if (p.qP == null) return `<p class="hint need">ยังไม่ได้ใส่${S.d.source === 'buy' ? 'จำนวนที่จะหามา' : 'จำนวนที่จะผลิต'}</p>`;
+  /* v83: ไม่กรอก = รับจองเท่าไรก็ได้ */
+  if (p.qP == null) return good('ไม่ได้กำหนด รับจองได้ไม่จำกัด');
   if (p.V == null || p.P == null) return needPrev();
   if (!p.be || p.be.none) return '';
   if (p.qP < p.be.units) return warn(`ต่อให้มีคนจองเต็ม ${p.qP} ชิ้น ก็ยังไม่คืนทุน ต้องขายได้อย่างน้อย ${p.be.units} ชิ้น`);
@@ -257,12 +258,12 @@ function qtyPre() {
       <div class="card pre-tl">${steps.map(([a, t, h, sub], i) => `<div class="pre-st">${art(a, t, 'sm2')}<div><p class="pre-h"><span class="num">${i + 1}</span>${h}</p><p>${sub}</p></div></div>`).join('')}</div>
       <p class="sub">เราตั้งเองแค่ 3 อย่าง แอปคิดวันปิดจองและวันนัดรับให้</p>
       <div class="cons">${PRE3().map(([a, t, h, sub]) => `<div class="con">${art(a, t, 'sm2')}<p class="con-t">${h}</p><p>${sub}</p></div>`).join('')}</div>
-      ${exBox(ex.t, `<div class="kvs ex-kv"><div class="kv"><span>เปิดรับจอง</span><b>${ex.open} วัน</b></div><div class="kv"><span>เตรียมของ</span><b>${ex.prep} วัน</b></div><div class="kv"><span>${BUY() ? 'หามาได้' : 'ผลิตได้'}</span><b>${ex.qty} ชิ้น</b></div></div>
+      ${exBox(ex.t, `<div class="kvs ex-kv"><div class="kv"><span>เปิดรับจอง</span><b>${ex.open} วัน</b></div><div class="kv"><span>เตรียมของ</span><b>${ex.prep} วัน</b></div><div class="kv"><span>รับจองสูงสุด</span><b>${ex.qty} ชิ้น</b></div></div>
         ${dayBar(ex.open, ex.prep, ex.prepL)}
         <div class="sumline"><span>ปิดรับจองวันที่ ${ex.open}</span><b>นัดรับวันที่ ${ex.open + ex.prep + 1}</b></div>`, 'ตัวอย่างการคิด ไม่ใช่ข้อมูลของเรา')}
       ${note(`รับจองน้อยไป จองเต็มเร็วแล้วยังมีคนอยากได้ ก็เสียโอกาสขาย รับมากไปจน${BUY() ? 'หาของมาไม่ทัน' : 'ทำไม่ทัน'} ต้องเลื่อนนัด คนซื้อจะไม่กลับมาสั่งอีก`)}`)}
     ${mine('การรับจองของเรา', `<div class="card">${stepper('d.dOpen', 'เปิดรับจองกี่วัน', { min: 1, max: 14, suf: 'วัน' })}${stepper('d.dPrep', 'ใช้เวลาเตรียมของกี่วัน', { min: 0, max: 30, suf: 'วัน' })}<p class="hint">นับวันที่ใช้${PREP()} รวมกัน</p>${P('close', closePart())}</div>
-      <div class="card">${stepper('d.qtyP', BUY() ? 'จะหามากี่ชิ้น' : 'จะผลิตกี่ชิ้น', { min: 0, max: 9999, suf: 'ชิ้น' })}<p class="hint">เท่ากับจำนวนรับจองสูงสุด จองครบแล้วแอปปิดรับให้เอง</p>${P('qp', qtyPPart())}</div>`)}</div>`;
+      <div class="card">${stepper('d.qtyP', 'จำนวนชิ้นสูงสุดที่รับจอง', { min: 0, max: 9999, suf: 'ชิ้น' })}<p class="hint">จองครบแล้วแอปปิดรับให้เอง ถ้าไม่กรอก รับจองเท่าไรก็ได้</p>${P('qp', qtyPPart())}</div>`)}</div>`;
 }
 function sQty() {
   if (S.d.mode === 'pre') return qtyPre();
@@ -327,7 +328,6 @@ function missing() {
   if (d.mode === 'pre') {
     if (!p.openOk) m.push(['s-qty', 'จำนวนวันที่เปิดรับจอง', '[data-k="d.dOpen"]']);
     if (!p.daysOk) m.push(['s-qty', 'จำนวนวันที่ใช้เตรียมของ', '[data-k="d.dPrep"]']);
-    if (p.qP == null) m.push(['s-qty', d.source === 'buy' ? 'จำนวนที่จะหามา' : 'จำนวนที่จะผลิต', '[data-k="d.qtyP"]']);
   } else if (d.mode === 'ready' && p.qR == null) m.push(['s-qty', 'จำนวนที่จะทำ', '[data-k="d.qtyR"]']);
   if (!d.img) m.push(['s-ad', 'รูปสินค้า', '[data-anchor="img"]']);
   if (!d.cat) m.push(['s-ad', 'หมวดสินค้า', '[data-anchor="cat"]']);
@@ -359,7 +359,7 @@ function sReview() {
   const g = [];
   g.push(grp('สินค้าและวิธีขาย', `${row('ชื่อสินค้า', d.name.trim(), 's-prod')}${row('ได้ของมาจาก', d.source ? (d.source === 'buy' ? 'ซื้อมาขายต่อ' : 'ทำเอง') : '', 's-prod', 'ทำเองหรือซื้อมาขาย')}${row('วิธีขาย', d.mode ? MODE[d.mode] : '', 's-prod')}`));
   g.push(grp('ต้นทุนและราคา', `${row('ต้นทุนต่อชิ้น', p.V != null ? bt(p.V) : '', 's-cost')}${row('ต้นทุนครั้งเดียว', p.V != null ? (p.F ? bt(p.F) : 'ไม่มี') : '', 's-cost', 'ต้นทุนต่อชิ้น')}${row('ราคา', p.P != null ? bt(p.P) : '', 's-price', 'ราคาขาย')}${row('คืนทุนเมื่อ', p.be ? beText(p.be) : '', 's-price', 'ราคาขาย')}`));
-  if (d.mode === 'pre') g.push(grp('การรับจอง', `${row('เปิดรับจอง', p.openOk ? `${p.open} วัน` : '', 's-qty', 'จำนวนวันที่เปิดรับจอง')}${row('เตรียมของ', p.daysOk ? `${p.days} วัน` : '', 's-qty', 'จำนวนวันที่ใช้เตรียมของ')}${row('นัดรับของ', p.pickDay ? `วันที่ ${p.pickDay} นับจากวันที่อนุมัติ` : '', 's-qty', p.openOk ? 'จำนวนวันที่ใช้เตรียมของ' : 'จำนวนวันที่เปิดรับจอง')}${row(BUY() ? 'จะหามา' : 'จะผลิต', p.qP != null ? `${p.qP} ชิ้น` : '', 's-qty', d.source === 'buy' ? 'จำนวนที่จะหามา' : 'จำนวนที่จะผลิต')}`));
+  if (d.mode === 'pre') g.push(grp('การรับจอง', `${row('เปิดรับจอง', p.openOk ? `${p.open} วัน` : '', 's-qty', 'จำนวนวันที่เปิดรับจอง')}${row('เตรียมของ', p.daysOk ? `${p.days} วัน` : '', 's-qty', 'จำนวนวันที่ใช้เตรียมของ')}${row('นัดรับของ', p.pickDay ? `วันที่ ${p.pickDay} นับจากวันที่อนุมัติ` : '', 's-qty', p.openOk ? 'จำนวนวันที่ใช้เตรียมของ' : 'จำนวนวันที่เปิดรับจอง')}${row('รับจองสูงสุด', p.qP != null ? `${p.qP} ชิ้น` : 'ไม่จำกัด', 's-qty')}`));
   else g.push(grp('จำนวนที่จะทำ', `${row('จะทำ', p.qR != null ? `${p.qR} ชิ้น` : '', 's-qty', d.mode ? 'จำนวนที่จะทำ' : 'วิธีขาย')}${row('เงินที่ต้องเตรียม', p.qR != null && p.V != null ? bt(r2(p.V * p.qR + p.F)) : '', 's-qty', 'จำนวนที่จะทำ')}`));
   g.push(grp('หน้าประกาศ', `${row('รูป', d.imgs.length ? `${d.imgs.length} รูป` : '', 's-ad', 'รูปสินค้า')}${row('หมวด', d.cat || '', 's-ad', 'หมวดสินค้า')}${row('จุดนัดรับ', d.place || '', 's-ad', 'จุดนัดรับของ')}${row('ช่วงเวลา', d.slots.join(', '), 's-ad', 'ช่วงเวลานัดรับ')}${row('รายละเอียด', d.desc.trim() ? 'ใส่แล้ว' : '', 's-ad')}`));
   const iss = (cls, go, t, s) => `<button type="button" class="rv iss ${cls}" ${jump(go, s)}>${I('alert', 18)}<span class="rv-v">${esc(t)}</span><span class="rv-go">ไปใส่</span>${I('chev', 18)}</button>`;
