@@ -7,7 +7,7 @@ import { useMemo, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
-import { ACTIVE_ORDER_STATUSES, CATEGORIES, categoryOf, isNoCap } from "../config/constants.js";
+import { CATEGORIES, categoryOf, isNoCap } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
@@ -79,15 +79,14 @@ export function MarketPage() {
   const hasFilter = category !== ALL || Boolean(q);
   const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
   // v111: ปุ่ม "คำสั่งซื้อของฉัน" บนแถบบน + จำนวนออเดอร์ที่ยังดำเนินการอยู่
-  const activeOrders = data.orders.filter((o) => o.buyer === user?.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length;
-  const openOrders = () => setModal({ type: "orders" });
 
   const resetAll = () => {
     setQuery("");
     setCategory(ALL);
   };
 
-  const pickCat = (c) => setCategory((cur) => (cur === c ? ALL : c));
+  // v133: กดหมวดเดิมซ้ำ ยังอยู่หมวดนั้น (กลับไปทุกร้านได้ทางปุ่ม "ร้านค้า" เท่านั้น)
+  const pickCat = (c) => setCategory(c);
   const shortcuts = [
     {
       key: "all",
@@ -125,16 +124,6 @@ export function MarketPage() {
           <div className="m-topbar-actions">
             {!isTeacher && (
               <>
-                <button
-                  type="button"
-                  className="m-topbar-btn"
-                  onClick={openOrders}
-                  aria-label={`คำสั่งซื้อของฉัน${activeOrders ? ` กำลังดำเนินการ ${activeOrders}` : ""}`}
-                  title="คำสั่งซื้อของฉัน"
-                >
-                  <Icon name="bag" size={21} />
-                  {activeOrders > 0 && <b className="badge-count">{activeOrders}</b>}
-                </button>
                 <button
                   type="button"
                   className="m-topbar-btn"
@@ -180,11 +169,6 @@ export function MarketPage() {
           </label>
           {!isTeacher && (
             <div className="m-desktop-actions">
-              <button type="button" className="m-desktop-pill" onClick={openOrders}>
-                <Icon name="bag" size={17} />
-                <span>คำสั่งซื้อ</span>
-                {activeOrders > 0 && <b className="m-desktop-badge tabular">{activeOrders}</b>}
-              </button>
               <button
                 type="button"
                 className="m-desktop-pill is-cart"
@@ -212,7 +196,7 @@ export function MarketPage() {
             key={sc.key}
           >
             <span className={"m-icon-circle m-cat-tile " + (CAT_TINT[sc.key] || "c-more")}>
-              <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CATEGORY_ICONS[sc.key] || CATEGORY_ICONS["อื่นๆ"] }} />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CATEGORY_ICONS[sc.key] || CATEGORY_ICONS["อื่นๆ"] }} />
             </span>
             <span className="m-icon-label">{sc.label.split("/").map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}/<wbr /></span> : <span key={i}>{part}</span>))}</span>
           </button>

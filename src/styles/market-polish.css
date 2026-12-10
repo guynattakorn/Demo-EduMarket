@@ -420,6 +420,156 @@ main.content.is-bouncing::before {
   .market .m-cat-grid { gap: 12px; padding: 0 20px 24px; }
 }
 
+/* ---------- v129 ชิปหมวดแบบมินิมอล: สัญลักษณ์เส้นสีเดียว ไม่มีแผ่นสี่เหลี่ยม · เทาเรียบ · เลือกอยู่ = เขียวมะนาวเดียวกับแถบล่าง ---------- */
+.market .m-icon-cat { gap: 6px; height: 36px; padding: 0 14px 0 11px; background: #f1f2f4; }
+.market .m-icon-cat .m-icon-circle.m-cat-tile { width: 20px; height: 20px; background: none; border-radius: 0; box-shadow: none; filter: none; color: #6b7079; transition: color .18s ease; }
+.market .m-cat-tile svg { width: 20px; height: 20px; color: inherit; }
+.market .m-icon-label { font-weight: 600; color: #3a3d44; }
+.market .m-icon-cat.active { background: var(--primary, #c8f23b); box-shadow: none; }
+.market .m-icon-cat.active .m-icon-circle.m-cat-tile,
+.market .m-icon-cat.active .m-icon-label { color: var(--primary-ink, #1a2e05); }
+.market .m-icon-cat.active .m-icon-label { font-weight: 700; }
+.market .m-icon-cat.active .m-cat-tile svg { stroke-width: 2.1; }
+.market .m-icon-cat.active .m-icon-circle.m-cat-tile { animation: none; }
+@media (hover: hover) { .market .m-icon-cat:not(.active):hover { background: #e7e9ec; } }
+.market .m-icon-cat:focus-visible,
+.market .m-icon-cat.active:focus-visible { box-shadow: 0 0 0 3px rgb(132 204 22 / 0.45); }
+
+/* ---------- v129 หน้า "เพิ่มสินค้าใหม่" (SetupRoad): มุม G2 แบบเดียวกับตลาด ----------
+   พื้นขาวของการ์ดวาดบน ::before ที่ตัดด้วยมาสก์ squircle 9 ช่อง เงาใช้ drop-shadow ให้ตามโค้ง
+   ขั้นที่ทำอยู่ = ขอบเขียวมะนาว 2px วาดเป็นชั้น squircle อีกชั้นด้านหลัง (ไม่ใช้ border ที่เป็นโค้ง G1) */
+.em-art { border-radius: calc(var(--s) * 0.3); }
+@supports ((-webkit-mask: none) or (mask: none)) {
+  .em-art {
+    border-radius: 0;
+    -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+    mask: var(--squircle) center / 100% 100% no-repeat;
+  }
+  .sr-art .em-art.lg { border-radius: 0; }
+}
+@supports ((-webkit-mask-box-image: none) or (mask-border: none)) {
+  .sr-step {
+    isolation: isolate;
+    padding: 20px 18px 20px 20px;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    filter: var(--float);
+    transition: transform 0.42s var(--spring), filter 0.2s ease;
+  }
+  .sr-step::before,
+  .sr-step.is-current::after,
+  .sr-step:focus-visible::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: #fff;
+    -webkit-mask-box-image: var(--sq9) 40 / 30px stretch;
+    mask-border: var(--sq9) 40 / 30px stretch;
+  }
+  .sr-step.is-current { background: none; border-color: transparent; }
+  .sr-step.is-current::before { inset: 2px; background: linear-gradient(180deg, #fbffef 0%, #fff 70%); -webkit-mask-box-image: var(--sq9) 40 / 28px stretch; mask-border: var(--sq9) 40 / 28px stretch; }
+  .sr-step.is-current::after { z-index: -2; background: #a3e635; }
+  .sr-step:focus-visible { outline: none; }
+  .sr-step:focus-visible::before { inset: 3px; -webkit-mask-box-image: var(--sq9) 40 / 27px stretch; mask-border: var(--sq9) 40 / 27px stretch; }
+  .sr-step:focus-visible::after { z-index: -2; background: var(--ink); }
+  .sr-step:hover { box-shadow: none; filter: drop-shadow(0 1px 1px rgb(16 24 40 / 0.06)) drop-shadow(0 10px 16px rgb(16 24 40 / 0.1)); }
+  .sr-step:active { transform: scale(0.98); transition: transform 0.1s var(--press-in); }
+  .sr-cta .btn {
+    border-radius: 0;
+    -webkit-mask-box-image: var(--sq9) 40 / 22px stretch;
+    mask-border: var(--sq9) 40 / 22px stretch;
+  }
+  .sr-cta .btn.sr-cta-btn { box-shadow: none; }
+  .sr-cta .btn.outline { border-color: transparent; box-shadow: none; }
+}
+
+/* ---------- v130 ชื่อสินค้าบรรทัดเดียว: บล็อกสินค้าทุกใบสูงเท่ากัน ----------
+   ลงโพสต์ได้ไม่เกิน 20 ตัวอักษร (constants NAME_CELLS) จึงพอดีหนึ่งบรรทัด ชื่อเก่าที่ยาวกว่าตัดเป็น … */
+.market .market-product-name.line-clamp-2,
+.pc3-name > .line-clamp-2 {
+  display: block;
+  -webkit-line-clamp: unset;
+  -webkit-box-orient: unset;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.market .market-product-name.line-clamp-2 { min-height: 0; height: 1.45em; line-height: 1.45; }
+.pc3-name { height: 20px; margin-bottom: 6px; }
+.pe-count.is-over { color: #c8402f; font-weight: 600; }
+
+/* ---------- v131 ป้าย "ซื้อครบลด" บนรูป (เดิมเป็นแถวในการ์ด ทำให้บางหมวดการ์ดสูงกว่า) ---------- */
+.pcard-deal {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  max-width: calc(100% - 16px);
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.94);
+  color: #2f5d12;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 22px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.12);
+  pointer-events: none;
+}
+
+/* ---------- v131 ดึงรีเฟรช + ล็อกจอแนวนอน ----------
+   - ช่องดึงรีเฟรชเป็นพื้นขาวเดียวกับแถบบน ไม่เห็นทุ่งหญ้าสีเขียวโผล่ระหว่างดึง
+   - หน้าเลื่อนได้แค่ขึ้น-ลง: ตัดส่วนล้นแนวนอน (clip ไม่ทำให้หัวติดบนเสีย) และไม่เด้งซ้าย-ขวา
+     แถบที่เลื่อนข้างได้ (หมวด รายการสินค้าในร้าน) ยังเลื่อนได้ตามเดิม */
+.ptr2 { background: #fff; }
+html, body { overflow-x: clip; overscroll-behavior-x: none; }
+@supports not (overflow-x: clip) { body { overflow-x: hidden; } }
+
+/* ---------- v131 ไอคอนขั้นในหน้า "เพิ่มสินค้าใหม่": สีชัดขึ้น + ลอยออกจากการ์ด ----------
+   แผ่นสีเข้มขึ้น ไล่จากสีอ่อนไปสีเข้มของโทนเดียวกัน (ของสีอ่อนอย่างถุงแป้งจึงเด่นจากพื้น) · เงาใต้แผ่นตามโค้ง squircle
+   ภาพข้างในยกขึ้นเล็กน้อยพร้อมเงาของตัวเอง สีอิ่มขึ้น */
+.sr-art { filter: drop-shadow(0 1px 1px rgb(16 24 40 / 0.06)) drop-shadow(0 6px 10px var(--art-glow, rgb(16 24 40 / 0.12))); }
+.sr-art .em-art { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.9); }
+.sr-art .em-art.t-lime { --art-a: #ecfccb; --art-tile: #c9f27a; }
+.sr-art .em-art.t-tan  { --art-a: #fed7aa; --art-tile: #f7a957; } /* v132: เข้มขึ้นให้เด่น */
+.sr-art .em-art.t-amb  { --art-a: #fefbea; --art-tile: #f8e6a0; } /* v132: เหลืองนุ่มลง */
+.sr-art .em-art.t-vio  { --art-a: #ede9fe; --art-tile: #cfc4fd; }
+.sr-art .em-art.t-sky  { --art-a: #e0f2fe; --art-tile: #a5dcfb; }
+.sr-art .em-art.t-red  { --art-a: #fee2e2; --art-tile: #fdb4b4; }
+.sr-art .em-art[class*="t-"] { background: linear-gradient(165deg, var(--art-a) 0%, var(--art-tile) 100%); }
+.sr-step:has(.t-lime) .sr-art { --art-glow: rgb(101 163 13 / 0.22); }
+.sr-step:has(.t-tan) .sr-art { --art-glow: rgb(217 119 6 / 0.28); }
+.sr-step:has(.t-amb) .sr-art { --art-glow: rgb(202 138 4 / 0.14); }
+.sr-step:has(.t-vio) .sr-art { --art-glow: rgb(124 58 237 / 0.2); }
+.sr-step:has(.t-sky) .sr-art { --art-glow: rgb(2 132 199 / 0.2); }
+.sr-art .em-art svg {
+  width: 82%;
+  height: 82%;
+  transform: translateY(-2px);
+  filter: saturate(1.35) contrast(1.06) drop-shadow(0 2.5px 2px rgb(16 24 40 / 0.2));
+  transition: transform 0.42s var(--spring);
+}
+.sr-step:hover .sr-art .em-art svg { transform: translateY(-4px) scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .sr-art .em-art svg { transition: none; } }
+
+/* ---------- v132: แชท 4 ส่วน (2x2) + จุดนับข้อความใหม่ · ไอคอนขั้น 3–4 เหลืองนุ่มลง ---------- */
+.chat-filter { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.chat-filter button { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 42px; font-size: 14px; font-weight: 600; transition: transform 0.12s ease, background-color 0.15s ease; }
+.chat-filter button:active { transform: scale(0.97); }
+.chat-filter button .badge-count { position: static; min-width: 20px; height: 20px; padding: 0 6px; font-size: 11.5px; line-height: 20px; }
+.sr-step:has(.t-amb) .sr-art .em-art svg { filter: saturate(0.95) contrast(1.02) drop-shadow(0 2.5px 2px rgb(16 24 40 / 0.16)); }
+.sr-step:has(.t-tan) .sr-art .em-art svg { filter: saturate(1.5) contrast(1.1) drop-shadow(0 2.5px 2px rgb(16 24 40 / 0.22)); }
+@media (prefers-reduced-motion: reduce) { .chat-filter button { transition: none; } .chat-filter button:active { transform: none; } }
+
+/* ---------- v133: ป้ายส่วนลดหลายอันซ้อนกันบนรูป (ลด N บาท / ซื้อครบลด) ---------- */
+.pcard-deals { position: absolute; left: 8px; bottom: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+.pcard-deals .pcard-deal { position: static; max-width: 100%; }
+
 /* ---------- 7) ผู้ใช้ที่ปิดการเคลื่อนไหว ---------- */
 @media (prefers-reduced-motion: reduce) {
   .pp,

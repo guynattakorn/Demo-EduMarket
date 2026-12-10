@@ -41,6 +41,14 @@ export function ProductCard({ p, observer = false, soldCount, hot = false, showR
         <button type="button" className="pcard-image" onClick={open} aria-label={"ดู " + p.name}>
           <ProductImage p={p} />
         </button>
+        {/* v131: "ซื้อครบลด" อยู่มุมล่างของรูป ไม่เพิ่มแถวในการ์ด การ์ดทุกหมวดจึงสูงเท่ากัน (เท่าหน้าอาหาร) */}
+        {/* v133: ส่วนลดสินค้า (เช่น ลด 5 บาท) ก็อยู่บนรูปเหมือน "ซื้อครบลด" ทุกโพสต์ฟอร์แมตเดียวกัน */}
+        {(discount || voucher) && !soldOut && (
+          <span className="pcard-deals">
+            {discount && <span className="pcard-deal">{discount.text}</span>}
+            {voucher && <span className="pcard-deal">{voucher.text}</span>}
+          </span>
+        )}
         {soldOut && <span className="pcard-soldout">สินค้าหมด</span>}
         {/* v111: เจ้าของร้านเห็นสถานะตรวจของสินค้าที่ยังไม่ขึ้นตลาดนัด */}
         {showReview && reviewOf(p) !== "approved" && <span className={"pcard-review is-" + reviewOf(p)}>{REVIEW_LABEL[reviewOf(p)]}</span>}
@@ -58,9 +66,8 @@ export function ProductCard({ p, observer = false, soldCount, hot = false, showR
         </button>
         <div className="pc3-row pc3-price">
           <strong className="tabular">{Nt(pricing.price)} บาท</strong>
-          <span className={"pc3-slot" + (discount ? "" : " is-empty")}>{discount ? discount.text : ""}</span>
+          <span className="pc3-slot is-empty"></span>
         </div>
-        <div className="pc3-row pc3-deal">{voucher ? <span className="pc3-slot">{voucher.text}</span> : null}</div>
         <div className="pc3-foot">
           <div className="pc3-row pc3-meta">
             <Icon name="store" size={13} />

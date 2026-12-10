@@ -17,13 +17,12 @@ import { Button, EmptyState, Icon, StatusChip } from "./ui.jsx";
 import { timeText } from "./OrderCard.jsx";
 
 // v111: ชื่อหมวดบอกว่าอีกฝั่งเป็นใคร (as=buyer = เราเป็นผู้ซื้อ คุยกับร้าน · as=shop = เราเป็นร้าน คุยกับลูกค้า)
+// v133: แบ่ง 2 ส่วน · แชทของฉัน = เราทักร้านอื่น + แจ้งเตือนจากระบบ + ครู · แชทของร้าน = ลูกค้าทักมาที่ร้านเรา
 const ROLE_FILTERS = [
-  ["all", "ทั้งหมด"],
-  ["buyer", "ร้านค้า"],
-  ["shop", "ลูกค้า"],
-  ["teacher", "ครู"],
+  ["mine", "แชทของฉัน"],
+  ["shop", "แชทของร้าน"],
 ];
-const matchRole = (t, f) => f === "all" || (f === "teacher" ? t.kind === "dm" && t.peer?.role === "teacher" : t.as === f);
+const matchRole = (t, f) => f === "all" || (f === "shop" ? t.as === "shop" : t.as !== "shop");
 
 /** ป้ายบอกที่มาของแจ้งเตือนในห้องระบบ */
 const SYS_KIND = { teacher: "จากคุณครู", order: "คำสั่งซื้อ", review: "รีวิว", promo: "โปรโมชัน", follow: "ผู้ติดตาม", report: "รายงาน" };
@@ -60,7 +59,7 @@ function ThreadAvatar({ thread }) {
 /** แชทซื้อขายแบบ Shopee: รายชื่อห้อง (ซ้าย) + หน้าต่างสนทนา (ขวา / เต็มจอบนมือถือ) */
 export function ChatPanel() {
   const { data, user, role, chat, setChat, closeChat, dispatch, openChat } = Q();
-  const [roleFilter, setRoleFilter] = useState("all");
+  const [roleFilter, setRoleFilter] = useState(role === "student" ? "mine" : "all");
   const [query, setQuery] = useState("");
 
   let threads = threadsForUser(data, user, role);
@@ -83,14 +82,23 @@ export function ChatPanel() {
   const visible = threads.filter(
     (t) =>
       matchRole(t, roleFilter) &&
-      !(roleFilter === "teacher" && noTeacherChat && t.peerId === classTeacherId) &&
+      !(roleFilter === "mine" && noTeacherChat && t.peerId === classTeacherId) &&
       (!q || `${t.title} ${t.label} ${studentMeta(t)}`.toLowerCase().includes(q)),
   );
-  // ข้อความจากระบบอยู่บนสุดเสมอ แม้มีข้อความจากเพื่อนเข้ามาพร้อมกัน
-  if (sys && roleFilter === "all" && (!q || `${sys.title} ${sys.label}`.toLowerCase().includes(q))) visible.unshift(sys);
+  // ข้อความจากระบบอยู่บนสุดเสมอ · นักเรียนเห็นในส่วน "แชทของฉัน"
+  if (sys && (roleFilter === "all" || roleFilter === "mine") && (!q || `${sys.title} ${sys.label}`.toLowerCase().includes(q))) visible.unshift(sys);
   // นับจากแจ้งเตือนตรง ๆ (ห้องที่ยังไม่มีข้อความในรายการก็ล้างจุดแดงได้)
+  // v132: จุดแดงบอกว่าส่วนไหนมีข้อความใหม่
+  const unreadOf = (key) => (key === "mine" ? sys?.unread || 0 : 0) + (threads.filter((t) => matchRole(t, key)).reduce((a, t) => a + (t.unread || 0), 0));
   const selectedUnread = isSys || !selected ? 0 : (data.notifications || []).filter((n) => n.to === user.id && !n.read && n.type === "message" && n.threadKey === selected.key).length;
 
+  // v132: เปิดห้องแชทจากที่อื่น (เช่น หน้าร้าน) ให้แท็บไปอยู่ส่วนของห้องนั้น
+  useEffect(() => {
+    if (role !== "student" || !selected) return;
+    if (matchRole(selected, roleFilter)) return;
+    const key = selected.kind === "system" ? "mine" : ROLE_FILTERS.map(([k]) => k).find((k) => matchRole(selected, k));
+    if (key) setRoleFilter(key);
+  }, [selected?.key]);
   // Opening a room marks its chat notifications as read.
   useEffect(() => {
     if (selected && selectedUnread > 0) dispatch({ type: "READ_THREAD", user: user.id, threadKey: selected.key });
@@ -123,30 +131,14 @@ export function ChatPanel() {
             <div className="chat-filter" role="tablist" aria-label="กรองห้องแชท">
               {ROLE_FILTERS.map(([key, label]) => (
                 <button role="tab" aria-selected={roleFilter === key} className={"f-" + key + (roleFilter === key ? " selected" : "")} onClick={() => setRoleFilter(key)} key={key}>
-                  {label}
+                  <span>{label}</span>
+                  {unreadOf(key) > 0 && <b className="badge-count">{unreadOf(key)}</b>}
                 </button>
               ))}
             </div>
           )}
         </div>
         <div className="chat-threads">
-          {role === "student" && roleFilter === "teacher" && noTeacherChat && !q && (
-            <button type="button" className="chat-thread chat-start-teacher" onClick={() => openChat({ peerId: classTeacherId })}>
-              <Avatar name={classTeacher.name} />
-              <span className="chat-thread-main">
-                <span className="chat-thread-title">
-                  <strong className="truncate">{classTeacher.name}</strong>
-                  <span className="thread-tag dm">ครูประจำห้อง</span>
-                </span>
-                <small className="chat-thread-sub">
-                  <span className="truncate">เริ่มแชทกับครู</span>
-                </small>
-              </span>
-              <span className="chat-thread-meta">
-                <Icon name="chat" size={18} />
-              </span>
-            </button>
-          )}
           {visible.map((t) => (
             <button
               className={"chat-thread" + (t.kind === "system" ? " is-system" : "") + (selected?.key === t.key ? " active" : "") + (t.unread ? " unread" : "")}
@@ -170,8 +162,34 @@ export function ChatPanel() {
               <span className="chat-thread-meta">{t.unread > 0 && <b className="badge-count">{t.unread}</b>}</span>
             </button>
           ))}
-          {!visible.length && !(role === "student" && roleFilter === "teacher" && noTeacherChat && !q) && (
-            <EmptyState icon="chat" hint="เมื่อคุณแชทกับร้านค้าหรือลูกค้า ห้องสนทนาจะปรากฏที่นี่">
+          {role === "student" && roleFilter === "mine" && noTeacherChat && !q && (
+            <button type="button" className="chat-thread chat-start-teacher" onClick={() => openChat({ peerId: classTeacherId })}>
+              <Avatar name={classTeacher.name} />
+              <span className="chat-thread-main">
+                <span className="chat-thread-title">
+                  <strong className="truncate">{classTeacher.name}</strong>
+                  <span className="thread-tag dm">ครูประจำห้อง</span>
+                </span>
+                <small className="chat-thread-sub">
+                  <span className="truncate">เริ่มแชทกับครู</span>
+                </small>
+              </span>
+              <span className="chat-thread-meta">
+                <Icon name="chat" size={18} />
+              </span>
+            </button>
+          )}
+          {!visible.length && !(role === "student" && roleFilter === "mine" && noTeacherChat && !q) && (
+            <EmptyState
+              icon="chat"
+              hint={
+                roleFilter === "mine"
+                  ? "แชทที่คุณทักไปหาร้านอื่น แจ้งเตือนจากระบบ และแชทกับครู จะอยู่ที่นี่"
+                  : roleFilter === "shop"
+                    ? "เมื่อลูกค้าทักมาที่ร้านของคุณ แชทจะอยู่ที่นี่"
+                    : "เมื่อคุณแชทกับร้านค้าหรือลูกค้า ห้องสนทนาจะปรากฏที่นี่"
+              }
+            >
               ยังไม่มีห้องแชท
             </EmptyState>
           )}

@@ -16,7 +16,7 @@ const BLANK = {
   name: '', who: [], whoX: [],
   mode: null, fit: { wait: null, left: null, cost: null },
   vc: [], fc: [], vcU: '', fcT: '', price: '', qtyR: '',
-  pickup: '', dOpen: '', dPrep: '', qtyP: '',
+  pickup: '', dOpen: '', dPrep: '', qtyP: '', dStart: '', dEnd: '', dShip: '',
   img: '', imgs: [], cat: null, catX: [], place: [], placeX: [], slots: [], slotsX: [], desc: '', published: null,
   productId: null, roundId: null,
 };
@@ -181,13 +181,23 @@ const I = (k, s, w) => ic(P_[k], s, w);
 /* ---------- ชิ้นส่วนหน้าจอ ---------- */
 /* P = ส่วนที่วาดใหม่ทันทีเมื่อค่าเปลี่ยน โดยช่องที่กำลังพิมพ์ไม่หลุดโฟกัส */
 const P = (name, html) => `<div data-part="${name}">${html}</div>`;
+/* v130: ชื่อสินค้าไม่เกิน 20 ตัวอักษร (นับเฉพาะตัวที่กินที่ในบรรทัด สระบน-ล่างและวรรณยุกต์ไม่นับ)
+   ให้อยู่บรรทัดเดียวบนการ์ดตลาดนัด บล็อกทุกใบสูงเท่ากัน — ชุดเดียวกับ src/lib/name-limit.js */
+const NAME_CELLS = 20;
+const MARK = /[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/;
+const cellsOf = (s) => [...String(s || '')].filter((c) => !MARK.test(c)).length;
+function clipCells(s, max) { let n = 0, out = ''; for (const c of String(s || '')) { if (!MARK.test(c)) { if (n >= max) break; n += 1; } out += c; } return out; }
+function limitCells(next, prev, max) {
+  if (cellsOf(next) <= max || cellsOf(next) < cellsOf(prev)) return next;
+  return cellsOf(prev) <= max ? clipCells(next, max) : prev;
+}
 function field(path, label, o = {}) {
   const v = get(path) ?? '';
   const text = o.type === 'text';
   const inp = o.area
     ? `<textarea data-k="${path}" data-t="s" rows="4" maxlength="${o.max || 400}" placeholder="${esc(o.ph || '')}">${esc(v)}</textarea>`
-    : `<input type="${o.type === 'date' ? 'date' : 'text'}" ${text || o.type === 'date' ? '' : `inputmode="${o.int ? 'numeric' : 'decimal'}" autocomplete="off"`} data-k="${path}" data-t="${text || o.type === 'date' ? 's' : o.int ? 'i' : 'n'}" value="${esc(v)}" placeholder="${esc(o.ph || '')}" ${o.max ? `maxlength="${o.max}"` : ''}>`;
-  return `<label class="fld">${label ? `<span class="fl">${label}</span>` : ''}${o.hint ? `<span class="fh">${o.hint}</span>` : ''}<span class="fbox">${inp}${o.suf ? `<em>${o.suf}</em>` : ''}</span></label>`;
+    : `<input type="${o.type === 'date' ? 'date' : 'text'}" ${text || o.type === 'date' ? '' : `inputmode="${o.int ? 'numeric' : 'decimal'}" autocomplete="off"`} data-k="${path}" data-t="${text || o.type === 'date' ? 's' : o.int ? 'i' : 'n'}" value="${esc(v)}" placeholder="${esc(o.ph || '')}" ${o.max ? `maxlength="${o.max}"` : ''}${o.cells ? ` data-cells="${o.cells}"` : ''}>`;
+  return `<label class="fld">${label ? `<span class="fl">${label}</span>` : ''}${o.hint ? `<span class="fh">${o.hint}</span>` : ''}<span class="fbox">${inp}${o.suf ? `<em>${o.suf}</em>` : ''}</span>${o.cells ? P(`n-${path}`, `<span class="fcount${cellsOf(v) > o.cells ? ' over' : ''}">${cellsOf(v)}/${o.cells} ตัวอักษร</span>`) : ''}</label>`;
 }
 function stepper(path, label, o = {}) {
   const v = get(path);
@@ -244,7 +254,7 @@ const stat = (l, v, cls = '') => `<div class="stat ${cls}"><span>${l}</span><b>$
 function learn(title, inner) {
   const m = inner.match(/^\s*((?:<p class="lead">[\s\S]*?<\/p>\s*)+)/);
   const intro = m ? m[1] : '', rest = m ? inner.slice(m[0].length) : inner;
-  const body = `<section class="learn"><div class="intro"><span class="pill pl">${I('book', 13)}เรียนรู้</span><h2>${title}</h2>${intro}</div>${rest}</section>`;
+  const body = `<section class="learn"><div class="intro"><span class="pill pl">${I('book', 13)}เรียนรู้</span><h2>${title}</h2>${intro}</div>${typeof storyCard === 'function' ? storyCard() : ''}${rest}</section>`;
   if (!FOLD()) return body;
   return `<details class="learn-fold" data-fold="${esc(S.at)}" ${UI.fold[S.at] ? 'open' : ''}><summary>${I('book', 16)}<span>ทวนเนื้อหา: ${title}</span>${I('chev', 18)}</summary>${body}</details>`;
 }
@@ -261,25 +271,35 @@ function niceStep(raw) { if (raw <= 0) return 1; const p = Math.pow(10, Math.flo
 function niceMax(v, n = 4) { if (!(v > 0)) return 1; const s = niceStep(v / n); return Math.ceil(v / s - 1e-9) * s; }
 const tnum = (v) => (Math.abs(v) < 1e-9 ? '0' : (v < 0 ? '−' : '') + Math.abs(r2(v)).toLocaleString('th-TH'));
 const pl = (pts) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join('');
+/* v129: กราฟวาดใหม่ให้อ่านง่ายและนุ่มขึ้น
+   - โครงของ SVG คงที่ทุกครั้ง (ส่วนที่ไม่ใช้ = รูปร่างแบน หรือ opacity 0) shell.js จึงค่อย ๆ ขยับของเดิมไปค่าใหม่ แทนการวาดทับ
+   - เส้นใต้ศูนย์สีแดง เหนือศูนย์สีเขียว พื้นที่ขาดทุน/กำไรสีอ่อน เส้นตารางจาง ตัวเลขแกนสีเทา
+   - จุดที่ลากได้เป็นปุ่มกลมใหญ่มีวงอ่อนรอบ จุดคุ้มทุนยังเป็นวงกลมสีเขียวเหมือนเดิม */
+const GW = 340, GH = 224, GL = 44, GR = 14, GT = 22, GB = 34;
 function chart(o) {
-  const W = o.w || 340, H = o.h || 210, L = o.L ?? 46, R = o.R ?? 14, T = 26, B = 36;
+  const W = GW, H = GH, L = GL, R = GR, T = GT, B = GB;
   const x0 = o.xMin || 0, x1 = o.xMax, y0 = o.yMin || 0, y1 = o.yMax;
   const X = (v) => L + ((v - x0) / (x1 - x0)) * (W - L - R);
   const Y = (v) => T + (1 - (v - y0) / (y1 - y0)) * (H - T - B);
   const xs = niceStep((x1 - x0) / (o.xn || 5)), ys = niceStep((y1 - y0) / (o.yn || 4));
-  let g = '';
-  for (let v = Math.ceil(y0 / ys - 1e-9) * ys; v <= y1 + 1e-9; v += ys) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="${Math.abs(v) < 1e-9 ? 'g0' : 'g'}"/><text x="${L - 7}" y="${(Y(v) + 4).toFixed(1)}" class="ty">${tnum(v)}</text>`;
-  for (let v = Math.ceil(x0 / xs - 1e-9) * xs; v <= x1 + 1e-9; v += xs) g += `<text x="${X(v).toFixed(1)}" y="${H - B + 16}" class="tx">${tnum(v)}</text>`;
-  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(o.label || '')}"><defs><clipPath id="cp-${o.id}"><rect x="${L}" y="${T}" width="${W - L - R}" height="${H - T - B}"/></clipPath></defs>${g}
-    <line x1="${L}" x2="${L}" y1="${T}" y2="${H - B}" class="ax"/>
-    ${o.xl ? `<text x="${W - R}" y="${H - 3}" class="tl" text-anchor="end">${o.xl}</text>` : ''}${o.yl ? `<text x="4" y="13" class="tl">${o.yl}</text>` : ''}
-    <g clip-path="url(#cp-${o.id})">${o.draw(X, Y)}</g>${o.over ? o.over(X, Y) : ''}</svg>`;
+  let g = '', xt = '';
+  for (let v = Math.ceil(y0 / ys - 1e-9) * ys; v <= y1 + 1e-9; v += ys) g += `<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="${Math.abs(v) < 1e-9 ? 'g0' : 'g'}"/><text x="${L - 8}" y="${(Y(v) + 4).toFixed(1)}" class="ty">${tnum(v)}</text>`;
+  for (let v = Math.ceil(x0 / xs - 1e-9) * xs; v <= x1 + 1e-9; v += xs) xt += `<text x="${X(v).toFixed(1)}" y="${H - B + 18}" class="tx">${tnum(v)}</text>`;
+  const z = Y(Math.min(Math.max(0, y0), y1)).toFixed(1), pw = W - L - R;
+  return `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${esc(o.label || '')}"><defs>
+    <clipPath id="cp-${o.id}"><rect x="${L}" y="${T}" width="${pw}" height="${H - T - B}"/></clipPath>
+    <clipPath id="cu-${o.id}"><rect x="${L}" y="${T - 12}" width="${pw}" height="${(z - T + 12).toFixed(1)}"/></clipPath>
+    <clipPath id="cd-${o.id}"><rect x="${L}" y="${z}" width="${pw}" height="${(H - B + 12 - z).toFixed(1)}"/></clipPath></defs>
+    <g class="grid">${g}</g><g class="xts">${xt}</g>
+    <text x="${W - R}" y="${H - 2}" class="tl" text-anchor="end">${o.xl || ''}</text><text x="4" y="12" class="tl">${o.yl || ''}</text>
+    <g clip-path="url(#cp-${o.id})">${o.draw(X, Y, o.id)}</g>${o.over ? o.over(X, Y) : ''}</svg>`;
 }
-const dragWrap = (path, min, max, inner) => `<div class="drag" data-drag="${path}" data-min="${min}" data-max="${max}" data-x0="46" data-x1="326" data-vw="340">${inner}</div>`;
+const dragWrap = (path, min, max, inner) => `<div class="drag" data-drag="${path}" data-min="${min}" data-max="${max}" data-x0="${GL}" data-x1="${GW - GR}" data-vw="${GW}">${inner}</div>`;
 
 /* กราฟเดียวของเรื่องราคา: ขายได้กี่ชิ้น แล้วเหลือเงินเท่าไร
    เส้นอยู่ใต้ศูนย์ = ยังขาดทุน เส้นตัดศูนย์ = คืนทุน เส้นอยู่เหนือศูนย์ = กำไร */
 const Q_MAX = 50;
+const f1 = (v) => v.toFixed(1);
 function profitChart(id, P0, V, F, q, qMax) {
   const c = P0 - V, pf = (x) => c * x - F;
   const span = Math.max(F, Math.abs(c) * qMax * 0.5, 10);
@@ -287,27 +307,28 @@ function profitChart(id, P0, V, F, q, qMax) {
   const xb = c > 0 ? F / c : Infinity;
   const b = beCalc(P0, V, F);
   const hasLoss = F > 0 || c < 0;
+  const showBe = !!(b && !b.none && b.units > 0 && xb <= qMax);
   return chart({ id, xMax: qMax, yMin, yMax, yn: 5, xl: 'ขายได้กี่ชิ้น', yl: 'เงินที่ได้', label: 'กราฟเงินที่ได้ ตามจำนวนชิ้นที่ขายได้',
-    draw: (X, Y) => {
-      const xe = Math.min(xb, qMax);
-      let s = '';
-      if (hasLoss) s += `<path class="a-loss" d="M${X(0)} ${Y(0)} L${X(0)} ${Y(pf(0))} L${X(xe)} ${Y(pf(xe))} L${X(xe)} ${Y(0)}Z"/>`;
-      if (xb < qMax) s += `<path class="a-gain" d="M${X(xb)} ${Y(0)} L${X(qMax)} ${Y(pf(qMax))} L${X(qMax)} ${Y(0)}Z"/>`;
-      s += `<path class="ln" d="${pl([[X(0), Y(pf(0))], [X(qMax), Y(pf(qMax))]])}"/>`;
-      if (q != null) s += `<line class="vl" x1="${X(q)}" x2="${X(q)}" y1="${Y(yMin)}" y2="${Y(yMax)}"/>`;
-      return s;
+    draw: (X, Y, cid) => {
+      const xe = hasLoss ? Math.min(xb, qMax) : 0, xg = Math.min(xb, qMax);
+      const y0 = f1(Y(0)), line = `M${f1(X(0))} ${f1(Y(pf(0)))}L${f1(X(qMax))} ${f1(Y(pf(qMax)))}`;
+      const qq = q == null ? 0 : q;
+      return `<path class="a-loss" d="M${f1(X(0))} ${y0}L${f1(X(0))} ${f1(Y(hasLoss ? pf(0) : 0))}L${f1(X(xe))} ${f1(Y(hasLoss ? pf(xe) : 0))}L${f1(X(xe))} ${y0}Z"/>`
+        + `<path class="a-gain" d="M${f1(X(xg))} ${y0}L${f1(X(qMax))} ${f1(Y(xb < qMax ? pf(qMax) : 0))}L${f1(X(qMax))} ${y0}Z"/>`
+        + `<line class="vl" x1="${f1(X(qq))}" x2="${f1(X(qq))}" y1="${f1(Y(yMax))}" y2="${f1(Y(yMin))}" opacity="${q == null ? 0 : 1}"/>`
+        + `<path class="ln dn" clip-path="url(#cd-${cid})" d="${line}"/><path class="ln up" clip-path="url(#cu-${cid})" d="${line}"/>`;
     },
     over: (X, Y) => {
-      let s = '';
-      if (hasLoss && Math.min(xb, qMax) > qMax * 0.16) s += `<text class="zone loss" x="${X(0) + 6}" y="${Y(0) + 15}">ขาดทุน</text>`;
-      if (xb < qMax * 0.8) s += `<text class="zone gain" x="${X(qMax) - 6}" y="${Y(0) - 7}" text-anchor="end">กำไร</text>`;
+      const lossOn = hasLoss && Math.min(xb, qMax) > qMax * 0.16, gainOn = xb < qMax * 0.8;
+      const qq = q == null ? 0 : q, v = pf(qq);
+      const kx = f1(X(qq)), ky = f1(Y(clamp(v, yMin, yMax)));
+      const bx = Number.isFinite(xb) ? Math.min(xb, qMax) : qMax, far = X(bx) > 150;
       /* จุดของตัวเลื่อนวาดก่อน จุดคืนทุนสีเขียวจะได้อยู่บนสุดเสมอ */
-      if (q != null) s += `<circle class="pt" cx="${X(q)}" cy="${Y(clamp(pf(q), yMin, yMax))}" r="5.5"/>`;
-      if (b && !b.none && b.units > 0 && xb <= qMax) {
-        const far = X(xb) > 150;
-        s += `<circle class="be" cx="${X(xb)}" cy="${Y(0)}" r="6"/><text class="lb" x="${X(xb) + (far ? -11 : 11)}" y="${Y(0) + (far ? -10 : 18)}" text-anchor="${far ? 'end' : 'start'}">คืนทุนที่ ${b.units} ชิ้น</text>`;
-      }
-      return s;
+      return `<g class="over"><text class="zone loss" x="${f1(X(0) + 8)}" y="${f1(Y(0) + 17)}" opacity="${lossOn ? 1 : 0}">ขาดทุน</text>`
+        + `<text class="zone gain" x="${f1(X(qMax) - 8)}" y="${f1(Y(0) - 9)}" text-anchor="end" opacity="${gainOn ? 1 : 0}">กำไร</text>`
+        + `<g class="kn ${v > 0 ? 'up' : v < 0 ? 'dn' : 'zero'}" opacity="${q == null ? 0 : 1}"><circle class="pt-h" cx="${kx}" cy="${ky}" r="15"/><circle class="pt" cx="${kx}" cy="${ky}" r="8"/></g>`
+        + `<circle class="be" cx="${f1(X(bx))}" cy="${f1(Y(0))}" r="6.5" opacity="${showBe ? 1 : 0}"/>`
+        + `<text class="lb" x="${f1(X(bx) + (far ? -12 : 12))}" y="${f1(Y(0) + (far ? -12 : 20))}" text-anchor="${far ? 'end' : 'start'}" opacity="${showBe ? 1 : 0}">${showBe ? `คืนทุนที่ ${b.units} ชิ้น` : ''}</text></g>`;
     } });
 }
 const pMaxOf = (V) => Math.max(30, Math.ceil((V * 3) / 5) * 5);
@@ -319,8 +340,8 @@ function caseLab(P0, V, F, Q, D, top, who = '') {
   const waste = r2(left * V), lost = r2(miss * Math.max(c, 0));
   const w = (n) => `${((n / top) * 100).toFixed(2)}%`;
   const bars = `<div class="bars">
-    <div class="bar-r"><span class="bar-l">${who ? `${who}ทำ` : 'ทำไว้'}</span><div class="bar-t"><i class="sold" style="width:${w(sold)}"></i>${left ? `<i class="left" style="width:${w(left)}"></i>` : ''}</div><span class="bar-n">${Q}</span></div>
-    <div class="bar-r"><span class="bar-l">คนอยากซื้อ</span><div class="bar-t"><i class="sold" style="width:${w(sold)}"></i>${miss ? `<i class="miss" style="width:${w(miss)}"></i>` : ''}</div><span class="bar-n">${D}</span></div>
+    <div class="bar-r"><span class="bar-l">${who ? `${who}ทำ` : 'ทำไว้'}</span><div class="bar-t"><i class="sold" style="width:${w(sold)}"></i><i class="left" style="width:${w(left)}"></i></div><span class="bar-n">${Q}</span></div>
+    <div class="bar-r"><span class="bar-l">คนอยากซื้อ</span><div class="bar-t"><i class="sold" style="width:${w(sold)}"></i><i class="miss" style="width:${w(miss)}"></i></div><span class="bar-n">${D}</span></div>
     <div class="bar-k">${left ? `<span><i class="left"></i>ทำเกิน ${left} (ของเหลือ)</span>` : ''}${miss ? `<span><i class="miss"></i>ทำขาด ${miss} (ไม่มีของให้)</span>` : ''}</div></div>`;
   const tile = (cls, on, head, name, line, val) => `<div class="case ${cls} ${on ? 'on' : 'off'}"><p class="case-k">${head}</p><p class="case-n">${name}</p><p class="case-l">${line}</p><p class="case-v">${val}</p></div>`;
   return `${bars}<div class="cases">

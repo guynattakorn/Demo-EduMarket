@@ -39,6 +39,8 @@ function stepList(L, cur) {
 
 /* ---------- โครงหน้า ---------- */
 /* v106: เปิดในแอป ปุ่ม "ทุกขั้น" = กลับไปหน้าภาพรวมปั้นร้าน (ขั้นที่ 1–6 แบบไอคอน) แทนแผ่นรายการขั้น (บันทึกที่ใส่ไว้ก่อนออก) */
+/* v132: ไอคอนประจำขั้น ชุดเดียวกับหน้า "เพิ่มสินค้าใหม่" (src/lib/setup-flow.js) ให้รู้ว่าอยู่ขั้นไหน */
+const STEP_ART = { p: ['bag', 't-lime'], c: ['flour', 't-tan'], q: ['coin', 't-amb'], n: ['box', 't-amb'], L: ['camera', 't-vio'], R: ['clip', 't-sky'] };
 function topBar(L, i) {
   const sc = L[i], c = CH[sc.ch];
   const pct = (c.n / CH_TOTAL) * 100;
@@ -46,7 +48,7 @@ function topBar(L, i) {
     : i === 0 && HOST ? `<button type="button" class="icon-btn" data-exit aria-label="กลับไปหน้าภาพรวม">${I('back', 22)}</button>`
     : `<button type="button" class="icon-btn" data-nav="prev" aria-label="ย้อนกลับ" ${i === 0 ? 'disabled' : ''}>${I('back', 22)}</button>`;
   return `<header class="top"><div class="top-row">${back}
-    <div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" ${HOST ? 'data-exit' : 'data-toc'}>${I('list', 16)}<span>ทุกขั้น</span></button></div>
+    ${STEP_ART[sc.ch] ? art(STEP_ART[sc.ch][0], STEP_ART[sc.ch][1], 'top-art') : ''}<div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" ${HOST ? 'data-exit' : 'data-toc'}>${I('list', 16)}<span>ทุกขั้น</span></button></div>
     <div class="prog" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div></header>`;
 }
 function footer(L, i) {
@@ -89,6 +91,64 @@ function render(top) {
   scTo(top ? 0 : y);
   save();
 }
+/* v129: ปรับของเดิมให้ตรงกับของใหม่ (ไม่แทนที่ทั้งก้อน) — แถบยาวขึ้นลงด้วย CSS transition
+   ตัวเลขพิกัดใน SVG (เส้น จุด พื้นที่) ค่อย ๆ ไหลไปค่าใหม่ด้วย requestAnimationFrame
+   โครงไม่ตรงกันที่ชั้นไหน ค่อยแทนที่เฉพาะชั้นนั้น */
+const NUM = /-?\d*\.?\d+/g;
+const TWEEN = new Set(['d', 'x', 'y', 'x1', 'x2', 'y1', 'y2', 'cx', 'cy', 'r', 'width', 'height', 'opacity']);
+const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+const tw = new Map();
+let twRaf = 0;
+const ease = (t) => 1 - Math.pow(1 - t, 3);
+function tweenAttr(el, k, to) {
+  let m = tw.get(el);
+  if (m && m[k] && m[k].to === to) return;
+  const from = el.getAttribute(k) || '';
+  const a = from.match(NUM), b = to.match(NUM);
+  if (calm() || !a || !b || a.length !== b.length || from.replace(NUM, '#') !== to.replace(NUM, '#')) { if (m) delete m[k]; el.setAttribute(k, to); return; }
+  if (!m) tw.set(el, (m = {}));
+  m[k] = { a: a.map(Number), b: b.map(Number), to, t0: performance.now(), dur: drag ? 140 : 260 };
+  if (!twRaf) twRaf = requestAnimationFrame(twStep);
+}
+function twStep(now) {
+  twRaf = 0;
+  tw.forEach((m, el) => {
+    Object.keys(m).forEach((k) => {
+      const o = m[k], p = Math.min(1, (now - o.t0) / o.dur), e = ease(p);
+      let i = 0;
+      el.setAttribute(k, p >= 1 ? o.to : o.to.replace(NUM, () => { const v = o.a[i] + (o.b[i] - o.a[i]) * e; i += 1; return v.toFixed(2); }));
+      if (p >= 1) delete m[k];
+    });
+    if (!el.isConnected || !Object.keys(m).length) tw.delete(el);
+  });
+  if (tw.size) twRaf = requestAnimationFrame(twStep);
+}
+function syncAttrs(x, y) {
+  const svg = x instanceof SVGElement;
+  [...x.attributes].forEach((at) => { if (!y.hasAttribute(at.name)) x.removeAttribute(at.name); });
+  [...y.attributes].forEach((at) => {
+    const m = tw.get(x), pending = m && m[at.name];
+    if (pending ? pending.to === at.value : x.getAttribute(at.name) === at.value) return;
+    if (svg && TWEEN.has(at.name)) tweenAttr(x, at.name, at.value);
+    else x.setAttribute(at.name, at.value);
+  });
+}
+function morph(a, b) {
+  const an = a.childNodes, bn = b.childNodes;
+  let same = an.length === bn.length;
+  for (let i = 0; same && i < bn.length; i++) same = an[i].nodeName === bn[i].nodeName;
+  if (!same) { a.innerHTML = b.innerHTML; return; }
+  for (let i = 0; i < bn.length; i++) {
+    const x = an[i], y = bn[i];
+    if (y.nodeType === 1) {
+      /* ช่องที่กำลังพิมพ์ / แถบที่กำลังลาก ห้ามแตะ */
+      if (x === document.activeElement && x.matches('input, textarea')) continue;
+      if (x === sliding) continue;
+      syncAttrs(x, y);
+      if (x.innerHTML !== y.innerHTML) morph(x, y);
+    } else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
+  }
+}
 /* วาดเฉพาะส่วนที่เปลี่ยน เพื่อให้ช่องที่กำลังพิมพ์และแถบที่กำลังลากไม่สะดุด */
 let sliding = null;
 function refresh() {
@@ -99,7 +159,7 @@ function refresh() {
     if (el.contains(document.activeElement) && document.activeElement.matches('input, textarea')) return;
     /* v82: แถบเลื่อนที่กำลังลากอยู่ (มือถือไม่ focus แถบเลื่อน) ห้ามวาดทับ ไม่อย่างนั้นลากไม่ได้ กดได้อย่างเดียว */
     if (sliding && el.contains(sliding)) return;
-    if (n && n.innerHTML !== el.innerHTML) el.innerHTML = n.innerHTML;
+    if (n && n.innerHTML !== el.innerHTML) morph(el, n);
   });
   app.querySelectorAll('[data-k]').forEach((inp) => {
     if (inp === document.activeElement || inp === sliding) return;
@@ -136,6 +196,8 @@ function afterSet(k) {
   if (k === 'd.qtyR') S.lab.myDiff = null;
   /* ขั้น 3: พิมพ์ราคาขายเอง กราฟในตัวช่วยคำนวณขยับตามราคานั้นทันที */
   if (k === 'd.price') { const p = num(S.d.price); S.lab.cP = p != null && p > 0 ? p : null; }
+  if (k === 'd.dStart' || k === 'd.dEnd' || k === 'd.dShip') calSync(k);
+  if (k === 'lab.calPick') { const path = { start: 'd.dStart', end: 'd.dEnd', ship: 'd.dShip' }[S.lab.calPick]; const v = path && get(path); if (v) S.lab.calMon = v.slice(0, 7); }
 }
 
 /* ---------- เหตุการณ์ ---------- */
@@ -152,6 +214,10 @@ function onField(t) {
     if (c !== v) { if (numClean(v.replace(/[๐-๙]/g, '0'), t.dataset.t === 'i').length !== v.length) noNum(t); t.value = c; try { t.setSelectionRange(c.length, c.length); } catch (x) { /* */ } }
     v = c;
     if (t.dataset.t === 'i' && v !== '' && t.dataset.max && Number(v) > Number(t.dataset.max)) { v = t.dataset.max; t.value = v; }
+  }
+  if (t.dataset.cells) {
+    const c = limitCells(v, get(k), Number(t.dataset.cells));
+    if (c !== v) { t.value = c; try { t.setSelectionRange(c.length, c.length); } catch (x) { /* */ } v = c; }
   }
   set(k, t.dataset.t === 'r' ? Number(v) : v);
   if (t.type === 'range') t.style.setProperty('--p', rangePct(Number(t.value), Number(t.min), Number(t.max)));
@@ -225,7 +291,7 @@ app.addEventListener('click', (e) => {
   if (ds.useprice) { S.d.price = ds.useprice; return render(); }
   if ('toc' in ds) { UI.toc = !UI.toc; return render(); }
   if (ds.tog) { set(ds.tog, !get(ds.tog)); return refresh(); }
-  if (ds.set) { set(ds.set, ds.v); return render(); }
+  if (ds.set) { set(ds.set, ds.v); afterSet(ds.set); return render(); }
   if (ds.multi) { const a = get(ds.multi) || []; set(ds.multi, a.includes(ds.v) ? a.filter((t) => t !== ds.v) : [...a, ds.v]); return render(); }
   if (ds.step) {
     const [p, d0, mn0, mx0] = ds.step.split('|'), d = Number(d0), mn = Number(mn0), mx = Number(mx0), cur = num(get(p));

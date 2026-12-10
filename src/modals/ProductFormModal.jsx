@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, Field, Icon } from "../components/ui.jsx";
-import { CATEGORIES, DESC_MAX, MAX_LEAD_DAYS, NAME_MAX, categoryOf, leadDaysOf } from "../config/constants.js";
+import { CATEGORIES, DESC_MAX, MAX_LEAD_DAYS, NAME_CELLS, NAME_MAX, categoryOf, leadDaysOf } from "../config/constants.js";
+import { limitCells, textCells } from "../lib/name-limit.js";
 import { Q } from "../state/context.js";
 import { St, ct } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
@@ -91,7 +92,8 @@ export function ProductFormModal({ id, shopId }) {
       <div className="two-col">
         <div>
           <Field label="ชื่อสินค้า">
-            <input required maxLength={NAME_MAX} value={form.name} onChange={(e) => set("name", e.target.value)} />
+            <input required maxLength={NAME_MAX} value={form.name} onChange={(e) => set("name", limitCells(e.target.value, form.name, NAME_CELLS))} />
+            <small className={"pe-count tabular" + (textCells(form.name) > NAME_CELLS ? " is-over" : "")}>{textCells(form.name)}/{NAME_CELLS} ตัวอักษร</small>
           </Field>
           <Field label="หมวดหมู่">
             <select value={form.category} onChange={(e) => set("category", e.target.value)}>

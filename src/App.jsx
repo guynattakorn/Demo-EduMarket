@@ -664,7 +664,8 @@ export function App() {
               <header className="mobile-topbar">
                 {brand}
                 <div className="mobile-topbar-user">
-                  {role === "student" && (
+                  {/* v133: ตะกร้าอยู่หน้าตลาดนัดเท่านั้น */}
+                  {false && (
                     <button
                       type="button"
                       className="icon-btn topbar-cart-btn"

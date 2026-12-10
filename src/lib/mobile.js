@@ -56,12 +56,20 @@ export function usePullToRefresh(onRefresh, enabled) {
 
   useEffect(() => {
     if (!enabled) return;
+    // v131: ล็อกทิศ: ลากเฉียงหรือปัดซ้าย-ขวา (เช่นแถบหมวด) ไม่นับเป็นดึงรีเฟรช — เผื่อระยะดึงเฉพาะด้านบน
+    const startX = { current: 0 };
+    const locked = { current: null }; // null = ยังไม่รู้ทิศ · "y" = ดึงลง · "x" = ปัดข้าง (ไม่รีเฟรช)
     const onStart = (e) => {
       start.current = window.scrollY <= 0 && e.touches.length === 1 ? e.touches[0].clientY : null;
+      startX.current = e.touches[0]?.clientX || 0;
+      locked.current = null;
     };
     const onMove = (e) => {
       if (start.current === null) return;
       const dy = e.touches[0].clientY - start.current;
+      const dx = e.touches[0].clientX - startX.current;
+      if (locked.current === null && Math.hypot(dx, dy) > 8) locked.current = Math.abs(dx) > Math.abs(dy) * 0.8 ? "x" : "y";
+      if (locked.current !== "y") return;
       pullRef.current = dy > 0 ? Math.min(dy * 0.5, 90) : 0;
       setPull(pullRef.current);
     };

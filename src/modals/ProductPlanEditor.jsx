@@ -5,7 +5,8 @@
 // กด "บันทึก" = แก้แผนของรอบล่าสุด · กด "ลงขายรอบที่ N" = ปิดรอบเดิมแล้วเปิดรอบใหม่ด้วยค่าชุดนี้
 import { useEffect, useMemo, useState } from "react";
 import { Icon } from "../components/ui.jsx";
-import { CATEGORIES, DESC_MAX, NAME_MAX, categoryOf } from "../config/constants.js";
+import { CATEGORIES, DESC_MAX, NAME_CELLS, NAME_MAX, categoryOf } from "../config/constants.js";
+import { limitCells, textCells } from "../lib/name-limit.js";
 import { preorderDates, reviewOf } from "../lib/product-review.js";
 import { breakEven, lastRoundOf, planToRecords } from "../lib/setup-flow.js";
 import { Q } from "../state/context.js";
@@ -279,8 +280,8 @@ export function ProductPlanEditor({ id, back = null }) {
           </h2>
           <label className="pe-field">
             <span className="pe-l">ชื่อสินค้า</span>
-            <input className="pe-text" value={f.name} maxLength={NAME_MAX} onChange={(e) => set("name")(e.target.value.slice(0, NAME_MAX))} placeholder="เช่น คุกกี้ช็อกชิป" />
-            <small className="pe-count tabular">{f.name.length}/{NAME_MAX}</small>
+            <input className="pe-text" value={f.name} maxLength={NAME_MAX} onChange={(e) => set("name")(limitCells(e.target.value.slice(0, NAME_MAX), f.name, NAME_CELLS))} placeholder="เช่น คุกกี้ช็อกชิป" />
+            <small className={"pe-count tabular" + (textCells(f.name) > NAME_CELLS ? " is-over" : "")}>{textCells(f.name)}/{NAME_CELLS} ตัวอักษร</small>
           </label>
           <div className="pe-field">
             <span className="pe-l">วิธีขาย</span>
