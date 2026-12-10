@@ -149,7 +149,7 @@ export function buildMock({ hashPassword }) {
       act(t0, {
         type: "SHOP",
         user: owner,
-        item: { id: s.id, name: s.name, tagline: s.tagline, members: [owner], classId: s.classId, emoji: "", color: s.color, boothLocation: s.booth, openHours: s.hours, inviteCode: String(between(10000000, 99999999)) },
+        item: { id: s.id, name: s.name, tagline: s.tagline, members: [owner], classId: s.classId, emoji: "", color: s.color, logo: `/assets/mock/logo/${s.id}.svg`, boothLocation: s.booth, openHours: s.hours, inviteCode: String(between(10000000, 99999999)) },
       });
       act(t0 + 5 * MIN, { type: "SHOP_VERIFY", shopId: s.id, user: owner, verify: { qrImage: `/assets/mock/qr/${s.id}.svg`, payNote: `${s.name} · บัญชีทดลอง (โอนจริงไม่ได้)` } });
       s.members.slice(1).forEach((m, i) => act(t0 + (12 + i * 7) * MIN, { type: "SHOP_JOIN", user: m, code: shopById(s.id).inviteCode }));
