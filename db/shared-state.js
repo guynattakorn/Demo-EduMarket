@@ -193,7 +193,7 @@ function cartTotals(data, groups, now = Date.now()) {
 }
 
 // src/lib/shop-verify.js
-var isShopOpen = (shop) => Boolean(shop && (shop.members || []).length > 0);
+var isShopOpen = (shop) => Boolean(shop && (shop.members || []).length > 0 && !shop.paused);
 function canReviewShop(data, user, shop) {
   return Boolean(user && shop && user.role === "admin");
 }
@@ -591,10 +591,21 @@ function liveRoundOf(state, product) {
 }
 function productMoney(state, product) {
   const m = deriveRoundMetrics(state, liveRoundOf(state, product).round, product);
-  const income = Math.round((Number(m.revenue) || 0) * 100) / 100;
-  if (!hasValue(m.totalCost)) return { id: product.id, name: product.name, income, cost: null, net: null, sold: m.soldQty };
-  const cost = Math.round(Number(m.totalCost) * 100) / 100;
-  return { id: product.id, name: product.name, income, cost, net: Math.round((income - cost) * 100) / 100, sold: m.soldQty };
+  const r = (n) => Math.round(Number(n) * 100) / 100;
+  const income = r(Number(m.revenue) || 0);
+  const sold = Number(m.soldQty) || 0;
+  const V = m.cost?.variablePerUnit;
+  const F = m.cost?.fixedCost;
+  const base = { id: product.id, name: product.name, income, sold, unit: m.unit, price: m.price, beUnits: m.cost?.breakEvenUnits ?? null, beStatus: m.cost?.breakEvenStatus || "missing" };
+  if (m.costIsActual && hasValue(m.totalCost)) {
+    const cost2 = r(m.totalCost);
+    return { ...base, cost: cost2, variable: null, fixed: null, costIsActual: true, net: r(income - cost2) };
+  }
+  if (!hasValue(V) || !hasValue(F)) return { ...base, cost: null, variable: null, fixed: null, costIsActual: false, net: null };
+  const variable = r(Number(V) * sold);
+  const fixed = r(F);
+  const cost = r(variable + fixed);
+  return { ...base, cost, variable, fixed, costIsActual: false, net: r(income - cost) };
 }
 function shopMoney(state, shop) {
   const rows = [];
@@ -606,7 +617,12 @@ function shopMoney(state, shop) {
   }
   const income = Math.round(rows.reduce((s, r) => s + r.income, 0) * 100) / 100;
   const cost = Math.round(rows.reduce((s, r) => s + r.cost, 0) * 100) / 100;
-  return { rows, missing, income, cost, net: Math.round((income - cost) * 100) / 100 };
+  const variable = Math.round(rows.reduce((s, r) => s + (r.variable || 0), 0) * 100) / 100;
+  const fixed = Math.round(rows.reduce((s, r) => s + (r.fixed || 0), 0) * 100) / 100;
+  const actual = Math.round(rows.filter((r) => r.costIsActual).reduce((s, r) => s + r.cost, 0) * 100) / 100;
+  const net = Math.round((income - cost) * 100) / 100;
+  const margin = income > 0 ? Math.round(net / income * 1e3) / 10 : null;
+  return { rows, missing, income, cost, variable, fixed, actual, net, margin };
 }
 
 // src/lib/coaching.js
@@ -1052,6 +1068,28 @@ function reduce(state, action) {
       if (shop.ownerId === action.userId) shop.ownerId = shop.members[0];
       if (leaving) notify(shop.ownerId, "สมาชิกออกจากร้าน", `${userName(action.userId)} ออกจากทีมร้าน ${shop.name}`, "system", { targetType: "shop", shopId: shop.id, targetId: "team" });
       else notify(action.userId, "คุณถูกนำออกจากทีมร้าน", shop.name, "system", { targetType: "shop", shopId: shop.id });
+      break;
+    }
+    // v139: ลบร้าน: เจ้าของร้าน (ผู้สร้าง) หรือแอดมินเท่านั้น · สินค้าลบจริง โปรโมชันปิด
+    //   ตัวร้านเป็น "ลบแล้ว" (deleted + ไม่มีสมาชิก) ไม่ลบแถวจริง เพราะใน Supabase ลบแถวร้านแล้วออเดอร์เก่าจะหายตาม (ON DELETE CASCADE)
+    case "DELETE_SHOP": {
+      const shop = shopById(action.shopId);
+      if (!shop || shop.deleted) return state;
+      const actor = a.users.find((u) => u.id === action.by);
+      const isOwner = (shop.ownerId || shop.members[0]) === action.by;
+      if (!isOwner && actor?.role !== "admin") return state;
+      a.products.filter((p) => p.shopId === shop.id).forEach((p) => tomb(a, "products", p.id));
+      a.products = a.products.filter((p) => p.shopId !== shop.id);
+      (a.promotions || []).filter((pr) => pr.shopId === shop.id).forEach((pr) => Object.assign(pr, { deleted: true, active: false }));
+      shop.members.filter((m) => m !== action.by).forEach((m) => notify(m, "ร้านถูกลบแล้ว", `${userName(action.by)} ลบร้าน ${shop.name}`, "system", { targetType: "shop" }));
+      Object.assign(shop, { deleted: true, deletedAt: ct(), deletedBy: action.by, members: [], inviteCode: null, paused: true });
+      break;
+    }
+    // v139: รีเซ็ตรหัสเชิญ (สมาชิกร้าน) รหัสเก่าใช้ไม่ได้อีก
+    case "SHOP_INVITE_RESET": {
+      const shop = shopById(action.shopId);
+      if (!shop || !shop.members.includes(action.by) || !/^\d{8}$/.test(action.code || "")) return state;
+      shop.inviteCode = action.code;
       break;
     }
     // ---------------------------------------------------------------- orders

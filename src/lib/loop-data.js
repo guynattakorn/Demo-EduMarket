@@ -173,10 +173,22 @@ export function salesSeries(state, shopId, fromMs, toMs) {
  *  กำไร = เงินเข้า − เงินออก · ร้าน = ผลรวมของทุกสินค้าที่กรอกต้นทุนแล้ว (ป้ายของแต่ละสินค้าบวกกันได้ยอดร้านพอดี) */
 export function productMoney(state, product) {
   const m = deriveRoundMetrics(state, liveRoundOf(state, product).round, product);
-  const income = Math.round((Number(m.revenue) || 0) * 100) / 100;
-  if (!hasValue(m.totalCost)) return { id: product.id, name: product.name, income, cost: null, net: null, sold: m.soldQty };
-  const cost = Math.round(Number(m.totalCost) * 100) / 100;
-  return { id: product.id, name: product.name, income, cost, net: Math.round((income - cost) * 100) / 100, sold: m.soldQty };
+  const r = (n) => Math.round(Number(n) * 100) / 100;
+  const income = r(Number(m.revenue) || 0);
+  const sold = Number(m.soldQty) || 0;
+  const V = m.cost?.variablePerUnit;
+  const F = m.cost?.fixedCost;
+  const base = { id: product.id, name: product.name, income, sold, unit: m.unit, price: m.price, beUnits: m.cost?.breakEvenUnits ?? null, beStatus: m.cost?.breakEvenStatus || "missing" };
+  // v139: ต้นทุนรวม = ที่จ่ายจริง (ถ้ากรอกไว้) ไม่งั้น = ต้นทุนต่อชิ้น × จำนวนที่ขายได้ + ต้นทุนคงที่ตามแผน
+  if (m.costIsActual && hasValue(m.totalCost)) {
+    const cost = r(m.totalCost);
+    return { ...base, cost, variable: null, fixed: null, costIsActual: true, net: r(income - cost) };
+  }
+  if (!hasValue(V) || !hasValue(F)) return { ...base, cost: null, variable: null, fixed: null, costIsActual: false, net: null };
+  const variable = r(Number(V) * sold);
+  const fixed = r(F);
+  const cost = r(variable + fixed);
+  return { ...base, cost, variable, fixed, costIsActual: false, net: r(income - cost) };
 }
 
 export function shopMoney(state, shop) {
@@ -189,7 +201,12 @@ export function shopMoney(state, shop) {
   }
   const income = Math.round(rows.reduce((s, r) => s + r.income, 0) * 100) / 100;
   const cost = Math.round(rows.reduce((s, r) => s + r.cost, 0) * 100) / 100;
-  return { rows, missing, income, cost, net: Math.round((income - cost) * 100) / 100 };
+  const variable = Math.round(rows.reduce((s, r) => s + (r.variable || 0), 0) * 100) / 100;
+  const fixed = Math.round(rows.reduce((s, r) => s + (r.fixed || 0), 0) * 100) / 100;
+  const actual = Math.round(rows.filter((r) => r.costIsActual).reduce((s, r) => s + r.cost, 0) * 100) / 100;
+  const net = Math.round((income - cost) * 100) / 100;
+  const margin = income > 0 ? Math.round((net / income) * 1000) / 10 : null;
+  return { rows, missing, income, cost, variable, fixed, actual, net, margin };
 }
 
 /** ผลแต่ละรอบของสินค้า: รอบเก่าใช้ข้อมูลที่บันทึกไว้ รอบล่าสุดใช้ข้อมูลตอนนี้ */

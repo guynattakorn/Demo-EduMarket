@@ -155,11 +155,11 @@ export function MyShopPage() {
         </div>
         <div className="bo-stats">
           <div className="bo-stat bo-sales">
-            <span className="bo-l">ยอดขายรวม</span>
+            <span className="bo-l">ยอดขายสะสมทั้งหมด (ตั้งแต่เปิดร้าน)</span>
             <strong className="bo-n tabular">
               {Nt(sales.revenue)} <small>บาท</small>
             </strong>
-            <span className="bo-s">{sales.sold ? `ส่งของแล้ว ${Nt(sales.sold)} ชิ้น` : "ยังไม่มีคำสั่งซื้อที่ส่งของแล้ว"}</span>
+            <span className="bo-s">{sales.sold ? `จากออเดอร์ที่ส่งมอบแล้ว ${Nt(sales.sold)} ชิ้น` : "ยังไม่มีออเดอร์ที่ส่งมอบแล้ว"}</span>
           </div>
           <button type="button" className={"bo-stat bo-todo" + (pending.length ? " is-due" : "")} onClick={() => goOrders("pending")}>
             <span className="bo-l">ต้องส่งของ</span>
@@ -171,22 +171,11 @@ export function MyShopPage() {
         </div>
       </section>
 
-      {/* v100: ทางเข้า Learning Loop = แถบยาวเต็มความกว้าง บอกว่าข้างในมีอะไร */}
-      <button type="button" className="lp-entry" onClick={() => selectTab("insights")}>
-        <span className="lp-ico lp-t-lime" aria-hidden="true">
-          <Icon name="chart" size={21} />
-        </span>
-        <span className="lp-row-t">
-          <strong>
-            สรุปผล{unreadComments > 0 && <b className="lp-badge tabular">ใหม่ {unreadComments}</b>}
-          </strong>
-          <small className="truncate">ข้อมูลร้าน · ผลของแต่ละสินค้า · คอมเมนต์ครู</small>
-        </span>
-        <Icon name="chevronRight" size={20} />
-      </button>
-      <div className="shop-menu-grid is-one" role="tablist" aria-label="จัดการร้าน">
+      {/* v139: "สินค้า & โปร" กับ "สรุปผลร้านค้า" เป็นการ์ดขนาดเท่ากัน วางคู่กัน 2 คอลัมน์ ไอคอนกรอบแบบเดียวกัน */}
+      <div className="shop-menu-grid is-two" role="tablist" aria-label="จัดการร้าน">
         {[
           { key: "inventory", icon: "box", label: "สินค้า & โปร", count: `${products.length} ชิ้น`, badge: 0 },
+          { key: "insights", icon: "chart", label: "สรุปผลร้านค้า", count: unreadComments > 0 ? `คอมเมนต์ครูใหม่ ${unreadComments}` : "ยอดขาย กำไร คอมเมนต์ครู", badge: unreadComments },
         ].map((item) => (
           <button
             type="button"

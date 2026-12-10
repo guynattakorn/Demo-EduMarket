@@ -58,7 +58,7 @@ export function AdminPage() {
     teachers: (u) => !classFilter || data.classes.some((c) => c.id === classFilter && c.teacherId === u.id),
     classes: (c) => !classFilter || c.id === classFilter,
   };
-  const shopsShown = data.shops.filter((s) => inClass.shops(s) && hit(s.name, ...(s.members || []).map((m) => data.users.find((u) => u.id === m)?.name)));
+  const shopsShown = data.shops.filter((s) => !s.deleted && inClass.shops(s) && hit(s.name, ...(s.members || []).map((m) => data.users.find((u) => u.id === m)?.name)));
   // กดแจ้งเตือน "สินค้ารอตรวจ" → เปิดบล็อกตรวจสินค้า
   useEffect(() => {
     if (!classFocus) return;
@@ -97,7 +97,7 @@ export function AdminPage() {
             { key: "classes", label: "ห้องเรียน", value: data.classes.length, art: "flag", tint: "t-vio" },
             { key: "teachers", label: "คุณครู", value: data.users.filter((u) => u.role === "teacher" && teacherApprovalOf(u) === "approved").length, art: "people", tint: "t-sky", badge: pendingCount },
             { key: "students", label: "นักเรียน", value: data.users.filter((u) => u.role === "student").length, art: "team", tint: "t-amb" },
-            { key: "shops", label: "ร้านค้า", value: data.shops.length, art: "name", tint: "t-lime", badge: openReports },
+            { key: "shops", label: "ร้านค้า", value: data.shops.filter((s) => !s.deleted).length, art: "name", tint: "t-lime", badge: openReports },
           ]}
         />
       )}

@@ -70,7 +70,7 @@ export function TeacherShopsPage() {
   }, [classFocus]);
 
   const classIds = classId === "all" ? classes.map((c) => c.id) : [classId];
-  const rows = useMemo(() => data.shops.filter((s) => classIds.includes(s.classId)).map((s) => shopRow(data, s)), [data, classIds.join(",")]);
+  const rows = useMemo(() => data.shops.filter((s) => !s.deleted && classIds.includes(s.classId)).map((s) => shopRow(data, s)), [data, classIds.join(",")]);
   const selling = rows.filter((r) => r.stats.revenue > 0);
   // ขายดี = ยอดขายอยู่กลุ่มบน 25% ของร้านที่ขายได้แล้ว
   const hotCut = selling.length ? [...selling].sort((x, y) => y.stats.revenue - x.stats.revenue)[Math.max(0, Math.ceil(selling.length / 4) - 1)].stats.revenue : Infinity;

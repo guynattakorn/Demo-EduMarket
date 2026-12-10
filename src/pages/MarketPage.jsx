@@ -3,7 +3,7 @@
 import { isProductLive } from "../lib/product-review.js";
 import { isShopOpen } from "../lib/shop-verify.js";
 import { CATEGORY_PNG } from "../data/category-icons.js";
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
@@ -12,7 +12,7 @@ import { productPricing } from "../lib/pricing.js";
 import { dealsOf } from "../lib/deals.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
-import { ProductCard } from "../components/ProductCard.jsx";
+import { ProductCard, QuickAdd } from "../components/ProductCard.jsx";
 import { soldCountMap } from "../state/selectors.js";
 
 const ALL = "ทั้งหมด";
@@ -29,6 +29,33 @@ const CAT_TINT = {
   ของใช้: "c-goods",
   อื่นๆ: "c-more",
 };
+
+/** v139: แถวสินค้าเลื่อนแนวนอน + ลูกศร › ขวาพร้อมขอบจาง บอกว่ายังมีสินค้าต่อ (ซ่อนเมื่อเลื่อนสุดแล้ว) */
+function ScrollRow({ className, children, ...rest }) {
+  const ref = useRef(null);
+  const [more, setMore] = useState(false);
+  const check = useCallback(() => {
+    const el = ref.current;
+    if (el) setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 8);
+  }, []);
+  useEffect(() => {
+    check();
+    window.addEventListener("resize", check);
+    return () => window.removeEventListener("resize", check);
+  }, [check, children]);
+  return (
+    <div className={"scroll-row" + (more ? " has-more" : "")}>
+      <div className={className} ref={ref} onScroll={check} {...rest}>
+        {children}
+      </div>
+      {more && (
+        <button type="button" className="scroll-row-next" onClick={() => ref.current?.scrollBy({ left: ref.current.clientWidth * 0.8, behavior: "smooth" })} aria-label="ดูสินค้าถัดไป">
+          <Icon name="chevronRight" size={20} />
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** หน้า "ตลาดนัด" แสดงแต่ละร้านพร้อมแถบเลื่อนสินค้า */
 export function MarketPage() {
@@ -247,7 +274,7 @@ export function MarketPage() {
                   ดูร้าน <span aria-hidden="true">›</span>
                 </button>
               </div>
-              <div className="market-shop-products" role="list" aria-label={`สินค้าในร้าน ${shop.name}`}>
+              <ScrollRow className="market-shop-products" role="list" aria-label={`สินค้าในร้าน ${shop.name}`}>
                 {products.map((product) => {
                   const pricing = productPricing(data, product);
                   // v138: ป้ายบนรูปแบบเดียวกับการ์ดในหมวด (ลด N บาท / ซื้อครบลด) มุมซ้ายล่าง
@@ -262,6 +289,7 @@ export function MarketPage() {
                   };
                   return (
                     <article className={"market-product" + (soldOut ? " is-out" : "")} role="listitem" key={product.id}>
+                      <div className="market-product-media">
                       <button type="button" className="market-product-image" onClick={openProduct} aria-label={`ดู ${product.name}`}>
                         <ProductImage p={product} />
                         {(discount || voucher) && !soldOut && (
@@ -272,6 +300,8 @@ export function MarketPage() {
                         )}
                         {soldOut && <span className="market-product-soldout">สินค้าหมด</span>}
                       </button>
+                      <QuickAdd p={product} shop={shop} />
+                      </div>
                       <div className="market-product-details">
                         <div className="market-product-price">
                           {pricing.discount > 0 && <del className="pc3-was">{Nt(pricing.originalPrice)}</del>}
@@ -284,7 +314,7 @@ export function MarketPage() {
                     </article>
                   );
                 })}
-              </div>
+              </ScrollRow>
             </section>
           ))
         ) : (

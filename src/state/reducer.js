@@ -482,6 +482,29 @@ function reduce(state, action) {
       break;
     }
 
+    // v139: ลบร้าน: เจ้าของร้าน (ผู้สร้าง) หรือแอดมินเท่านั้น · สินค้าลบจริง โปรโมชันปิด
+    //   ตัวร้านเป็น "ลบแล้ว" (deleted + ไม่มีสมาชิก) ไม่ลบแถวจริง เพราะใน Supabase ลบแถวร้านแล้วออเดอร์เก่าจะหายตาม (ON DELETE CASCADE)
+    case "DELETE_SHOP": {
+      const shop = shopById(action.shopId);
+      if (!shop || shop.deleted) return state;
+      const actor = a.users.find((u) => u.id === action.by);
+      const isOwner = (shop.ownerId || shop.members[0]) === action.by;
+      if (!isOwner && actor?.role !== "admin") return state;
+      a.products.filter((p) => p.shopId === shop.id).forEach((p) => tomb(a, "products", p.id));
+      a.products = a.products.filter((p) => p.shopId !== shop.id);
+      (a.promotions || []).filter((pr) => pr.shopId === shop.id).forEach((pr) => Object.assign(pr, { deleted: true, active: false }));
+      shop.members.filter((m) => m !== action.by).forEach((m) => notify(m, "ร้านถูกลบแล้ว", `${userName(action.by)} ลบร้าน ${shop.name}`, "system", { targetType: "shop" }));
+      Object.assign(shop, { deleted: true, deletedAt: ct(), deletedBy: action.by, members: [], inviteCode: null, paused: true });
+      break;
+    }
+    // v139: รีเซ็ตรหัสเชิญ (สมาชิกร้าน) รหัสเก่าใช้ไม่ได้อีก
+    case "SHOP_INVITE_RESET": {
+      const shop = shopById(action.shopId);
+      if (!shop || !shop.members.includes(action.by) || !/^\d{8}$/.test(action.code || "")) return state;
+      shop.inviteCode = action.code;
+      break;
+    }
+
     // ---------------------------------------------------------------- orders
     case "ORDER": {
       // New shape: { user, groups: [{ shopId, items:[{productId, qty}], pickupType, pickup, time, promoCode }] }

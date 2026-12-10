@@ -663,6 +663,151 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; }
 .chat-list .chat-thread-dot { display: block; width: 20px; height: 20px; }
 .chat-list .chat-thread-meta .badge-count { position: static; min-width: 20px; height: 20px; padding: 0 6px; line-height: 20px; font-size: 11.5px; }
 
+/* ---------- v139 โลโก้ลอย + ตัวหนังสือมีเงา (หัวทุกหน้า) ---------- */
+.brand .brand-mark { box-shadow: 0 1px 2px rgb(16 24 40 / 0.1), 0 8px 16px rgb(101 163 13 / 0.32); transform: translateY(-1px); }
+.brand .brand-name { text-shadow: 0 1px 1px rgb(16 24 40 / 0.1), 0 4px 10px rgb(16 24 40 / 0.14); }
+
+/* ---------- v139 dropdown กลางทั้งเว็บ: พื้นขาว ขอบมน 12px เส้นขอบบาง ลูกศรลงของเราเอง โฟกัสเขียวมะนาว ---------- */
+html body select:not([multiple]):not([size]) {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  min-height: 44px;
+  padding: 0 40px 0 14px !important;
+  border: 1px solid var(--border, #e3e6ea) !important;
+  border-radius: 12px !important;
+  background-color: #fff !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%235b616b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 18px 18px !important;
+  color: var(--ink, #111315);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05) !important;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.18s ease;
+}
+html body select:not([multiple]):not([size]):hover { border-color: #c9cdd3 !important; }
+html body select:not([multiple]):not([size]):focus,
+html body select:not([multiple]):not([size]):focus-visible { outline: none !important; border-color: #84cc16 !important; box-shadow: 0 0 0 4px rgb(217 249 157 / 0.75) !important; }
+html body select:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- v139 ปุ่ม + ลงตะกร้าเร็ว (มุมขวาล่างของรูป) และแถบ - จำนวน + ---------- */
+.pcard-media, .market-product-media { position: relative; }
+.qadd { position: absolute; z-index: 3; right: 8px; bottom: 8px; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 999px; background: var(--primary, #c8f23b); color: #1a2e05; box-shadow: 0 2px 4px rgb(16 24 40 / 0.14), 0 6px 14px rgb(16 24 40 / 0.18); cursor: pointer; transition: width 0.24s var(--spring, ease), transform 0.12s ease; }
+.qadd:active { transform: scale(0.92); }
+.qadd.is-open { width: 104px; justify-content: space-between; padding: 0 3px; background: #fff; cursor: default; }
+.qadd.is-open button { display: grid; place-items: center; width: 30px; height: 30px; border: 0; border-radius: 50%; background: #f1f2f4; color: var(--ink, #111315); cursor: pointer; }
+.qadd.is-open button:last-child { background: var(--primary, #c8f23b); color: #1a2e05; }
+.qadd.is-open button:active { transform: scale(0.9); }
+.qadd.is-open b { min-width: 22px; text-align: center; font-size: 15px; font-weight: 800; }
+.qadd:focus-visible, .qadd button:focus-visible { outline: 2px solid var(--ink, #111315); outline-offset: 2px; }
+.pcard-media:has(.qadd) .pcard-deals, .market-product-media:has(.qadd) .pcard-deals { right: 50px; }
+.pcard-media:has(.qadd.is-open) .pcard-deals, .market-product-media:has(.qadd.is-open) .pcard-deals { bottom: 50px; right: 8px; }
+.market .market-product-media .qadd { right: 7px; bottom: 7px; }
+
+/* ---------- v139 ลูกศร › บอกว่าแถวสินค้าเลื่อนต่อได้ ---------- */
+.scroll-row { position: relative; }
+.scroll-row.has-more::after { content: ""; position: absolute; z-index: 2; top: 0; right: 0; bottom: 0; width: 44px; pointer-events: none; background: linear-gradient(90deg, rgb(255 255 255 / 0), rgb(255 255 255 / 0.92)); }
+.scroll-row-next { position: absolute; z-index: 3; right: 6px; top: 34%; transform: translateY(-50%); display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #fff; color: var(--ink, #111315); box-shadow: 0 2px 4px rgb(16 24 40 / 0.12), 0 6px 14px rgb(16 24 40 / 0.16); cursor: pointer; }
+.scroll-row-next:active { transform: translateY(-50%) scale(0.92); }
+@media (prefers-reduced-motion: reduce) { .qadd { transition: none; } }
+
+/* ---------- v139 ร้านของฉัน: ปุ่มลัด 3 ปุ่มพอดีจอ ไม่จม · การ์ดจัดการร้าน 2 คอลัมน์ ---------- */
+.sp-actions:has(.sp-btn-2) { display: grid !important; grid-template-columns: 1.15fr 1fr 1fr; gap: 8px; overflow: visible; }
+.sp-actions:has(.sp-btn-2) .btn { min-width: 0; width: 100%; height: 44px; padding: 0 8px; gap: 5px; font-size: 14px; white-space: nowrap; justify-content: center; }
+.sp-actions .btn.sp-btn-2 { position: relative; background: #fff !important; color: var(--ink, #111315) !important; border: 1px solid #dfe3e8 !important; box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 4px 10px rgb(16 24 40 / 0.07) !important; }
+.sp-actions .btn.sp-btn-2:active { transform: scale(0.97); }
+.sp-actions .btn.sp-btn-main { box-shadow: 0 2px 4px rgb(16 24 40 / 0.08), 0 6px 14px rgb(101 163 13 / 0.28); }
+@media (max-width: 360px) { .sp-actions:has(.sp-btn-2) .btn svg { display: none; } }
+.shop-menu-grid.is-two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.shop-menu-grid.is-two .shop-menu-card { min-width: 0; }
+.shop-menu-grid.is-two .shop-menu-card small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* ---------- v139 ตั้งค่าร้าน: รูปปก · สวิตช์ปิดรับออเดอร์ · นำสมาชิกออก · ลบร้าน ---------- */
+.sf-cover { height: 112px; border-radius: 14px; overflow: hidden; background: #f2f4f1; border: 1px dashed #cfd6cc; display: grid; place-items: center; margin-bottom: 8px; }
+.sf-cover.has-img { border-style: solid; border-color: var(--border, #e4e7ec); }
+.sf-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sf-cover span { font-size: 13px; color: var(--muted, #667085); }
+.sf-switch { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border: 1px solid var(--border, #e4e7ec); border-radius: 14px; background: #fff; cursor: pointer; }
+.sf-switch span { display: grid; gap: 2px; min-width: 0; }
+.sf-switch strong { font-size: 15px; }
+.sf-switch small { font-size: 12.5px; color: var(--muted, #667085); }
+.sf-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.sf-switch i { flex: none; width: 46px; height: 28px; border-radius: 99px; background: #d0d5dd; position: relative; transition: background 0.2s; }
+.sf-switch i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgb(16 24 40 / 0.2); transition: transform 0.2s; }
+.sf-switch input:checked + i { background: #d93025; }
+.sf-switch input:checked + i::after { transform: translateX(18px); }
+.sf-switch input:focus-visible + i { outline: 3px solid rgb(132 204 22 / 0.45); outline-offset: 2px; }
+.sf-owner { position: relative; }
+.sf-owner-out { margin-left: 4px; border: 1px solid #f1c4c0; background: #fff; color: #c5221f; border-radius: 99px; font-size: 12px; font-weight: 600; padding: 2px 9px; cursor: pointer; }
+.sf-reset { color: var(--muted, #667085) !important; }
+.sf-danger { display: grid; gap: 4px; padding: 14px; border: 1px solid #f4d2cf; background: #fff8f7; border-radius: 14px; }
+.sf-danger strong { color: #b42318; font-size: 15px; }
+.sf-danger small { color: #7a271a; font-size: 12.5px; margin-bottom: 6px; }
+.sf-danger .sf-danger-btn { color: #b42318 !important; border-color: #f1b5ae !important; background: #fff !important; }
+
+/* ---------- v139 สรุปผล: บล็อก 2 คอลัมน์ (ไอคอนบน ชื่อ+ค่าล่าง) · แถบหัวไม่ทับชื่อ · การ์ดกำไร-ขาดทุน · ช่วงยอดขาย ---------- */
+.lp-bar { display: grid !important; grid-template-columns: auto minmax(0, 1fr) !important; align-items: center; gap: 14px !important; }
+.lp-bar .lp-back { position: static !important; display: inline-flex !important; align-items: center; gap: 6px; flex: none; white-space: nowrap; }
+.lp-bar .lp-back-t { display: inline !important; font-size: 15px; font-weight: 600; }
+.lp-bar h1 { position: static !important; margin: 0; min-width: 0; text-align: left !important; padding: 0 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 18px; }
+.hub-grid.is-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 0; }
+@media (min-width: 900px) { .hub-grid.is-stack { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.hub-grid.is-stack .hub-block { display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 6px; min-height: 0; padding: 16px 16px 18px; border-radius: 18px; box-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 4px 12px rgb(16 24 40 / 0.05); }
+.hub-grid.is-stack .hub-block .em-art { margin-bottom: 8px; }
+.hub-grid.is-stack .hub-block > svg { top: 22px; right: 14px; transform: none; }
+.hub-grid.is-stack .hub-label { font-size: 14.5px; line-height: 1.4; color: var(--ink-2, #344054); align-self: stretch; }
+.hub-grid.is-stack .hub-value { font-size: 22px; line-height: 1.2; align-self: stretch; overflow-wrap: anywhere; }
+.hub-grid.is-stack .hub-block.is-wide { grid-column: 1 / -1; }
+.rs-page > .hub-grid.is-stack { margin-bottom: 4px; }
+
+.pl-card { display: grid; gap: 14px; }
+.pl-hero { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 14px; background: #f2f4f7; }
+.pl-hero.is-good { background: #ecfdf3; }
+.pl-hero.is-bad { background: #fef3f2; }
+.pl-hero-ico { flex: none; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; background: #fff; color: #475467; }
+.pl-hero.is-good .pl-hero-ico { color: #067647; }
+.pl-hero.is-bad .pl-hero-ico { color: #b42318; }
+.pl-hero > div { flex: 1; min-width: 0; display: grid; }
+.pl-hero small { font-size: 13px; color: var(--muted, #667085); }
+.pl-hero strong { font-size: 26px; line-height: 1.2; font-weight: 800; }
+.pl-hero.is-good strong { color: #067647; }
+.pl-hero.is-bad strong { color: #b42318; }
+.pl-margin { flex: none; font-size: 12.5px; font-weight: 700; padding: 5px 10px; border-radius: 99px; background: #fff; color: #344054; border: 1px solid #e4e7ec; }
+.pl-lines { display: grid; }
+.pl-line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px dashed #e4e7ec; }
+.pl-line:last-child { border-bottom: 0; }
+.pl-line span { display: grid; min-width: 0; font-size: 14.5px; color: var(--ink-2, #344054); }
+.pl-line small { font-size: 12.5px; color: var(--muted, #667085); }
+.pl-line b { flex: none; font-size: 15px; font-weight: 600; }
+.pl-line.is-strong span, .pl-line.is-strong b { font-weight: 800; color: var(--ink, #111315); }
+.pl-line.is-strong { border-top: 1px solid #e4e7ec; }
+.pl-line.is-good b { color: #067647; }
+.pl-line.is-bad b { color: #b42318; }
+.pl-be { display: flex; align-items: center; gap: 8px; margin: 0; padding: 11px 12px; border-radius: 12px; font-size: 14px; font-weight: 600; }
+.pl-be.is-good { background: #ecfdf3; color: #067647; }
+.pl-be.is-bad { background: #fffaeb; color: #93370d; }
+.pl-be.is-na { background: #f2f4f7; color: #475467; }
+.pl-items { display: grid; gap: 8px; }
+.pl-items .lp-sub-h { margin: 0; }
+.pl-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pl-item strong { min-width: 0; font-size: 14px; }
+.pl-chip { flex: none; max-width: 60%; font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 99px; text-align: right; }
+.pl-chip.is-good { background: #ecfdf3; color: #067647; }
+.pl-chip.is-bad { background: #fffaeb; color: #93370d; }
+.pl-chip.is-na { background: #f2f4f7; color: #475467; }
+.pl-missing { margin: 0; font-size: 12.5px; }
+
+.lp-sales-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.lp-sales-top p { margin: 0; display: grid; min-width: 0; }
+.lp-sales-top p span { font-size: 13px; color: var(--muted, #667085); }
+.lp-sales-top p strong { font-size: 26px; font-weight: 800; line-height: 1.2; }
+html body .lp-sales-top select { flex: none; width: auto !important; min-width: 128px; min-height: 40px !important; font-size: 14px; }
+.lp-sales-top + .lp-range { margin-bottom: 10px; }
+
 /* ---------- 7) ผู้ใช้ที่ปิดการเคลื่อนไหว ---------- */
 @media (prefers-reduced-motion: reduce) {
   .pp,

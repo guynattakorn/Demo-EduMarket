@@ -4,9 +4,10 @@ import { Art } from "./Art.jsx";
 import { Button, Icon } from "./ui.jsx";
 
 /** items: [{ key, label, value, art, tint, badge, wide }] · wide = เต็มแถว */
-export function HubBlocks({ items, onOpen }) {
+// v139: stack = ไอคอนอยู่บน ชื่อกับค่าอยู่ล่าง (หน้าสรุปผล ไม่ให้ตัวหนังสือตกบรรทัดบนมือถือ)
+export function HubBlocks({ items, onOpen, stack = false }) {
   return (
-    <div className="hub-grid">
+    <div className={"hub-grid" + (stack ? " is-stack" : "")}>
       {items.map((it) => (
         <button type="button" className={"hub-block" + (it.wide ? " is-wide" : "") + (it.badge > 0 ? " has-badge" : "")} onClick={() => onOpen(it.key)} key={it.key}>
           <Art name={it.art} tint={it.tint} size="sm" />

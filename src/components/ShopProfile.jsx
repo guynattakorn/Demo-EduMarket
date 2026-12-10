@@ -17,7 +17,8 @@ import { ACTIVE_ORDER_STATUSES } from "../config/constants.js";
 
 /** ภาพปก: รูปเดียวเต็มกว้าง (รูปสินค้าจริงของร้าน รูปแรกที่มี) ถ้ายังไม่มีรูปใช้สีพื้นตามโทนร้าน */
 function Cover({ shop, products }) {
-  const src = products.map((p) => p.images?.[0] || p.image).find(Boolean);
+  // v139: รูปปกที่เจ้าของอัปโหลดเองมาก่อน ถ้าไม่มีใช้รูปสินค้ารูปแรก
+  const src = shop.coverImage || products.map((p) => p.images?.[0] || p.image).find(Boolean);
   return (
     <div className={"sp-cover tone-" + (shop.color || "lime")} aria-hidden="true">
       {src && <img src={src} alt="" />}

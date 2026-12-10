@@ -49,7 +49,20 @@ function topBar(L, i) {
     : `<button type="button" class="icon-btn" data-nav="prev" aria-label="ย้อนกลับ" ${i === 0 ? 'disabled' : ''}>${I('back', 22)}</button>`;
   return `<header class="top"><div class="top-row">${back}
     ${STEP_ART[sc.ch] ? art(STEP_ART[sc.ch][0], STEP_ART[sc.ch][1], 'top-art') : ''}<div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" ${HOST ? 'data-exit' : 'data-toc'}>${I('list', 16)}<span>ทุกขั้น</span></button></div>
-    <div class="prog" aria-hidden="true"><i style="width:${pct.toFixed(1)}%"></i></div></header>`;
+    ${dashes(L, i)}</header>`;
+}
+/* v139: แถบความคืบหน้า = 6 ขีดแยกกัน กดกระโดดไปขั้นนั้นได้ · เขียว = ใส่ครบ · แดง = ยังขาดข้อมูลที่ต้องใส่ · เทา = ยังไม่ได้เริ่ม */
+function dashes(L, i) {
+  const miss = missing();
+  const seen = S.lab.seen || {};
+  return `<nav class="dashes" aria-label="ขั้นทั้งหมด">${L.map((sc, j) => {
+    const c = CH[sc.ch];
+    const need = sc.ch === 'R' ? miss.length : miss.filter(([go]) => go === sc.id).length;
+    const started = j === i || seen[sc.id];
+    const st = sc.ch === 'R' && S.d.published ? 'ok' : !started ? 'off' : need ? 'need' : 'ok';
+    const label = `ขั้นที่ ${c.n} ${c.t}: ${st === 'ok' ? 'ใส่ครบแล้ว' : st === 'need' ? `ยังขาด ${need} อย่าง` : 'ยังไม่ได้เริ่ม'}`;
+    return `<button type="button" class="dash is-${st}${j === i ? ' is-cur' : ''}" data-go="${sc.id}" aria-label="${label}" ${j === i ? 'aria-current="step"' : ''}><i></i></button>`;
+  }).join('')}</nav>`;
 }
 function footer(L, i) {
   const sc = L[i];
@@ -57,7 +70,7 @@ function footer(L, i) {
     if (S.d.published && HOST) return '<footer class="foot"><button type="button" class="btn" data-openshop>ไปที่ร้านของฉัน</button><div class="btn-row foot-2"><button type="button" class="btn line" data-reset>ลงขายสินค้าชิ้นใหม่</button><button type="button" class="btn line" data-undone>แก้แผนของสินค้านี้</button></div></footer>';
     if (S.d.published) return '<footer class="foot"><div class="btn-row"><button type="button" class="btn line" data-reset>เริ่มใหม่</button><button type="button" class="btn" data-undone>กลับไปแก้แผน</button></div></footer>';
     const m = missing();
-    return `<footer class="foot">${P('foot', `<button type="button" class="btn" data-publish ${m.length ? 'disabled' : ''}>${m.length ? `ยังขาดอีก ${m.length} อย่าง` : S.d.productId ? 'บันทึกและลงขายอีกครั้ง' : 'ลงขาย'}</button>`)}</footer>`;
+    return `<footer class="foot">${P('foot', `<div class="foot-nav">${backBtn()}<button type="button" class="btn" data-publish ${m.length ? 'disabled' : ''}>${m.length ? `ยังขาดอีก ${m.length} อย่าง` : S.d.productId ? 'บันทึกและลงขายอีกครั้ง' : 'ลงขาย'}</button></div>`)}</footer>`;
   }
   const mine = missing().filter(([go]) => go === sc.id).map(([, t]) => t);
   /* มาจากหน้าตรวจแผน: กลับไปหน้าตรวจแผนได้ทันที ไม่ต้องกดต่อไปจนครบ */
@@ -67,8 +80,10 @@ function footer(L, i) {
   }
   const note = mine.length ? `<p class="foot-note need">${I('alert', 15, 2.4)}ยังไม่ได้ใส่ ${mine.join(' และ ')} ไปต่อก่อนได้ แล้วค่อยกลับมาใส่</p>` : '';
   const label = L[i + 1] && L[i + 1].kind === 'review' ? 'ไปตรวจแผน' : `ต่อไป: ${CH[L[i + 1].ch].t}`;
-  return `<footer class="foot">${P('foot', `${note}<button type="button" class="btn" data-nav="next">${label}</button>`)}</footer>`;
+  return `<footer class="foot">${P('foot', `${note}<div class="foot-nav">${i > 0 ? backBtn() : ''}<button type="button" class="btn" data-nav="next">${label}</button></div>`)}</footer>`;
 }
+/* v139: ปุ่ม "ย้อนกลับ" ข้างปุ่ม "ต่อไป" ทุกขั้น (ขั้นแรกมีแค่ปุ่มต่อไป) */
+const backBtn = () => `<button type="button" class="btn line foot-back" data-nav="prev">${I('back', 18, 2.4)}ย้อนกลับ</button>`;
 function tocSheet(L, i) {
   return `<div class="ov" data-toc-bg><div class="sheet" role="dialog" aria-label="ทุกขั้น"><div class="sh-h"><span>ทั้ง ${CH_TOTAL} ขั้น</span><button type="button" class="icon-btn" data-toc aria-label="ปิด">${I('x', 20)}</button></div>
     ${stepList(L, L[i].ch)}<div class="toc-foot">${HOST ? '<button type="button" class="link" data-exit>กลับไปหน้าภาพรวม</button>' : '<span></span>'}<button type="button" class="link" data-reset>ล้างข้อมูล แล้วเริ่มใหม่</button></div></div></div>`;
@@ -76,6 +91,7 @@ function tocSheet(L, i) {
 function shell() {
   const L = screens(), i = curIdx(L), sc = L[i];
   S.at = sc.id;
+  if (!(S.lab.seen || {})[sc.id]) S.lab.seen = { ...(S.lab.seen || {}), [sc.id]: 1 };
   return `${topBar(L, i)}<main class="scr">${sc.body()}</main>${footer(L, i)}${UI.toc ? tocSheet(L, i) : ''}`;
 }
 

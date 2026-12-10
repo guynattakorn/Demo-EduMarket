@@ -6,8 +6,10 @@
 //   หน้าสินค้า (ProductResult): ข้อเท็จจริงเป็นบล็อกจากบนลงล่าง แล้วจบด้วย AI วิเคราะห์
 // readOnly = มุมมองครู: ดูอย่างเดียว ไม่มีถาม AI แทนนักเรียน (คอมเมนต์ครูมีหน้าของครูเองแล้ว)
 import { useEffect, useMemo, useState } from "react";
-import { ProductResult } from "./ProductResult.jsx";
-import { LoopHead, LoopRow, MoneyBars, VBars, baht } from "./LoopUI.jsx";
+import { PRODUCT_SECS, ProductResult } from "./ProductResult.jsx";
+import { HubBlocks } from "./HubBlocks.jsx";
+import { ProfitCard } from "./ProfitCard.jsx";
+import { VBars, baht, signedBaht } from "./LoopUI.jsx";
 import { Button, EmptyState, Icon } from "./ui.jsx";
 import { fromDateInput, salesSeries, shopMoney, shopOpenedMs, toDateInput } from "../lib/loop-data.js";
 import { fmtNum } from "../lib/learning-loop.js";
@@ -28,11 +30,21 @@ function PageBar({ title, onBack }) {
   );
 }
 
+// v139: หน้าแรกเป็นบล็อก 2 คอลัมน์ (แบบหน้าแอดมิน) กดแล้วเปิดเรื่องนั้น · "ย้อนกลับ" กลับมาที่บล็อก
+//   หน้าสินค้า: ย้อนกลับไปรายการสินค้า ไม่เด้งไปหน้าแรก
+const SHOP_SECS = { comments: "คอมเมนต์จากครู", money: "สรุปกำไร-ขาดทุนและต้นทุน", sales: "ยอดขาย", products: "ดูทีละสินค้า" };
+
 export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
   const { data, user, openNewProduct } = Q();
   const products = data.products.filter((p) => p.shopId === shop.id);
-  const [page, setPage] = useState(null); // null | "comments" | { product: id }
+  const [page, setPage] = useState(null); // null | "comments" | "money" | "sales" | "products" | { product: id, sec }
   const money = useMemo(() => shopMoney(data, shop), [data, shop]);
+  const week = useMemo(() => {
+    const openMs = shopOpenedMs(data, shop);
+    const from = fromDateInput(toDateInput(Math.max(openMs, Date.now() - 6 * 864e5)));
+    const to = fromDateInput(toDateInput(Date.now()));
+    return Number.isFinite(from) && Number.isFinite(to) ? salesSeries(data, shop.id, from, to).total : 0;
+  }, [data, shop]);
   const comments = readOnly ? [] : commentsOf(data, shop.id);
   const unread = comments.filter((c) => !c.readAt).length;
   useEffect(() => {
@@ -66,54 +78,61 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
       </div>
     );
 
-  if (page === "comments")
-    return (
-      <div className="lp-page">
-        <PageBar title="คอมเมนต์จากครู" onBack={() => setPage(null)} />
-        <CommentsPage shop={shop} onDone={() => setPage(null)} />
-      </div>
-    );
-
   const picked = page?.product ? products.find((p) => p.id === page.product) : null;
   if (picked)
     return (
       <div className="lp-page">
-        <PageBar title={picked.name} onBack={() => setPage(null)} />
-        <ProductResult shop={shop} product={picked} readOnly={readOnly} />
+        <PageBar title={page.sec ? PRODUCT_SECS[page.sec] : picked.name} onBack={() => setPage(page.sec ? { product: picked.id } : "products")} />
+        <ProductResult shop={shop} product={picked} readOnly={readOnly} sec={page.sec || null} onOpen={(sec) => setPage({ product: picked.id, sec })} />
       </div>
     );
+
+  if (typeof page === "string" && SHOP_SECS[page])
+    return (
+      <div className="lp-page">
+        <PageBar title={SHOP_SECS[page]} onBack={() => setPage(null)} />
+        {page === "comments" && <CommentsPage shop={shop} onDone={() => setPage(null)} />}
+        {page === "money" && (
+          <div className="lp-groups">
+            <ProfitCard rows={money.rows} missing={money.missing} />
+          </div>
+        )}
+        {page === "sales" && (
+          <div className="lp-groups">
+            <SalesBlock shop={shop} />
+          </div>
+        )}
+        {page === "products" && (
+          <div className="lp-groups">
+            <div className="lp-card rs-plist">
+              {products.map((p) => (
+                <ProductRow product={p} money={money} onOpen={() => setPage({ product: p.id })} key={p.id} />
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+
+  const blocks = [
+    !readOnly && { key: "comments", label: "คอมเมนต์จากครู", value: unread ? `ใหม่ ${fmtNum(unread)}` : `${fmtNum(comments.length)} ข้อความ`, art: "clip", tint: "t-vio" },
+    { key: "money", label: "กำไร-ขาดทุน", value: money.rows.length ? signedBaht(money.net) : "ยังไม่ใส่ต้นทุน", art: "coin", tint: "t-amb" },
+    { key: "sales", label: "ยอดขาย 7 วันล่าสุด", value: baht(week), art: "bars", tint: "t-sky" },
+    { key: "products", label: "ดูทีละสินค้า", value: `${fmtNum(products.length)} ชิ้น`, art: "bag", tint: "t-tan" },
+  ].filter(Boolean);
+  if (blocks.length % 2) blocks[blocks.length - 1].wide = true;
 
   return (
     <div className="lp-page">
       {onExit && <PageBar title="สรุปผล" onBack={onExit} />}
       <div className="lp-groups">
-        {!readOnly && (
-          <div className="lp-list">
-            <LoopRow icon="chat" title="คอมเมนต์จากครู" badge={unread ? `ใหม่ ${unread}` : null} onClick={() => setPage("comments")} />
-          </div>
-        )}
-
-        <section className="lp-group">
-          <LoopHead icon="money" title="เงินทั้งร้าน" />
-          <div className="lp-card">{money.rows.length > 0 ? <MoneyBars income={money.income} cost={money.cost} /> : <p className="lp-muted lp-empty">ยังไม่มีสินค้าที่กรอกต้นทุน</p>}</div>
-        </section>
-
-        <SalesBlock shop={shop} />
-
-        <section className="lp-group">
-          <LoopHead icon="bag" title="ดูทีละสินค้า" />
-          <div className="lp-card rs-plist">
-            {products.map((p) => (
-              <ProductRow product={p} money={money} onOpen={() => setPage({ product: p.id })} key={p.id} />
-            ))}
-          </div>
-        </section>
+        <HubBlocks items={blocks} onOpen={setPage} stack />
       </div>
     </div>
   );
 }
 
-/** แถวสินค้า 1 ชิ้น: รูป · ชื่อ · ป้ายกำไร/ขาดทุน · ลูกศร (ตัวเลขเดียวกับเงินทั้งร้าน) */
+/** แถวสินค้า 1 ชิ้น: รูป · ชื่อ · ป้ายกำไร/ขาดทุน · ลูกศร (ตัวเลขเดียวกับการ์ดกำไร-ขาดทุน) */
 function ProductRow({ product, money, onOpen }) {
   const r = money.rows.find((x) => x.id === product.id);
   const res = !r ? { text: "ยังไม่กรอกต้นทุน", cls: "is-na" } : r.net < 0 ? { text: `ขาดทุน ${baht(-r.net)}`, cls: "is-neg" } : r.net > 0 ? { text: `กำไร ${baht(r.net)}`, cls: "is-pos" } : { text: "เท่าทุน", cls: "" };
@@ -135,64 +154,82 @@ function ProductRow({ product, money, onOpen }) {
   );
 }
 
-/** v127 ยอดขาย: เลือก "ตั้งแต่ – ถึง" ได้ (เริ่มได้ตั้งแต่วันร้านเปิด) เปิดมาเป็น 7 วันล่าสุด · ยอดรวมของช่วง · แตะแท่งดูวันนั้น */
+/** v139 ยอดขาย: เลือกช่วงจาก dropdown มุมขวาบน (วันนี้ · 7 วันล่าสุด · เดือนนี้ · เลือกเอง)
+ *  ช่องวันที่ "ตั้งแต่ – ถึง" ขึ้นเฉพาะตอนเลือกเอง · ยอดรวมของช่วง · แตะแท่งดูวันนั้น */
+const RANGES = [
+  ["today", "วันนี้"],
+  ["week", "7 วันล่าสุด"],
+  ["month", "เดือนนี้"],
+  ["custom", "เลือกเอง"],
+];
 function SalesBlock({ shop }) {
   const { data } = Q();
   const today = toDateInput(Date.now());
   const openMs = shopOpenedMs(data, shop);
   const open = toDateInput(openMs);
-  const weekAgo = toDateInput(Math.max(openMs, Date.now() - 6 * 864e5));
-  const [from, setFrom] = useState(weekAgo);
+  const clampFrom = (ms) => toDateInput(Math.max(openMs, ms));
+  const now = new Date();
+  const preset = {
+    today: [clampFrom(Date.now()), today],
+    week: [clampFrom(Date.now() - 6 * 864e5), today],
+    month: [clampFrom(new Date(now.getFullYear(), now.getMonth(), 1).getTime()), today],
+  };
+  const [range, setRange] = useState("week");
+  const [from, setFrom] = useState(preset.week[0]);
   const [to, setTo] = useState(today);
   const [picked, setPicked] = useState(null);
+  const pickRange = (v) => {
+    setRange(v);
+    if (preset[v]) (setFrom(preset[v][0]), setTo(preset[v][1]));
+  };
   const fMs = fromDateInput(from);
   const tMs = fromDateInput(to);
   const ok = Number.isFinite(fMs) && Number.isFinite(tMs);
   const series = useMemo(() => (ok ? salesSeries(data, shop.id, fMs, tMs) : null), [data, shop.id, fMs, tMs, ok]);
   useEffect(() => setPicked(null), [from, to]);
-  const isDefault = from === weekAgo && to === today;
   const pick = picked !== null && series ? series.buckets[picked] : null;
   const openText = new Date(openMs).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" });
   return (
-    <section className="lp-group">
-      <LoopHead icon="chart" title="ยอดขาย" />
-      <div className="lp-card">
+    <div className="lp-card">
+      <div className="lp-sales-top">
+        <p>
+          <span>{pick ? pick.full : "รวมช่วงนี้"}</span>
+          <strong className="tabular">{series ? baht(pick ? pick.value : series.total) : "-"}</strong>
+        </p>
+        <select aria-label="ช่วงเวลา" value={range} onChange={(e) => pickRange(e.target.value)}>
+          {RANGES.map(([v, t]) => (
+            <option value={v} key={v}>
+              {t}
+            </option>
+          ))}
+        </select>
+      </div>
+      {range === "custom" && (
         <div className="lp-range">
           <label>
             <span>ตั้งแต่ (ร้านเปิด {openText})</span>
-            <input type="date" value={from} min={open} max={to || today} onChange={(e) => setFrom(e.target.value || weekAgo)} />
+            <input type="date" value={from} min={open} max={to || today} onChange={(e) => setFrom(e.target.value || preset.week[0])} />
           </label>
           <label>
             <span>ถึง</span>
             <input type="date" value={to} min={from || open} max={today} onChange={(e) => setTo(e.target.value || today)} />
           </label>
         </div>
-        {!isDefault && (
-          <button type="button" className="lp-link" onClick={() => (setFrom(weekAgo), setTo(today))}>
-            กลับไปดู 7 วันล่าสุด
-          </button>
-        )}
-        {series && (
-          <>
-            <div className="lp-sum">
-              <p>
-                <span>{pick ? pick.full : "รวมช่วงนี้"}</span>
-                <strong className="tabular">{baht(pick ? pick.value : series.total)}</strong>
-              </p>
-              {pick && (
-                <p className="lp-sum-sub">
-                  <span className="tabular">{fmtNum(pick.orders)} ออเดอร์ที่ส่งของแล้ว</span>
-                  <button type="button" className="lp-link" onClick={() => setPicked(null)}>
-                    ดูรวมทั้งช่วง
-                  </button>
-                </p>
-              )}
-            </div>
-            <VBars data={series.buckets} fmt={(v) => fmtNum(v)} label="ยอดขาย (บาท)" picked={picked} onPick={setPicked} />
-          </>
-        )}
-      </div>
-    </section>
+      )}
+      {series && (
+        <>
+          {pick && (
+            <p className="lp-sum-sub">
+              <span className="tabular">{fmtNum(pick.orders)} ออเดอร์ที่ส่งของแล้ว</span>
+              <button type="button" className="lp-link" onClick={() => setPicked(null)}>
+                ดูรวมทั้งช่วง
+              </button>
+            </p>
+          )}
+          <VBars data={series.buckets} fmt={(v) => fmtNum(v)} label="ยอดขาย (บาท)" picked={picked} onPick={setPicked} />
+        </>
+      )}
+    </div>
   );
 }
 

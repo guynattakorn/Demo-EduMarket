@@ -13,6 +13,39 @@ import { REVIEW_LABEL, reviewOf } from "../lib/product-review.js";
 export const stockLabel = (p) => (isNoCap(p) ? "รับจองไม่จำกัด" : p.stock <= 0 ? "หมด" : `เหลือ ${p.stock} ชิ้น`);
 const LOW_STOCK = 3;
 
+/** v139: ปุ่ม + มุมขวาล่างของรูป (แบบ GrabFood) กดแล้วลงตะกร้า 1 ชิ้น · มีในตะกร้าแล้ว = แถบ - จำนวน + */
+export function QuickAdd({ p, shop }) {
+  const { user, role, cart, setCart, addToCart } = Q();
+  if (role !== "student" || !user || (shop?.members || []).includes(user.id)) return null;
+  if (!isNoCap(p) && p.stock <= 0) return null;
+  const qty = (cart || []).find((c) => c.productId === p.id)?.qty || 0;
+  const minus = (e) => {
+    e.stopPropagation();
+    setCart(cart.map((c) => (c.productId === p.id ? { ...c, qty: c.qty - 1 } : c)).filter((c) => c.qty > 0));
+  };
+  const plus = (e) => {
+    e.stopPropagation();
+    addToCart(p.id, 1, { silent: qty > 0 });
+  };
+  if (!qty)
+    return (
+      <button type="button" className="qadd" onClick={plus} aria-label={`เพิ่ม ${p.name} ลงตะกร้า`}>
+        <Icon name="plus" size={20} />
+      </button>
+    );
+  return (
+    <span className="qadd is-open" role="group" aria-label={`${p.name} ในตะกร้า ${qty} ชิ้น`}>
+      <button type="button" onClick={minus} aria-label="ลดจำนวน">
+        <Icon name={qty === 1 ? "trash" : "minus"} size={qty === 1 ? 16 : 18} />
+      </button>
+      <b className="tabular" aria-live="polite">{qty}</b>
+      <button type="button" onClick={plus} aria-label="เพิ่มจำนวน">
+        <Icon name="plus" size={18} />
+      </button>
+    </span>
+  );
+}
+
 /** การ์ดสินค้าในตลาดนัด: รูป 1:1 · ชื่อ · ราคา · โปรโมชัน · จุดนัดรับ · เหลือกี่ชิ้น · ดาว */
 export function ProductCard({ p, observer = false, soldCount, hot = false, showReview = false }) {
   const { data, user, role, dispatch, setModal } = Q();
@@ -50,6 +83,7 @@ export function ProductCard({ p, observer = false, soldCount, hot = false, showR
           </span>
         )}
         {soldOut && <span className="pcard-soldout">สินค้าหมด</span>}
+        {!observer && <QuickAdd p={p} shop={shop} />}
         {/* v111: เจ้าของร้านเห็นสถานะตรวจของสินค้าที่ยังไม่ขึ้นตลาดนัด */}
         {showReview && reviewOf(p) !== "approved" && <span className={"pcard-review is-" + reviewOf(p)}>{REVIEW_LABEL[reviewOf(p)]}</span>}
         {hot && !soldOut && (

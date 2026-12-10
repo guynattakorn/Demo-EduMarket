@@ -17,7 +17,6 @@ import { timeAgo } from "../utils/format.js";
 const TABS = [
   ["stream", "สตรีม"],
   ["work", "งานของชั้นเรียน"],
-  ["people", "เพื่อนร่วมห้อง"],
 ];
 
 // กำหนดส่งอาจเป็น ISO เต็ม ตัดเหลือวันที่ก่อนแสดง
@@ -29,6 +28,8 @@ export function LearnPage() {
   const { data, user } = Q();
   const cls = data.classes.find((c) => c.id === user.classId);
   const [tab, setTab] = useState("stream");
+  // v139: เพื่อนร่วมห้องย้ายจากแท็บมาเป็นปุ่มรูปคนบนแบนเนอร์ (เปิดเป็นแผ่นรายชื่อ)
+  const [people, setPeople] = useState(false);
   useEffect(() => {
     window.scrollTo?.({ top: 0 });
   }, [tab]);
@@ -51,7 +52,7 @@ export function LearnPage() {
   return (
     <div className="learn classroom gc cr-student page-enter">
       {/* v112: เอาปุ่มทักแชทครูออกจากห้องเรียน */}
-      <ClassHero cls={cls} teacher={teacher} studentCount={classmates} />
+      <ClassHero cls={cls} teacher={teacher} studentCount={classmates} onPeople={() => setPeople(true)} />
 
       <div className="shop-tabs gc-tabs" role="tablist" aria-label="ห้องเรียน">
         {TABS.map(([key, label]) => (
@@ -63,7 +64,19 @@ export function LearnPage() {
 
       {tab === "stream" && <Stream teacher={teacher} work={work} contents={contents} announcements={announcements} />}
       {tab === "work" && <ClassWork work={work} contents={contents} />}
-      {tab === "people" && <People cls={cls} teacher={teacher} />}
+      {people && (
+        <div className="cr-people-ov" role="presentation" onClick={(e) => e.target === e.currentTarget && setPeople(false)}>
+          <div className="cr-people-sheet" role="dialog" aria-modal="true" aria-label="ครูและเพื่อนร่วมห้อง">
+            <div className="cr-people-h">
+              <strong>ครูและเพื่อนร่วมห้อง</strong>
+              <button type="button" className="icon-btn" onClick={() => setPeople(false)} aria-label="ปิด">
+                <Icon name="close" size={20} />
+              </button>
+            </div>
+            <People cls={cls} teacher={teacher} onOpenShop={() => setPeople(false)} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -107,7 +120,7 @@ function Stream({ teacher, work, contents, announcements }) {
                 <Icon name={u.kind === "asg" ? "file" : "book"} size={18} />
               </span>
               <span className="gc-up-main">
-                <strong className="truncate">{u.title}</strong>
+                <strong className="cr-t2">{u.title}</strong>
                 <small>ส่ง {dueText(u.due)}</small>
               </span>
             </button>
@@ -134,26 +147,74 @@ function Stream({ teacher, work, contents, announcements }) {
             <p className="pre-wrap">{item.text}</p>
             <AnnounceMedia item={item} />
           </article>
+        ) : kind === "asg" ? (
+          <AsgCard a={item} by={nameOf(item.teacherId)} key={"asg" + item.id} />
         ) : (
           <button
             type="button"
             className="card cr-feed-row"
-            onClick={() => setModal({ type: kind === "asg" ? "assignment" : "content", id: item.id })}
+            onClick={() => setModal({ type: "content", id: item.id })}
             key={kind + item.id}
           >
-            <span className={"gc-ico" + (kind === "content" ? " is-book" : "")} aria-hidden="true">
-              <Icon name={kind === "asg" ? "file" : "book"} size={18} />
+            <span className="gc-ico is-book" aria-hidden="true">
+              <Icon name="book" size={18} />
             </span>
             <span className="gc-up-main">
               <span className="cr-feed-t">
-                {nameOf(item.teacherId)} {kind === "asg" ? "โพสต์งานใหม่" : "โพสต์สื่อการสอนใหม่"}: <b>{item.title}</b>
+                {nameOf(item.teacherId)} โพสต์สื่อการสอนใหม่: <b>{item.title}</b>
               </span>
-              <small>{[item.date && timeAgo(item.date), kind === "asg" && item.due && `ส่ง ${dueText(item.due)}`].filter(Boolean).join(" · ")}</small>
+              <small>{item.date ? timeAgo(item.date) : ""}</small>
             </span>
           </button>
         ),
       )}
     </div>
+  );
+}
+
+/** v139: การ์ดงานมอบหมายในสตรีม แบบ Google Classroom: ป้าย "งานมอบหมาย" + กำหนดส่ง + สถานะของเรา + พรีวิวไฟล์แนบ */
+function AsgCard({ a, by }) {
+  const { data, user, setModal } = Q();
+  const st = workStatus(a, workOf(data, a.id, user.id));
+  const files = a.attachments || [];
+  const pics = files.filter((f) => f.type === "image" && f.url).slice(0, 3);
+  const others = files.filter((f) => !(f.type === "image" && f.url));
+  const KIND = { pdf: "PDF", xlsx: "Excel", link: "ลิงก์", canva: "Canva", image: "รูป" };
+  return (
+    <button type="button" className="card cr-asg" onClick={() => setModal({ type: "assignment", id: a.id })}>
+      <span className="cr-asg-top">
+        <span className="cr-asg-ico" aria-hidden="true">
+          <Icon name="file" size={20} />
+        </span>
+        <span className="cr-asg-by">
+          <span className="cr-asg-tag">งานมอบหมาย</span>
+          <small>
+            {by}
+            {a.date ? ` · ${timeAgo(a.date)}` : ""}
+          </small>
+        </span>
+        <StatusChip color={st.color}>{st.label}</StatusChip>
+      </span>
+      <strong className="cr-asg-t">{a.title}</strong>
+      <small className="cr-asg-due">
+        <Icon name="clock" size={14} />
+        {a.due ? `ส่ง ${dueText(a.due)}` : "ไม่มีกำหนดส่ง"}
+        {a.points ? ` · ${a.points} คะแนน` : ""}
+      </small>
+      {(pics.length > 0 || others.length > 0) && (
+        <span className="cr-asg-files">
+          {pics.map((f) => (
+            <img src={f.url} alt="" loading="lazy" key={f.id || f.url} />
+          ))}
+          {others.slice(0, 3).map((f) => (
+            <span className="cr-asg-file" key={f.id || f.url || f.title}>
+              <b>{KIND[f.type] || "ไฟล์"}</b>
+              <span className="truncate">{f.title}</span>
+            </span>
+          ))}
+        </span>
+      )}
+    </button>
   );
 }
 
@@ -180,7 +241,7 @@ function ClassWork({ work, contents }) {
                 <Icon name="file" size={18} />
               </span>
               <span className="gc-up-main">
-                <strong className="truncate">{a.title}</strong>
+                <strong className="cr-t2">{a.title}</strong>
                 <small>{a.due ? `ส่ง ${dueText(a.due)}` : "ไม่มีกำหนดส่ง"}</small>
               </span>
               <StatusChip color={st.color}>{st.label}</StatusChip>
@@ -203,7 +264,7 @@ function ClassWork({ work, contents }) {
                 <Icon name="check" size={18} />
               </span>
               <span className="gc-up-main">
-                <strong className="truncate">{a.title}</strong>
+                <strong className="cr-t2">{a.title}</strong>
                 {isGraded(sub) && sub.feedback ? <small className="cr-feedback">{sub.feedback}</small> : <small>{isGraded(sub) ? "ตรวจแล้ว" : "รอครูตรวจ"}</small>}
               </span>
               <StatusChip color={isGraded(sub) ? "green" : "blue"}>{st.label}</StatusChip>
@@ -223,7 +284,7 @@ function ClassWork({ work, contents }) {
                 <Icon name="book" size={18} />
               </span>
               <span className="gc-up-main">
-                <strong className="truncate">{c.title}</strong>
+                <strong className="cr-t2">{c.title}</strong>
                 <small>{[c.date && timeAgo(c.date), hw && !hw.sent && hw.due && `ตอบคำถาม ส่ง ${dueText(hw.due)}`].filter(Boolean).join(" · ")}</small>
               </span>
               {hw && <StatusChip color={hw.sent ? "green" : hw.late ? "red" : "yellow"}>{hw.sent ? "ส่งแล้ว" : hw.late ? "เลยกำหนด" : "มีคำถาม"}</StatusChip>}
@@ -236,7 +297,7 @@ function ClassWork({ work, contents }) {
 }
 
 /** แท็บ 3: เพื่อนร่วมห้อง = ครูประจำห้อง (ทักแชท) + เพื่อนในห้อง พร้อมป้ายร้าน (แตะเพื่อเปิดร้าน) */
-function People({ cls, teacher }) {
+function People({ cls, teacher, onOpenShop }) {
   const { data, user, setModal } = Q();
   const shopOf = (id) => data.shops.find((s) => (s.members || []).includes(id));
   const mates = data.users.filter((u) => u.role === "student" && u.classId === cls.id && u.id !== user.id).sort((x, y) => String(x.name).localeCompare(String(y.name), "th"));
@@ -270,7 +331,7 @@ function People({ cls, teacher }) {
                 <strong className="truncate">{s.name}</strong>
               </div>
               {shop && (
-                <button type="button" className="cr-shop-btn" onClick={() => setModal({ type: "store", id: shop.id })} aria-label={`เปิดร้าน ${shop.name}`}>
+                <button type="button" className="cr-shop-btn" onClick={() => (onOpenShop?.(), setModal({ type: "store", id: shop.id }))} aria-label={`เปิดร้าน ${shop.name}`}>
                   <span className="gc-shop-link">
                     <span className="truncate">ร้าน: {shop.name}</span>
                     <Icon name="chevronRight" size={14} />

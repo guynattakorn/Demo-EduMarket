@@ -814,3 +814,44 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,#app::-webkit-scrollbar,.scr::-w
 .cal-sum i{width:12px;height:12px;border-radius:4px}
 .k-open{background:#7c3aed}.k-prep{background:#fdd9a8}.k-ship{background:#a3e635}
 @media (prefers-reduced-motion:reduce){.cal-d:active{transform:none!important}}
+
+/* v139: ปลายช่วงรับจองเป็นเม็ดมนเล็กอยู่ในช่องวันเอง ไม่ล้นไปทับวันข้าง ๆ (แถบช่วงวันอยู่ด้านหลังครึ่งช่อง) */
+.cal-g{row-gap:6px}
+.cal-d{z-index:0;border-radius:0!important}
+.cal-d.is-start,.cal-d.is-end,.cal-d.is-ship{background:transparent;color:#fff;font-weight:700}
+.cal-d.is-start::before,.cal-d.is-end::before,.cal-d.is-ship::before{content:"";position:absolute;z-index:-1;top:3px;bottom:3px;left:50%;width:34px;margin-left:-17px;border-radius:10px;background:#7c3aed}
+.cal-d.is-ship::before{background:#a3e635}
+.cal-d.is-ship{color:#1a2e05}
+.cal-d.is-start.in-open{background:linear-gradient(90deg,transparent 50%,#ede9fe 50%)}
+.cal-d.is-end.in-open{background:linear-gradient(90deg,#ede9fe 50%,transparent 50%)}
+.cal-d.is-start.is-end.in-open{background:transparent}
+.cal-d.is-ship{border-radius:0}
+.cal-d:not(.in-open):not(.in-prep):not(.is-start):not(.is-end):not(.is-ship){border-radius:10px!important}
+
+/* ---------- v139: แถบขั้น 6 ขีด (กดกระโดดได้) · ปุ่มย้อนกลับข้างปุ่มต่อไป · ดูตัวอย่างหน้าตลาดนัด/หน้าร้านค้า ---------- */
+.dashes{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:2px 14px 8px}
+.dash{display:block;padding:8px 0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.dash i{display:block;height:5px;border-radius:99px;background:#e4e7ec;transition:background .2s,transform .2s}
+.dash.is-ok i{background:#65a30d}
+.dash.is-need i{background:#ef4444}
+.dash.is-cur i{height:7px;box-shadow:0 0 0 2px #fff,0 0 0 3.5px currentColor}
+.dash.is-cur.is-ok{color:#65a30d}.dash.is-cur.is-need{color:#ef4444}.dash.is-cur.is-off{color:#98a2b3}
+.dash:active i{transform:scaleY(1.4)}
+.dash:focus-visible{outline:2px solid #84cc16;outline-offset:2px;border-radius:6px}
+.foot-nav{display:flex;gap:8px;align-items:stretch}
+.foot-nav .btn{flex:1 1 auto;min-width:0;width:auto!important}
+.foot-nav .foot-back{flex:0 0 auto!important;width:auto!important;white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:4px;padding:0 14px;background:#fff;border:1px solid var(--border);color:var(--ink)}
+.pv-seg{margin:0 0 10px}
+.pv-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pv-card{background:#fff;border:1px solid var(--border);border-radius:14px;overflow:hidden}
+.pv-img{position:relative;aspect-ratio:1/1;background:var(--s2);display:grid;place-items:center;color:#98a2b3}
+.pv-img img{width:100%;height:100%;object-fit:cover;display:block}
+.pv-img .ls-badge{position:absolute;left:8px;top:8px}
+.pv-b{padding:8px 10px 10px;display:grid;gap:2px}
+.pv-name{margin:0;font-size:14px;font-weight:600;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.pv-shop{margin:0;font-size:12px;color:var(--muted)}
+.pv-price{margin:2px 0 0;font-size:15px;font-weight:800}
+.pv-card.is-ghost{opacity:.55}
+.pv-card.is-ghost .pv-b i{display:block;height:9px;border-radius:5px;background:var(--s2);margin:4px 0}
+.pv-card.is-ghost .pv-b i:nth-child(2){width:60%}.pv-card.is-ghost .pv-b i:nth-child(3){width:40%}
+.pv-shophead{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13.5px;font-weight:600;color:var(--ink-2,#344054)}

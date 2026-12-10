@@ -134,3 +134,40 @@ span.cr-shop-btn { cursor: default; }
   .cr-hero h1 { font-size: 32px; }
   .cr-hero-art { width: 48%; right: 0; }
 }
+
+/* ---------- v139 ห้องเรียนนักเรียน ---------- */
+/* หัวข้องาน: ตัวเล็กลง ขึ้นได้ 2 บรรทัด ไม่ตัด ... บรรทัดเดียว */
+.cr-student .cr-t2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 14.5px; line-height: 1.45; font-weight: 600; color: var(--ink); white-space: normal; word-break: break-word; }
+.cr-student .gc-up-main { min-width: 0; }
+
+/* ปุ่มรูปคนบนแบนเนอร์ */
+.cr-hero-people { position: absolute; z-index: 3; top: 12px; right: 12px; display: grid; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgb(255 255 255 / 0.92); color: #1f4d2b; box-shadow: 0 2px 4px rgb(0 0 0 / 0.12), 0 6px 14px rgb(0 0 0 / 0.18); cursor: pointer; transition: transform 0.2s ease; }
+.cr-hero-people:active { transform: scale(0.92); }
+.cr-hero-people:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+/* แผ่นรายชื่อครูและเพื่อน */
+.cr-people-ov { position: fixed; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: center; background: rgb(16 24 40 / 0.42); animation: cr-fade 0.18s ease; }
+.cr-people-sheet { width: 100%; max-width: 560px; max-height: 82vh; overflow: auto; padding: 8px 12px calc(16px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--bg, #f5f6f8); animation: cr-up 0.26s cubic-bezier(.2,.8,.2,1); }
+.cr-people-h { position: sticky; top: -8px; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 10px 4px 8px; background: inherit; }
+.cr-people-h strong { font-size: 17px; }
+@media (min-width: 720px) { .cr-people-ov { align-items: center; } .cr-people-sheet { border-radius: 22px; } }
+@keyframes cr-fade { from { opacity: 0; } }
+@keyframes cr-up { from { transform: translateY(24px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cr-people-ov, .cr-people-sheet { animation: none; } }
+
+/* การ์ดงานมอบหมายในสตรีม */
+.cr-asg { display: grid; gap: 8px; width: 100%; padding: 14px 16px; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer; box-shadow: inset 3px 0 0 #65a30d; }
+.cr-asg-top { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.cr-asg-ico { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #65a30d; color: #fff; }
+.cr-asg-by { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.cr-asg-tag { justify-self: start; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; background: #ecfccb; color: #3f6212; font-size: 12px; font-weight: 700; }
+.cr-asg-by small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cr-asg-top .status-chip { flex: none; }
+.cr-asg-t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 15px; line-height: 1.45; font-weight: 700; color: var(--ink); }
+.cr-asg-due { display: flex; align-items: center; gap: 5px; font-size: 13px; color: var(--ink-2); }
+.cr-asg-files { display: flex; flex-wrap: wrap; gap: 6px; }
+.cr-asg-files img { width: 64px; height: 64px; object-fit: cover; border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.06); }
+.cr-asg-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; height: 32px; padding: 0 10px; border-radius: 10px; background: #f4f5f7; font-size: 13px; color: var(--ink-2); }
+.cr-asg-file b { font-size: 11.5px; color: #4d7c0f; }
+.cr-asg:hover { background: #fbfdf7; }
+.cr-asg:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }

@@ -53,6 +53,22 @@ function guard(state, action, actor) {
       const shop = (state.shops || []).find((x) => x.id === item.id);
       return !shop || admin || (shop.members || []).includes(actor.id) ? null : 'not-allowed';
     }
+    // v139: นำสมาชิกออก = ออกเองได้ หรือเจ้าของร้าน (ผู้สร้าง) นำคนอื่นออก · ลบร้าน = เจ้าของร้านเท่านั้น (แอดมินผ่านด้านบนแล้ว)
+    case 'SHOP_MEMBER_REMOVE': {
+      const shop = (state.shops || []).find((x) => x.id === action.shopId);
+      if (!shop) return null;
+      if (action.userId === actor.id) return null;
+      return (shop.ownerId || (shop.members || [])[0]) === actor.id ? null : 'not-allowed';
+    }
+    case 'DELETE_SHOP': {
+      const shop = (state.shops || []).find((x) => x.id === action.shopId);
+      if (!shop) return null;
+      return (shop.ownerId || (shop.members || [])[0]) === actor.id ? null : 'not-allowed';
+    }
+    case 'SHOP_INVITE_RESET': {
+      const shop = (state.shops || []).find((x) => x.id === action.shopId);
+      return shop && (shop.members || []).includes(actor.id) ? null : 'not-allowed';
+    }
     case 'DELETE_PRODUCT': {
       // v85: ลบสินค้าได้เฉพาะแอดมิน หรือสมาชิกร้านเจ้าของสินค้า (ครูลบไม่ได้แล้ว)
       if (admin) return null;

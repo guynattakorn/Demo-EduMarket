@@ -25,7 +25,7 @@ const codeFrom = (text) => {
 
 /** รหัสเชิญเป็นเจ้าของร้าน (ตัวเลข 8 หลัก) + รายชื่อเจ้าของร้านตอนนี้ */
 export function InviteBox({ shop, fresh }) {
-  const { data, user, dispatch, toast } = Q();
+  const { data, user, dispatch, toast, setModal } = Q();
   useEffect(() => {
     if (shop && !shop.inviteCode) dispatch({ type: "SHOP_INVITE_CODE", shopId: shop.id, code: newCode(), by: user.id });
   }, [shop?.id, shop?.inviteCode]);
@@ -72,6 +72,18 @@ export function InviteBox({ shop, fresh }) {
           หรือคัดลอกเป็นลิงก์ เพื่อนกดลิงก์แล้วเข้าร่วมได้เลย
         </button>
       )}
+      {code && !fresh && (
+        <button
+          type="button"
+          className="sf-copy-link sf-reset"
+          onClick={() => {
+            dispatch({ type: "SHOP_INVITE_RESET", shopId: shop.id, code: newCode(), by: user.id });
+            toast("สร้างรหัสเชิญใหม่แล้ว รหัสเก่าใช้ไม่ได้อีก");
+          }}
+        >
+          รีเซ็ตรหัสเชิญ (รหัสเก่าจะใช้ไม่ได้)
+        </button>
+      )}
       <div className="sf-owners">
         <span>เจ้าของร้านตอนนี้ {owners.length} คน</span>
         <div>
@@ -80,6 +92,26 @@ export function InviteBox({ shop, fresh }) {
               <Avatar name={u.name} size="tiny" />
               {u.name}
               {u.id === creatorId && <small>ผู้สร้างร้าน</small>}
+              {!fresh && creatorId === user.id && u.id !== user.id && (
+                <button
+                  type="button"
+                  className="sf-owner-out"
+                  onClick={() =>
+                    setModal({
+                      type: "confirm",
+                      title: `นำ ${u.name} ออกจากทีม?`,
+                      body: "สมาชิกจะไม่สามารถจัดการร้านนี้ได้อีก",
+                      confirmLabel: "นำออก",
+                      action: () => {
+                        dispatch({ type: "SHOP_MEMBER_REMOVE", shopId: shop.id, userId: u.id, by: user.id });
+                        toast("นำสมาชิกออกจากทีมแล้ว");
+                      },
+                    })
+                  }
+                >
+                  นำออก
+                </button>
+              )}
             </span>
           ))}
         </div>
@@ -145,7 +177,38 @@ export function ShopFormModal({ id, invite, fresh }) {
     emoji: shop?.emoji || "",
     color: shop?.color || "lime",
     logo: shop?.logo || "",
+    // v139: ตั้งค่าร้านครบในหน้าเดียว
+    coverImage: shop?.coverImage || "",
+    boothLocation: shop?.boothLocation || "",
+    openHours: shop?.openHours || "",
+    paused: Boolean(shop?.paused),
   });
+  const [coverBusy, setCoverBusy] = useState(false);
+  const pickCover = async (file) => {
+    if (!file) return;
+    setCoverBusy(true);
+    try {
+      const res = await uploadImage(file, { maxSide: 1280, maxBytes: 260 * 1024 });
+      if (res?.url) setForm((f) => ({ ...f, coverImage: res.url }));
+    } catch (err) {
+      toast(err?.message || "อัปโหลดรูปไม่สำเร็จ");
+    }
+    setCoverBusy(false);
+  };
+  const isOwner = Boolean(shop && (shop.ownerId || shop.members[0]) === user.id);
+  const askDelete = () =>
+    setModal({
+      type: "confirm",
+      title: `ลบร้าน ${shop.name}?`,
+      body: "สินค้าและโปรโมชันทั้งหมดของร้านจะถูกลบไปด้วย เพื่อนในทีมจะไม่เห็นร้านนี้อีก ย้อนกลับไม่ได้ (ออเดอร์เก่ายังเก็บไว้เป็นประวัติ)",
+      confirmLabel: "ลบร้าน",
+      danger: true,
+      action: () => {
+        dispatch({ type: "DELETE_SHOP", shopId: shop.id, by: user.id });
+        setActiveShopId(null);
+        toast("ลบร้านแล้ว");
+      },
+    });
   const [busy, setBusy] = useState(false);
   // v112: เปิดร้านใหม่ ใส่รูปบัญชี/QR + ข้อความใต้รูปได้เลย (ไม่ใส่ก็ได้ ใส่ทีหลังในตั้งค่าร้าน)
   const [payQr, setPayQr] = useState("");
@@ -209,6 +272,8 @@ export function ShopFormModal({ id, invite, fresh }) {
               emoji: form.emoji,
               color: form.color,
               logo: form.logo,
+              tagline: form.tagline.trim(),
+              ...(shop ? { coverImage: form.coverImage, boothLocation: form.boothLocation.trim(), openHours: form.openHours.trim(), paused: form.paused } : {}),
               ...(shop ? {} : { members: [user.id], ownerId: user.id, classId: user.classId || null, inviteCode: newCode() }),
             },
           });
@@ -247,6 +312,47 @@ export function ShopFormModal({ id, invite, fresh }) {
         <Field label="ชื่อร้าน">
           <input required value={form.name} onChange={set("name")} maxLength={40} />
         </Field>
+        <Field label="คำโปรยร้าน (ไม่บังคับ)">
+          <input value={form.tagline} onChange={set("tagline")} maxLength={60} placeholder="เช่น ขนมอบใหม่ทุกเช้า" />
+        </Field>
+        {shop && (
+          <>
+            <div className="field">
+              <span>
+                รูปแบนเนอร์ปกหน้าร้าน <small className="sf-opt">(ไม่บังคับ)</small>
+              </span>
+              <div className={"sf-cover" + (form.coverImage ? " has-img" : "")}>
+                {form.coverImage ? <img src={form.coverImage} alt="" /> : <span>ยังไม่มีรูปปก ใช้รูปสินค้าแทน</span>}
+              </div>
+              <div className="sf-logo-actions">
+                <label className={"btn outline small" + (coverBusy ? " is-busy" : "")}>
+                  <Icon name="image" size={16} />
+                  {coverBusy ? "กำลังอัปโหลด" : form.coverImage ? "เปลี่ยนรูปปก" : "อัปโหลดรูปปก"}
+                  <input type="file" accept="image/*" hidden disabled={coverBusy} onChange={(e) => (pickCover(e.target.files?.[0]), (e.target.value = ""))} />
+                </label>
+                {form.coverImage && (
+                  <button type="button" className="sf-logo-remove" onClick={() => setForm({ ...form, coverImage: "" })}>
+                    เอารูปออก
+                  </button>
+                )}
+              </div>
+            </div>
+            <Field label="จุดนัดรับประจำร้าน">
+              <input value={form.boothLocation} onChange={set("boothLocation")} maxLength={60} placeholder="เช่น หน้าโรงอาหาร" />
+            </Field>
+            <Field label="เวลาเปิด-ปิด">
+              <input value={form.openHours} onChange={set("openHours")} maxLength={60} placeholder="เช่น พักเที่ยง 12:00–13:00 น." />
+            </Field>
+            <label className="sf-switch">
+              <span>
+                <strong>ปิดรับออเดอร์ชั่วคราว</strong>
+                <small>{form.paused ? "ตอนนี้ลูกค้าสั่งไม่ได้ ร้านไม่ขึ้นในตลาดนัด" : "ตอนนี้เปิดรับออเดอร์ตามปกติ"}</small>
+              </span>
+              <input type="checkbox" role="switch" checked={form.paused} onChange={(e) => setForm({ ...form, paused: e.target.checked })} />
+              <i aria-hidden="true" />
+            </label>
+          </>
+        )}
         {/* v81: เปลี่ยนเลขบัญชี / รูป QR พร้อมเพย์ได้จากตั้งค่าร้าน */}
         {shop && shop.members.includes(user.id) && (
           <Button type="button" variant="outline full" icon="coin" onClick={() => setModal({ type: "shopVerify", shopId: shop.id })}>
@@ -267,11 +373,20 @@ export function ShopFormModal({ id, invite, fresh }) {
             )}
           </fieldset>
         )}
-        <Button variant="black full" disabled={!form.name.trim() || busy || payBusy || !payOk}>
+        <Button variant="black full" disabled={!form.name.trim() || busy || coverBusy || payBusy || !payOk}>
           {shop ? "บันทึก" : "เปิดร้าน"}
         </Button>
       </form>
       {shop && <InviteBox shop={shop} />}
+      {shop && isOwner && (
+        <section className="sf-danger">
+          <strong>ลบร้านค้า</strong>
+          <small>ลบร้านพร้อมสินค้าและโปรโมชันทั้งหมด เฉพาะผู้สร้างร้านเท่านั้น</small>
+          <Button type="button" variant="outline full" icon="trash" className="sf-danger-btn" onClick={askDelete}>
+            ลบร้านค้านี้
+          </Button>
+        </section>
+      )}
       {!shop && !invite && <JoinBox />}
     </div>
   );

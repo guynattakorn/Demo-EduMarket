@@ -360,6 +360,19 @@ function listing() {
     ${d.mode === 'pre' && p.qP != null ? `<p class="ls-meta">${I('clip', 16)}<span>รับจองสูงสุด ${p.qP} ชิ้น</span></p>` : ''}
     ${d.desc.trim() ? `<p class="ls-desc">${esc(d.desc.trim())}</p>` : ''}</div></div>`;
 }
+/* v139: ดูตัวอย่างได้ 2 แบบ: หน้าตลาดนัด (การ์ดเล็กในตาราง) · หน้าร้านค้า (โพสต์เต็มในร้าน) */
+function marketCard() {
+  const d = S.d, p = plan();
+  return `<div class="pv-grid"><div class="pv-card"><div class="pv-img">${d.img ? `<img src="${d.img}" alt="">` : I('img', 34, 1.4)}${d.mode ? `<span class="ls-badge ${d.mode}">${d.mode === 'pre' ? 'พรีออเดอร์' : 'พร้อมส่ง'}</span>` : ''}</div>
+    <div class="pv-b"><p class="pv-name">${d.name.trim() ? esc(d.name.trim()) : '<span class="muted">ชื่อสินค้า</span>'}</p>${SHOP() ? `<p class="pv-shop">${esc(SHOP())}</p>` : ''}
+    <p class="pv-price">${p.P != null ? `${fmt(p.P)} บาท` : '<span class="muted">ยังไม่ได้ตั้งราคา</span>'}</p></div></div>
+    <div class="pv-card is-ghost" aria-hidden="true"><div class="pv-img"></div><div class="pv-b"><i></i><i></i><i></i></div></div></div>`;
+}
+function preview() {
+  const v = S.lab.pv === 'shop' ? 'shop' : 'market';
+  return `<div class="seg pv-seg" role="tablist" aria-label="ดูตัวอย่าง">${[['market', 'หน้าตลาดนัด'], ['shop', 'หน้าร้านค้า']].map(([k, t]) => `<button type="button" role="tab" aria-selected="${v === k}" class="${v === k ? 'on' : ''}" data-set="lab.pv" data-v="${k}">${t}</button>`).join('')}</div>
+    ${v === 'market' ? marketCard() : `${SHOP() ? `<p class="pv-shophead">${I('shop', 16)}<span>${esc(SHOP())}</span></p>` : ''}${listing()}`}`;
+}
 function sAd() {
   const d = S.d;
   return `<div class="topic">${learn('ประกาศแบบไหน คนอยากสั่ง', `<p class="lead">คนซื้อเห็นแค่หน้าประกาศ ควรมี 3 อย่างนี้</p>
@@ -372,7 +385,7 @@ function sAd() {
       <span class="fl" data-anchor="cat">หมวดสินค้า</span><div class="chips">${CATS.map((t) => `<button type="button" class="chip ${d.cat === t ? 'on' : ''}" data-set="d.cat" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       ${field('d.desc', 'รายละเอียดสินค้า', { area: true, ph: 'เช่น ทำใหม่ทุกเช้า ใช้เนยแท้ ถุงละ 3 ชิ้น', max: 300 })}
     </div>
-    <p class="mh">คนซื้อจะเห็นแบบนี้</p>${P('listing', listing())}`)}</div>`;
+    <p class="mh">คนซื้อจะเห็นแบบนี้</p>${P('listing', preview())}`)}</div>`;
 }
 
 /* ===== 6. ตรวจแผนและลงขาย ===== */

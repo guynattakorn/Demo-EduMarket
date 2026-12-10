@@ -3,6 +3,7 @@
 // v136: แบนเนอร์หัวห้องเรียนแนว Google Classroom (ใช้ทั้งหน้านักเรียนและหน้าครู)
 // พื้นไล่สี + ฉากโต๊ะเรียนสามมิติทางขวา (Microsoft Fluent Emoji 3D, MIT · assets/class/)
 import { Avatar } from "./Avatar.jsx";
+import { Icon } from "./ui.jsx";
 
 /** ชื่อห้อง "วิชา · ม.4/2" → [ชื่อวิชา, ป้ายห้อง] */
 export function splitClassName(name) {
@@ -10,7 +11,7 @@ export function splitClassName(name) {
   return parts.length > 1 ? [parts.slice(0, -1).join(" · "), parts[parts.length - 1]] : [name, null];
 }
 
-export function ClassHero({ cls, teacher, studentCount }) {
+export function ClassHero({ cls, teacher, studentCount, onPeople }) {
   const [subject, room] = splitClassName(cls.name);
   return (
     <section className="cr-banner cr-hero" aria-label="ห้องเรียน">
@@ -23,6 +24,11 @@ export function ClassHero({ cls, teacher, studentCount }) {
         <img className="cr-hero-bulb" src="/assets/class/bulb.png" alt="" />
         <img className="cr-hero-cap" src="/assets/class/cap.png" alt="" />
       </div>
+      {onPeople && (
+        <button type="button" className="cr-hero-people" onClick={onPeople} aria-label="ครูและเพื่อนร่วมห้อง" title="เพื่อนร่วมห้อง">
+          <Icon name="users" size={20} />
+        </button>
+      )}
       <div className="cr-banner-t">
         {room && <span className="cr-hero-room">{room}</span>}
         <h1>{subject}</h1>
