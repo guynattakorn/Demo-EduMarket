@@ -8,6 +8,29 @@ import { Nt } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
 import { Icon } from "./ui.jsx";
 
+/** v146: บันทึกรูปลงเครื่อง · iPhone/แอปที่เพิ่มลงหน้าจอโหลดไฟล์ผ่านลิงก์ไม่ได้ → ใช้เมนูแชร์ (มี "บันทึกรูปภาพ")
+ *  เครื่องที่แชร์ไฟล์ไม่ได้ (คอมพิวเตอร์) → ดาวน์โหลดตามปกติ */
+async function saveBlob(blob, filename) {
+  const file = typeof File === "function" ? new File([blob], filename, { type: blob.type || "image/png" }) : null;
+  const touch = typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches;
+  if (touch && file && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (err) {
+      if (err?.name === "AbortError") return; // ผู้ใช้ปิดเมนูแชร์เอง
+    }
+  }
+  const href = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = href;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(href), 4000);
+}
+
 /** QR พร้อมเพย์ (SVG) */
 /** v81: ร้านใส่รูป QR ของตัวเอง (image) → แสดงรูปนั้น ไม่มีรูปค่อยสร้าง QR จากเบอร์พร้อมเพย์ */
 export function PromptPayQr({ id, amount, name, shopName, image, note }) {
@@ -27,14 +50,7 @@ export function PromptPayQr({ id, amount, name, shopName, image, note }) {
       if (!res.ok) throw new Error("fetch");
       const blob = await res.blob();
       const ext = (blob.type.split("/")[1] || "png").replace("jpeg", "jpg");
-      const href = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = href;
-      a.download = `${fname}.${ext}`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(href), 4000);
+      await saveBlob(blob, `${fname}.${ext}`);
     } catch {
       const a = document.createElement("a");
       a.href = image;
@@ -76,10 +92,7 @@ export function PromptPayQr({ id, amount, name, shopName, image, note }) {
     ctx.scale(scale, scale);
     ctx.fillStyle = "#000";
     ctx.fill(new Path2D(qr.d));
-    const a = document.createElement("a");
-    a.href = c.toDataURL("image/png");
-    a.download = `QR-${shopName || "promptpay"}-${amount}บาท.png`;
-    a.click();
+    c.toBlob((blob) => blob && saveBlob(blob, `QR-${shopName || "promptpay"}-${amount}บาท.png`), "image/png");
   };
 
   return (

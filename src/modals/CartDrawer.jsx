@@ -8,7 +8,7 @@
 //  - ขั้นจ่ายเงิน (v52): QR พร้อมเพย์ + แนบสลิป · v92: โอนอย่างเดียว ไม่มีเงินสดตอนรับของแล้ว
 import { isProductLive } from "../lib/product-review.js";
 import { voucherGapText, voucherNeedText, voucherText } from "../lib/deals.js";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { PromptPayQr, SlipPicker } from "../components/PromptPayQr.jsx";
@@ -94,8 +94,11 @@ export function CartDrawer() {
   const setPayOf = (key, patch) => setPay((prev) => ({ ...prev, [key]: { ...(prev[key] || {}), ...patch } }));
   const payReady = groups.every((g) => payOf(g).canQr && payOf(g).slipUrl);
 
+  // v146: กันกดยืนยันซ้ำเร็ว ๆ (แตะสองทีก่อนหน้าจอปิด) แล้วได้ออเดอร์ซ้ำ
+  const sentRef = useRef(false);
   const checkout = () => {
-    if (blocked || !payReady) return;
+    if (blocked || !payReady || sentRef.current) return;
+    sentRef.current = true;
     dispatch({
       type: "ORDER",
       user: user.id,

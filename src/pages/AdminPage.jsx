@@ -32,7 +32,10 @@ export function AdminPage() {
   const pendingCount = waitingTeachers.filter((u) => teacherApprovalOf(u) === "pending").length;
   const openReports = (data.shopReports || []).filter((r) => r.status === "open").length;
   const waitingPosts = data.products.filter((p) => reviewOf(p) === "pending").length;
-  const [tab, setTab] = useState(null); // null = หน้า 4 บล็อก
+  // v146: บล็อกที่เปิดอยู่เก็บใน App (เมนูซ้ายบนเดสก์ท็อปเปิดบล็อกเดียวกันได้) · ไม่มีใน context = ใช้ state ของหน้านี้เอง
+  const [localTab, setLocalTab] = useState(null); // null = หน้า 4 บล็อก
+  const tab = ctx.setAdminTab ? ctx.adminTab : localTab;
+  const setTab = ctx.setAdminTab || setLocalTab;
   const [query, setQuery] = useState("");
   const [classFilter, setClassFilter] = useState("");
   useEffect(() => {

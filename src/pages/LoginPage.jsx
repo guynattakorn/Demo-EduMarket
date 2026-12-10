@@ -2,6 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { useState } from "react";
 import { Button, Field, Icon } from "../components/ui.jsx";
+import { setToken } from "../lib/auth-token.js";
 
 const QUICK_USERS = [
   { u: "mint", email: "mint.student1@example.test", p: "password123", role: "student", id: "student1", name: "มินต์", classId: "c1" },
@@ -15,13 +16,17 @@ const QUICK_USERS = [
 
 // v112: รหัสลัดเดโม/ทดสอบ — 1/1 = มินต์, 2/2 = ครูพลอย, 3/3 = นิว (พิมพ์ในช่องอีเมลหรือรหัสผ่านก็ได้)
 const SHORTCUTS = { 1: "student1", 2: "teacher1", 3: "student10" };
+// v146: รหัสลัดและบัญชีทดลองแบบไม่มีเซิร์ฟเวอร์ ใช้ได้เฉพาะเครื่องที่พัฒนา (localhost) · เว็บจริงปิด
+const IS_LOCAL = typeof location !== "undefined" && /^(localhost|127\.0\.0\.1|\[::1\]|.+\.localhost)$/.test(location.hostname);
 export const shortcutId = (email, password) => {
+  if (!IS_LOCAL) return null;
   const code = String(email || "").trim();
   return code && code === String(password || "").trim() ? SHORTCUTS[code] || null : null;
 };
 
 /** ไม่มีเซิร์ฟเวอร์ (เช่น เปิดจากเว็บโฮสติ้งแบบไฟล์อย่างเดียว): บัญชีทดลองยังเข้าได้ */
 function demoLogin(email, password) {
+  if (!IS_LOCAL) return { success: false, error: "เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองใหม่อีกครั้ง" };
   const normalizedEmail = String(email || "").trim().toLowerCase();
   const shortId = shortcutId(email, password);
   const qu = shortId ? QUICK_USERS.find((q) => q.id === shortId) : QUICK_USERS.find((q) => q.email === normalizedEmail && q.p === String(password || "").trim());
@@ -51,7 +56,10 @@ export function LoginPage({ onLogin }) {
   const [showPass, setShowPass] = useState(false);
 
   const handleResult = (data, fallbackError) => {
-    if (data.success && data.user) onLogin(data.user.role, data.user);
+    if (data.success && data.user) {
+      setToken(data.token || ""); // v146: token ที่เซิร์ฟเวอร์เซ็นให้ ใช้ยืนยันตัวทุกครั้งที่กด
+      onLogin(data.user.role, data.user);
+    }
     else setError(data.error || fallbackError);
   };
 

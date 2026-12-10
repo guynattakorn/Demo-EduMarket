@@ -1,6 +1,7 @@
 // utils/upload.js
 // ย่อรูปฝั่ง Client ด้วย <canvas> แล้วอัปโหลดผ่าน POST /api/upload
 // (เก็บเฉพาะ URL ใน state — ไม่เก็บ Base64 ใน localStorage)
+import { authHeaders } from "../lib/auth-token.js";
 
 const readAsDataUrl = (file) =>
   new Promise((resolve, reject) => {
@@ -59,13 +60,14 @@ export async function uploadDataUrl({ filename, mimeType, dataUrl }) {
   try {
     res = await fetch("/api/upload", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({ filename, mimeType, dataUrl }),
     });
   } catch {
     throw new Error("อัปโหลดไม่สำเร็จ ตรวจสอบการเชื่อมต่อเซิร์ฟเวอร์");
   }
   const body = await res.json().catch(() => ({}));
+  if (res.status === 401) throw new Error("กรุณาเข้าสู่ระบบอีกครั้งก่อนอัปโหลด");
   if (!res.ok || !body.ok) throw new Error(body.error || "อัปโหลดไม่สำเร็จ");
   return body;
 }

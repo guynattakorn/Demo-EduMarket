@@ -4,6 +4,7 @@ import { useState } from "react";
 import { sortClasses } from "../lib/classwork.js";
 import { Button, Field } from "../components/ui.jsx";
 import { Q } from "../state/context.js";
+import { authHeaders } from "../lib/auth-token.js";
 
 /** ฟอร์มเพิ่ม/แก้ไขสมาชิก — เดิมชื่อ Hp */
 export function UserFormModal({
@@ -37,7 +38,7 @@ export function UserFormModal({
         try {
           const res = await fetch("/api/auth/account", {
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: authHeaders({ "Content-Type": "application/json" }),
             body: JSON.stringify({ id: m, username: m, password: pw, name: locked ? o.name : d.trim(), role: o?.role || e, classId: r || null }),
           });
           const out = await res.json().catch(() => ({}));

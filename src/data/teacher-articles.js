@@ -61,6 +61,17 @@ export function articleOf(content) {
 }
 
 /** วันกำหนดส่งแบบสั้น เช่น "14 ธ.ค." */
-export const dueLabel = (due) => (due ? new Date(due + "T00:00:00").toLocaleDateString("th-TH", { day: "numeric", month: "short" }) : "");
+/** v146: วันกำหนดส่งรับทั้ง "YYYY-MM-DD" และ ISO เต็ม (เดิมต่อท้าย "T00:00:00" ตรง ๆ → ISO กลายเป็น Invalid Date) */
+const dueDate = (due) => {
+  const s = String(due || "").trim();
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00`) : new Date(s);
+  return Number.isNaN(d.getTime()) ? null : d;
+};
+export const dueLabel = (due) => dueDate(due)?.toLocaleDateString("th-TH", { day: "numeric", month: "short" }) || "";
 /** เลยกำหนดส่งแล้วหรือยัง (นับถึงสิ้นวันกำหนดส่ง) */
-export const isLate = (due) => Boolean(due) && new Date(due + "T23:59:59") < new Date();
+export const isLate = (due) => {
+  const d = dueDate(due);
+  if (!d) return false;
+  d.setHours(23, 59, 59, 999);
+  return d < new Date();
+};

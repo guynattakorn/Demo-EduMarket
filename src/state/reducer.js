@@ -1,6 +1,6 @@
 // state/reducer.js
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-import { ACTIVE_ORDER_STATUSES, Ea, PICKUP_TYPES, dmThreadKey, leadDaysOf, readyByDate, shopThreadKey, timeLabel, vl } from "../config/constants.js";
+import { ACTIVE_ORDER_STATUSES, Ea, PICKUP_TYPES, dmThreadKey, leadDaysOf, readyByDate, shopThreadKey, timeLabel, timeText, vl } from "../config/constants.js";
 import { cartTotals } from "../lib/pricing.js";
 
 import { canReviewShop, isShopOpen } from "../lib/shop-verify.js";
@@ -22,7 +22,7 @@ export const canChangeOrder = (order, to, side) => Boolean(TRANSITIONS[order.sta
 
 // v90: ออเดอร์ใหม่ไม่มีจุดนัดรับ/เวลา จนกว่าจะยืนยันนัดในแชท
 const pickupText = (o) =>
-  o.pickup ? `${o.pickupType === "booth" ? "รับที่บูธ " : ""}${o.pickup}${o.time ? ` (${timeLabel(o.time)} น.)` : ""}` : "นัดรับในแชท";
+  o.pickup ? `${o.pickupType === "booth" ? "รับที่บูธ " : ""}${o.pickup}${o.time ? ` (${timeText(o.time)})` : ""}` : "นัดรับในแชท";
 
 /** Reducer หลักของแอป — ทุก action ที่เปลี่ยนข้อมูลผ่านฟังก์ชันนี้ */
 // v73: จด id ที่ลบ ให้เซิร์ฟเวอร์ลบแถวใน Supabase และลบบัญชีเข้าสู่ระบบด้วย (db/supabase.js applyDeletes)
@@ -657,7 +657,7 @@ function reduce(state, action) {
           notify(order.buyer, "ร้านกำลังเตรียมสินค้าให้คุณ", shop?.name, "order", target);
           break;
         case "ready":
-          notify(order.buyer, order.pickup ? `ร้านทำเสร็จแล้ว รับได้ที่ ${order.pickup} (${timeLabel(order.time)} น.)` : "ร้านทำเสร็จแล้ว นัดรับกับร้านในแชทได้เลย", shop?.name, "order", target);
+          notify(order.buyer, order.pickup ? `ร้านทำเสร็จแล้ว รับได้ที่ ${order.pickup} (${timeText(order.time)})` : "ร้านทำเสร็จแล้ว นัดรับกับร้านในแชทได้เลย", shop?.name, "order", target);
           break;
         case "delivered":
           if (side === "buyer") notifyShop("ผู้ซื้อยืนยันรับของแล้ว", `${userName(order.buyer)} \xB7 ออเดอร์เสร็จสมบูรณ์`);
@@ -726,13 +726,13 @@ function reduce(state, action) {
         kind: "system",
         appt: "proposal", // v111: แชทแสดงเป็นการ์ดนัดรับ มีปุ่มยืนยันให้อีกฝ่าย
         to: user === buyerId ? shopById(shopId)?.members.find((m) => m !== user) || null : buyerId,
-        text: `เสนอนัดรับ: ${location.trim()} \xB7 ${timeLabel(time.trim())} น.`,
+        text: `เสนอนัดรับ: ${location.trim()} \xB7 ${timeText(time.trim())}`,
         date: ct(),
       });
       const shop = shopById(shopId);
       const target = { targetType: "chat", shopId, buyerId, threadKey };
-      if (user === buyerId) shop?.members.forEach((member) => notify(member, "ลูกค้าเสนอจุดนัดรับใหม่", `${location} \xB7 ${timeLabel(time)} น.`, "message", target));
-      else notify(buyerId, `${shop?.name} เสนอจุดนัดรับใหม่`, `${location} \xB7 ${timeLabel(time)} น.`, "message", target);
+      if (user === buyerId) shop?.members.forEach((member) => notify(member, "ลูกค้าเสนอจุดนัดรับใหม่", `${location} \xB7 ${timeText(time)}`, "message", target));
+      else notify(buyerId, `${shop?.name} เสนอจุดนัดรับใหม่`, `${location} \xB7 ${timeText(time)}`, "message", target);
       break;
     }
     case "APPOINTMENT_CONFIRM": {
@@ -771,10 +771,10 @@ function reduce(state, action) {
         kind: "system",
         appt: "confirmed",
         to: action.user === appt.buyerId ? appt.proposedBy : appt.buyerId,
-        text: `ยืนยันนัดรับแล้ว: ${appt.location}${appt.time ? ` \xB7 ${timeLabel(appt.time)} น.` : ""}`,
+        text: `ยืนยันนัดรับแล้ว: ${appt.location}${appt.time ? ` \xB7 ${timeText(appt.time)}` : ""}`,
         date: ct(),
       });
-      notify(appt.proposedBy, "ยืนยันนัดรับแล้ว", `${appt.location} \xB7 ${timeLabel(appt.time)} น.`, "message", {
+      notify(appt.proposedBy, "ยืนยันนัดรับแล้ว", `${appt.location} \xB7 ${timeText(appt.time)}`, "message", {
         targetType: "chat",
         shopId: appt.shopId,
         buyerId: appt.buyerId,

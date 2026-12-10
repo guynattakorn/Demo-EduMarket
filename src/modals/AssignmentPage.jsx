@@ -159,13 +159,22 @@ function MyWork({ asg, onOpen, text, setText }) {
   };
   const remove = (f) => save({ files: files.filter((x) => x.id !== f.id) });
 
+  // v146: ปุ่ม "ยกเลิกการส่ง" ขึ้นที่เดียวกับ "ส่งงาน" → แตะสองทีเร็ว ๆ จะส่งแล้วยกเลิกทันที · ล็อกปุ่มสั้น ๆ หลังกด
+  const lockRef = useRef(0);
+  const locked = () => {
+    if (Date.now() < lockRef.current) return true;
+    lockRef.current = Date.now() + 800;
+    return false;
+  };
   const turnIn = () => {
+    if (locked()) return;
     if (!files.length && !text.trim()) return toast("เพิ่มงานก่อนส่ง");
     save({ text: text.trim() });
     dispatch({ type: "WORK_TURN_IN", assignmentId: asg.id, userId: user.id, date: ct() });
     toast("ส่งงานแล้ว");
   };
   const unsubmit = () => {
+    if (locked()) return;
     dispatch({ type: "WORK_UNSUBMIT", assignmentId: asg.id, userId: user.id });
     toast("ยกเลิกการส่งแล้ว");
   };

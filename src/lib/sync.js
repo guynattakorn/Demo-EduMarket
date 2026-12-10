@@ -10,6 +10,7 @@
 //       เครื่องไม่ส่งข้อมูลทั้งก้อนขึ้นไปอีกเลย และเปิดแอปเมื่อไรจะดึงของล่าสุดลงมาก่อนเสมอ
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Up } from "../state/reducer.js";
+import { authHeaders, getToken } from "./auth-token.js";
 
 const OUTBOX_PREFIX = "edumarket_outbox:";
 const PULL_EVERY_MS = 12000;
@@ -95,11 +96,11 @@ export const rejectText = (action, body) =>
  * ซิงก์กับเซิร์ฟเวอร์: ส่งคิว action → ดึงข้อมูลล่าสุด → รันคิวที่เหลือซ้ำทับ
  * ทำตอนเปิดแอป, ทุก 12 วินาทีขณะเปิดหน้าจออยู่, ตอนกลับมาที่แอป, ตอนเน็ตกลับมา, ตอนลากลงเพื่อรีเฟรช และหลังทุกการกด
  */
-export function useServerSync({ dispatch, migrate, getData, onRejected, onAccountRemoved }) {
+export function useServerSync({ dispatch, migrate, getData, onRejected, onAccountRemoved, onAuthRequired }) {
   const outbox = useRef(null);
   if (outbox.current === null) outbox.current = readOutbox();
   const cb = useRef({});
-  cb.current = { dispatch, migrate, getData, onRejected, onAccountRemoved };
+  cb.current = { dispatch, migrate, getData, onRejected, onAccountRemoved, onAuthRequired };
   const busy = useRef(null); // งานซิงก์ที่กำลังทำอยู่ (มีได้ทีละงาน)
   const again = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -137,7 +138,7 @@ export function useServerSync({ dispatch, migrate, getData, onRejected, onAccoun
       try {
         res = await fetch("/api/action", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: authHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify({ action }),
         });
       } catch {
@@ -150,6 +151,14 @@ export function useServerSync({ dispatch, migrate, getData, onRejected, onAccoun
       } catch {}
       outbox.current = outbox.current.filter((a) => a.__id !== action.__id);
       dropEntry(action.__id);
+      // v146: token ไม่มี/หมดอายุ: ทิ้งคิวของเครื่องนี้ แล้วให้แอปพาไปเข้าสู่ระบบใหม่
+      if (res.status === 401 && body?.error === "auth-required") {
+        outbox.current.forEach((a) => dropEntry(a.__id));
+        outbox.current = [];
+        cb.current.onAuthRequired?.();
+        latest = null;
+        break;
+      }
       if (res.status === 403 && body?.error === "account-removed") {
         outbox.current.forEach((a) => dropEntry(a.__id));
         outbox.current = [];
@@ -161,8 +170,16 @@ export function useServerSync({ dispatch, migrate, getData, onRejected, onAccoun
       if (body?.state) latest = body.state;
     }
     if (!latest) {
+      // v146: ข้อมูลอ่านได้เฉพาะคนที่ล็อกอินแล้ว · ยังไม่ล็อกอิน = ไม่ดึง
+      if (!getToken()) return;
       try {
-        const res = await fetch("/api/state", { cache: "no-store" });
+        const res = await fetch("/api/state", { cache: "no-store", headers: authHeaders() });
+        if (res.status === 401) return cb.current.onAuthRequired?.();
+        if (res.status === 403) {
+          const body = await res.json().catch(() => null);
+          if (body?.error === "account-removed") cb.current.onAccountRemoved?.();
+          return;
+        }
         if (!res.ok) return;
         latest = await res.json();
       } catch {

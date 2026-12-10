@@ -164,6 +164,30 @@ function guard(state, action, actor) {
       if (!asg) return admin ? null : 'not-allowed';
       return teaches(state, actor, asg.classId) ? null : 'not-allowed';
     }
+    // v146: งาน/การบ้านของนักเรียน = เจ้าของงานเท่านั้น (เดิมระบุตัวด้วย userId ที่ guard ไม่ได้ตรวจ → ส่ง/ยกเลิก/แก้งานของคนอื่นได้)
+    case 'WORK_SAVE':
+    case 'SUBMIT':
+    case 'HOMEWORK_SAVE':
+      return item.userId === actor.id ? null : 'not-allowed';
+    case 'WORK_TURN_IN':
+    case 'WORK_UNSUBMIT':
+      return action.userId === actor.id ? null : 'not-allowed';
+    // v146: รายงานร้านในชื่อตัวเองเท่านั้น
+    case 'SHOP_REPORT':
+      return item.by === actor.id ? null : 'not-allowed';
+    // v146: รอบขาย (บันทึกผลจริง / ผลวิเคราะห์ / การทดลอง / ขายอีกรอบ) = สมาชิกร้านเจ้าของรอบนั้นเท่านั้น
+    case 'ROUND_CREATE':
+      return memberOf(state, actor, action.round?.shopId) ? null : 'not-allowed';
+    case 'ROUND_RECORD_ACTUALS':
+    case 'ROUND_SAVE_AI_COACH':
+    case 'ROUND_SAVE_EXPERIMENT': {
+      const round = (state.sellingRounds || []).find((r) => r.id === action.roundId);
+      return !round || memberOf(state, actor, round.shopId) ? null : 'not-allowed';
+    }
+    case 'ROUND_RELIST': {
+      const prod = (state.products || []).find((p) => p.id === action.productId);
+      return !prod || memberOf(state, actor, prod.shopId) ? null : 'not-allowed';
+    }
     default:
       return null;
   }

@@ -7,6 +7,7 @@ import { Button, Icon } from "./ui.jsx";
 import { MISSING_LABEL, deriveRoundMetrics, fmtUnit, hasValue, lineRevenue } from "../lib/learning-loop.js";
 import { liveRoundOf, roundLines } from "../lib/loop-data.js";
 import { LoopHead, baht, signedBaht } from "./LoopUI.jsx";
+import { authHeaders } from "../lib/auth-token.js";
 
 function getDynamicQuickQuestions(tag) {
   if (tag === "สต็อกใกล้หมด") return ["รอบหน้าควรเตรียมกี่ชิ้นดี?", "ขายหมดเร็วแบบนี้ บอกอะไรเราบ้าง?", "สรุปบทเรียนสั้นๆ 3 ข้อสำหรับรอบหน้า"];
@@ -267,7 +268,7 @@ export function AiBlock({ shop, product, d, extra = {}, readOnly = false }) {
   const runAnalysis = async (forceRefresh = false) => {
     setAiBusy(true);
     try {
-      const res = await fetch("/api/ai/analyze-round", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload: payload(), forceRefresh }) });
+      const res = await fetch("/api/ai/analyze-round", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ payload: payload(), forceRefresh }) });
       const json = await res.json();
       if (!res.ok || !json.ok || !json.analysis) throw new Error(json.error || "fail");
       setLocalAi(json);
@@ -287,7 +288,7 @@ export function AiBlock({ shop, product, d, extra = {}, readOnly = false }) {
     setChatInput("");
     setChatBusy(true);
     try {
-      const res = await fetch("/api/ai/ask-round", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ payload: payload(), question: q, history: chatHistory }) });
+      const res = await fetch("/api/ai/ask-round", { method: "POST", headers: authHeaders({ "Content-Type": "application/json" }), body: JSON.stringify({ payload: payload(), question: q, history: chatHistory }) });
       const json = await res.json();
       if (!res.ok || !json.ok || !json.reply) throw new Error("fail");
       setChatHistory([...next, { role: "ai", text: json.reply, source: json.source }]);

@@ -66,6 +66,11 @@ export const PICKUP_TIMES = [
   { value: "16:00", label: "หลังเลิกเรียน 16:00" },
 ];
 export const timeLabel = (value) => PICKUP_TIMES.find((t) => t.value === value)?.label || value;
+/** v146: เวลาพร้อมหน่วย "น." เฉพาะเมื่อลงท้ายด้วยตัวเลขเวลา (กัน "นัดเวลาในแชท น." / "12:10 น. น.") */
+export const timeText = (value) => {
+  const label = String(timeLabel(value) ?? "").trim().replace(/\s*น\.?\s*$/, "");
+  return /\d{1,2}[:.]\d{2}$/.test(label) ? `${label} น.` : label;
+};
 
 /** วิธีรับของภายในโรงเรียน */
 export const PICKUP_TYPES = {

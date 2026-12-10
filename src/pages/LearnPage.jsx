@@ -20,7 +20,7 @@ const TABS = [
 ];
 
 // กำหนดส่งอาจเป็น ISO เต็ม ตัดเหลือวันที่ก่อนแสดง
-const dueText = (due) => (due ? dueLabel(String(due).slice(0, 10)) : "");
+const dueText = (due) => dueLabel(due);
 const byDateDesc = (x, y) => String(y.date || "").localeCompare(String(x.date || ""));
 const byDueAsc = (x, y) => String(x.due || "9").localeCompare(String(y.due || "9"));
 

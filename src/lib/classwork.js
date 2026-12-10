@@ -4,7 +4,15 @@
 // turnedIn === false คือแนบไฟล์ไว้แต่ยังไม่กดส่ง (ครูยังไม่เห็น) งานเก่าที่ไม่มีช่องนี้ถือว่าส่งแล้ว
 
 // v111: due อาจเป็น ISO เต็ม (2026-12-14T00:00:00.000Z) ตัดเหลือวันที่ก่อน กัน Invalid Date
-const endOfDay = (due) => new Date(`${String(due).slice(0, 10)}T23:59:59`).getTime();
+/** สิ้นวันกำหนดส่ง (เวลาไทยในเครื่อง) · รับทั้ง "YYYY-MM-DD" และ ISO เต็ม ("2026-12-10T17:00:00.000Z")
+ *  v146: เดิมตัด 10 ตัวแรกของ ISO ซึ่งเป็นวันที่แบบ UTC → งานที่กำหนดส่งหลัง 07:00 เวลาไทยถูกนับเลยกำหนดเร็วไป 1 วัน */
+const endOfDay = (due) => {
+  const s = String(due || "").trim();
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(s) ? new Date(`${s}T00:00:00`) : new Date(s);
+  if (Number.isNaN(d.getTime())) return NaN;
+  d.setHours(23, 59, 59, 999);
+  return d.getTime();
+};
 
 export const workOf = (data, assignmentId, userId) => data.submissions.find((s) => s.assignmentId === assignmentId && s.userId === userId);
 export const isTurnedIn = (sub) => Boolean(sub) && sub.turnedIn !== false;

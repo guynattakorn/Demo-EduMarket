@@ -1,5 +1,6 @@
 // components/ProductImage.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
+import { useEffect, useState } from "react";
 import { initialOf } from "./Avatar.jsx";
 
 const CATEGORY_STYLE = {
@@ -29,10 +30,14 @@ function categoryVisual(p) {
 /** รูปสินค้า (ถ้ายังไม่มีรูป แสดง Soft Category Editorial Placeholder แทนกล่องเทาว่างๆ) */
 export function ProductImage({ p, large = false }) {
   const cat = categoryVisual(p);
+  // v146: รูปเสีย/โหลดไม่ขึ้น → ใช้ตัวสำรองแบบเดียวกับสินค้าที่ไม่มีรูป (ไม่โชว์ไอคอนรูปแตก)
+  const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [p?.image]);
+  const hasImg = Boolean(p?.image) && !failed;
   return (
-    <div className={"product-art" + (large ? " large" : "") + (!p?.image ? ` is-placeholder tone-${cat.tone}` : "")}>
-      {p?.image ? (
-        <img src={p.image} alt={p.name} loading="lazy" />
+    <div className={"product-art" + (large ? " large" : "") + (!hasImg ? ` is-placeholder tone-${cat.tone}` : "")}>
+      {hasImg ? (
+        <img src={p.image} alt={p.name} loading="lazy" onError={() => setFailed(true)} />
       ) : (
         <div className="product-placeholder" role="img" aria-label={p?.name || "สินค้า"}>
           <svg

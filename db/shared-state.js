@@ -40,6 +40,10 @@ var PICKUP_TIMES = [
   { value: "16:00", label: "หลังเลิกเรียน 16:00" }
 ];
 var timeLabel = (value) => PICKUP_TIMES.find((t) => t.value === value)?.label || value;
+var timeText = (value) => {
+  const label = String(timeLabel(value) ?? "").trim().replace(/\s*น\.?\s*$/, "");
+  return /\d{1,2}[:.]\d{2}$/.test(label) ? `${label} น.` : label;
+};
 var PICKUP_TYPES = {
   booth: { label: "รับที่บูธ", short: "รับที่บูธ", icon: "store" },
   meetup: { label: "นัดเจอในโรงเรียน", short: "นัดเจอ", icon: "users" }
@@ -680,7 +684,7 @@ var TRANSITIONS = {
   ready: { delivered: ["shop", "buyer"] }
 };
 var canChangeOrder = (order, to, side) => Boolean(TRANSITIONS[order.status]?.[to]?.includes(side));
-var pickupText = (o) => o.pickup ? `${o.pickupType === "booth" ? "รับที่บูธ " : ""}${o.pickup}${o.time ? ` (${timeLabel(o.time)} น.)` : ""}` : "นัดรับในแชท";
+var pickupText = (o) => o.pickup ? `${o.pickupType === "booth" ? "รับที่บูธ " : ""}${o.pickup}${o.time ? ` (${timeText(o.time)})` : ""}` : "นัดรับในแชท";
 function tomb(a, table, id) {
   a.deletedRecords = [...(a.deletedRecords || []).filter((r) => !(r.table === table && r.id === id)), { table, id, at: ct() }].slice(-200);
 }
@@ -1253,7 +1257,7 @@ function reduce(state, action) {
           notify(order.buyer, "ร้านกำลังเตรียมสินค้าให้คุณ", shop?.name, "order", target);
           break;
         case "ready":
-          notify(order.buyer, order.pickup ? `ร้านทำเสร็จแล้ว รับได้ที่ ${order.pickup} (${timeLabel(order.time)} น.)` : "ร้านทำเสร็จแล้ว นัดรับกับร้านในแชทได้เลย", shop?.name, "order", target);
+          notify(order.buyer, order.pickup ? `ร้านทำเสร็จแล้ว รับได้ที่ ${order.pickup} (${timeText(order.time)})` : "ร้านทำเสร็จแล้ว นัดรับกับร้านในแชทได้เลย", shop?.name, "order", target);
           break;
         case "delivered":
           if (side === "buyer") notifyShop("ผู้ซื้อยืนยันรับของแล้ว", `${userName(order.buyer)} · ออเดอร์เสร็จสมบูรณ์`);
@@ -1320,13 +1324,13 @@ function reduce(state, action) {
         appt: "proposal",
         // v111: แชทแสดงเป็นการ์ดนัดรับ มีปุ่มยืนยันให้อีกฝ่าย
         to: user === buyerId ? shopById(shopId)?.members.find((m) => m !== user) || null : buyerId,
-        text: `เสนอนัดรับ: ${location.trim()} · ${timeLabel(time.trim())} น.`,
+        text: `เสนอนัดรับ: ${location.trim()} · ${timeText(time.trim())}`,
         date: ct()
       });
       const shop = shopById(shopId);
       const target = { targetType: "chat", shopId, buyerId, threadKey };
-      if (user === buyerId) shop?.members.forEach((member) => notify(member, "ลูกค้าเสนอจุดนัดรับใหม่", `${location} · ${timeLabel(time)} น.`, "message", target));
-      else notify(buyerId, `${shop?.name} เสนอจุดนัดรับใหม่`, `${location} · ${timeLabel(time)} น.`, "message", target);
+      if (user === buyerId) shop?.members.forEach((member) => notify(member, "ลูกค้าเสนอจุดนัดรับใหม่", `${location} · ${timeText(time)}`, "message", target));
+      else notify(buyerId, `${shop?.name} เสนอจุดนัดรับใหม่`, `${location} · ${timeText(time)}`, "message", target);
       break;
     }
     case "APPOINTMENT_CONFIRM": {
@@ -1361,10 +1365,10 @@ function reduce(state, action) {
         kind: "system",
         appt: "confirmed",
         to: action.user === appt.buyerId ? appt.proposedBy : appt.buyerId,
-        text: `ยืนยันนัดรับแล้ว: ${appt.location}${appt.time ? ` · ${timeLabel(appt.time)} น.` : ""}`,
+        text: `ยืนยันนัดรับแล้ว: ${appt.location}${appt.time ? ` · ${timeText(appt.time)}` : ""}`,
         date: ct()
       });
-      notify(appt.proposedBy, "ยืนยันนัดรับแล้ว", `${appt.location} · ${timeLabel(appt.time)} น.`, "message", {
+      notify(appt.proposedBy, "ยืนยันนัดรับแล้ว", `${appt.location} · ${timeText(appt.time)}`, "message", {
         targetType: "chat",
         shopId: appt.shopId,
         buyerId: appt.buyerId,

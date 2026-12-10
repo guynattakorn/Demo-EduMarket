@@ -5,6 +5,8 @@ const path = require('path');
 const db = require('./db/supabase');
 const { supabase, sb } = db;
 const auth = require('./db/auth');
+const session = require('./db/session'); // v146: ผู้กด = เจ้าของ token เท่านั้น
+const visibility = require('./db/visibility'); // v146: ส่งให้แต่ละคนเฉพาะข้อมูลที่ควรเห็น
 const store = require('./db/store');
 const uploads = require('./db/uploads');
 const aiCoach = require('./db/ai-coach');
@@ -43,17 +45,7 @@ function isPublicStaticPath(relPath) {
 uploads.ensureUploadDir();
 
 // v111: รหัสผ่าน (แฮช) อยู่ใน users[] ของ state ฝั่งเซิร์ฟเวอร์เท่านั้น ห้ามส่งให้เบราว์เซอร์
-function publicState(state) {
-  if (!state || !Array.isArray(state.users)) return state;
-  return {
-    ...state,
-    users: state.users.map((u) => {
-      if (!u || (!('authPassword' in u) && !('authUsername' in u))) return u;
-      const { authPassword, authUsername, ...rest } = u;
-      return rest;
-    }),
-  };
-}
+const inviteHits = new Map(); // v146: userId -> เวลาที่ค้นรหัสชวน (10 นาทีล่าสุด)
 
 function sendJson(res, statusCode, data) {
   res.writeHead(statusCode, {
@@ -146,6 +138,8 @@ async function handleRequest(req, res) {
   // ----------------------------------------------------------------
   if (cleanUrl.startsWith('/api/')) {
     try {
+      const authUser = () => session.userFromRequest(req);
+      const needLogin = () => sendJson(res, 401, { ok: false, success: false, error: 'auth-required' });
       // 1. Health & Database Status Check
       if (cleanUrl === '/api/health' && req.method === 'GET') {
         return sendJson(res, 200, {
@@ -169,24 +163,56 @@ async function handleRequest(req, res) {
       }
 
       if (cleanUrl === '/api/auth/account' && req.method === 'POST') {
+        // v146: สร้างบัญชี/ตั้งรหัสผ่าน = แอดมินเท่านั้น (เดิมไม่ตรวจเลย ใครก็ตั้งรหัสผ่านใหม่ให้บัญชีแอดมินได้)
+        const uid = authUser();
+        if (!uid) return needLogin();
+        const me = ((await store.snapshot()).state.users || []).find((u) => u.id === uid);
+        if (me?.role !== 'admin') return sendJson(res, 403, { success: false, error: 'เฉพาะแอดมินเท่านั้น' });
         const result = await auth.upsertAccount(await parseBody(req));
         return sendJson(res, result.success ? 200 : 400, result);
       }
 
       if (cleanUrl === '/api/auth/accounts' && req.method === 'GET') {
+        // v146: รายชื่อบัญชีทดลอง (มีรหัสผ่าน) เฉพาะเครื่องพัฒนา
+        if (process.env.VERCEL || process.env.NODE_ENV === 'production') return sendJson(res, 200, []);
         return sendJson(res, 200, auth.getQuickAccounts());
       }
 
       // 2. Fetch full system state
       //    v78: จากข้อมูลตัวจริงในเซิร์ฟเวอร์ (db/store.js) + รายการ action ที่ทำไปแล้ว ให้เครื่องตัดคิวของตัวเอง
       if (cleanUrl === '/api/state' && req.method === 'GET') {
+        // v146: ข้อมูลทั้งหมด (แชท อีเมล เบอร์โทร) อ่านได้เฉพาะคนที่ล็อกอินแล้ว
+        const uid = authUser();
+        if (!uid) return needLogin();
         const snap = await store.snapshot();
-        return sendJson(res, 200, { ...publicState(snap.state), __sync: { version: snap.version, applied: snap.applied } });
+        if (!(snap.state.users || []).some((u) => u.id === uid)) return sendJson(res, 403, { ok: false, error: 'account-removed' });
+        return sendJson(res, 200, { ...visibility.stateFor(snap.state, uid), __sync: { version: snap.version, applied: snap.applied } });
+      }
+
+      // v146: หน้าเข้าร่วมร้านด้วยรหัสชวน (รหัสของร้านอื่นไม่ได้ส่งไปกับข้อมูลแล้ว) · จำกัดครั้งต่อคนกันสุ่มรหัส
+      if (cleanUrl === '/api/shop-invite' && req.method === 'GET') {
+        const uid = authUser();
+        if (!uid) return needLogin();
+        const now = Date.now();
+        const hits = (inviteHits.get(uid) || []).filter((t) => now - t < 10 * 60 * 1000);
+        if (hits.length >= 30) return sendJson(res, 429, { ok: false, error: 'ลองหลายครั้งเกินไป รอสักครู่แล้วลองใหม่' });
+        hits.push(now);
+        inviteHits.set(uid, hits);
+        const code = new URL(req.url, 'http://x').searchParams.get('code');
+        const shop = visibility.shopByInvite((await store.snapshot()).state, code);
+        return sendJson(res, shop ? 200 : 404, shop ? { ok: true, shop } : { ok: false });
       }
 
       // 3. v78: ทุกการกดในแอป = action หนึ่งอัน เซิร์ฟเวอร์รันเองทีละอันตามลำดับ แล้วส่งข้อมูลล่าสุดกลับไป
       if (cleanUrl === '/api/action' && req.method === 'POST') {
+        // v146: ผู้กดมาจาก token ที่เซิร์ฟเวอร์เซ็นเอง ไม่เชื่อ __actor ที่เครื่องส่งมา
+        const uid = authUser();
+        if (!uid) {
+          req.resume();
+          return needLogin();
+        }
         const { action } = await parseBody(req);
+        if (action && typeof action === 'object') action.__actor = uid;
         const result = await store.apply(action);
         if (result.removedUsers && result.removedUsers.length) auth.removeAccounts(result.removedUsers);
         return sendJson(res, result.status || 200, {
@@ -194,7 +220,7 @@ async function handleRequest(req, res) {
           rejected: Boolean(result.rejected),
           duplicate: Boolean(result.duplicate),
           error: result.error || null,
-          state: { ...publicState(result.state), __sync: { version: result.version, applied: [] } },
+          state: { ...visibility.stateFor(result.state, uid), __sync: { version: result.version, applied: [] } },
         });
       }
 
@@ -208,6 +234,10 @@ async function handleRequest(req, res) {
       // 5. File upload: { filename, mimeType, dataUrl } (or { filename, mimeType, base64 })
       //    -> { ok: true, url: "/uploads/<unique-filename>" }
       if (cleanUrl === '/api/upload' && req.method === 'POST') {
+        if (!authUser()) {
+          req.resume();
+          return needLogin();
+        }
         const body = await parseBody(req, uploads.MAX_UPLOAD_BODY_BYTES).catch((err) => {
           throw err.statusCode === 413 ? httpError(413, 'ไฟล์ต้องมีขนาดไม่เกิน 10 MB') : err;
         });
@@ -217,6 +247,10 @@ async function handleRequest(req, res) {
 
       // 6. Hybrid AI Coach for Learning Loop (Gemini Free Tier + Cache + Graceful Fallback)
       if (cleanUrl === '/api/ai/analyze-round' && req.method === 'POST') {
+        if (!authUser()) {
+          req.resume();
+          return needLogin();
+        }
         const body = await parseBody(req, 256 * 1024);
         if (!body || !body.payload) {
           return sendJson(res, 400, { ok: false, error: 'Missing round payload' });
@@ -226,6 +260,10 @@ async function handleRequest(req, res) {
       }
 
       if (cleanUrl === '/api/ai/ask-round' && req.method === 'POST') {
+        if (!authUser()) {
+          req.resume();
+          return needLogin();
+        }
         const body = await parseBody(req, 256 * 1024);
         if (!body || !body.payload || !body.question) {
           return sendJson(res, 400, { ok: false, error: 'Missing payload or question' });

@@ -369,3 +369,29 @@ img, video, canvas { max-width: 100%; }
 .rp-teacher-txt strong { font-size: 14.5px; }
 .rp-teacher-acts { display: flex; gap: 6px; flex: none; }
 .rp-teacher .rp-call { display: inline-flex; align-items: center; gap: 4px; text-decoration: none; }
+
+/* ---------- v146 Final QA: ส่วนกลาง ---------- */
+/* ตัวย่อชื่อในรูปโปรไฟล์/โลโก้ร้าน/รูปสินค้าสำรอง: ฟอนต์ไทยมีหัว (Anuphan ไม่มีหัว ทำให้ "พ" ดูเป็น W) · อักษรอังกฤษยังใช้ฟอนต์หลัก */
+.avatar-initial, .shop-logo:not(.has-img), .product-placeholder-letter { font-family: "Noto Sans Thai Looped", var(--font); }
+/* dropdown ทุกตัวในแอป: หน้าตาเดียวกับช่องกรอก (ไม่ใช้กรอบ/ลูกศรของเบราว์เซอร์) */
+select:not([multiple]) {
+  -webkit-appearance: none; appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important; background-position: right 12px center !important; background-size: 16px 16px !important;
+  padding-right: 38px !important; text-overflow: ellipsis; cursor: pointer;
+}
+select:not([multiple])::-ms-expand { display: none; }
+/* รูปที่โหลดไม่ขึ้น: ใช้รูปสำรองแทนไอคอนรูปแตก (ตั้งใน main.jsx) */
+img.img-broken { object-fit: contain !important; background: var(--surface-2, #f1f5f0); }
+/* v146 Final QA: พื้นที่แตะอย่างน้อย 44×44 px โดยหน้าตาปุ่มเท่าเดิม (ขยายพื้นที่แตะที่มองไม่เห็นรอบปุ่มเล็ก) */
+.gc-pill, .cr-shop-btn, .shop-tabs > button, .gc-tabs > button, .pill-row > button, .sp-invite, .pt-add, .pt-restock,
+.sp-owner-x, .sf-owner-out, .sf-copy-link, .ck-qty button, .m-search { position: relative; }
+.qadd::after, .scroll-row-next::after, .gc-pill::after, .cr-shop-btn::after, .shop-tabs > button::after, .gc-tabs > button::after,
+.pill-row > button::after, .sp-invite::after, .pt-add::after, .pt-restock::after, .sp-owner-x::after, .sf-owner-out::after,
+.sf-copy-link::after, .ck-qty button::after, .m-search::after {
+  content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+}
+.m-search::after { z-index: 0; }
+.m-search > * { position: relative; z-index: 1; }
+/* ปุ่มลบร้าน/ออกจากร้านในตั้งค่าร้าน: สูงพอแตะ */
+.sf-danger-btn { min-height: 44px; }

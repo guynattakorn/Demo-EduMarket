@@ -10,6 +10,7 @@ import { PayFields } from "./ShopVerifyModal.jsx";
 import { Q } from "../state/context.js";
 import { St } from "../utils/format.js";
 import { uploadImage } from "../utils/upload.js";
+import { authHeaders } from "../lib/auth-token.js";
 
 // โทนสีโลโก้ร้าน (คีย์เดิมเก็บไว้เพื่อให้ข้อมูลเก่าใช้ได้ — สีจริงอยู่ที่ .shop-logo.tone-* ใน base.css)
 
@@ -126,7 +127,22 @@ function JoinBox({ initial }) {
   const [text, setText] = useState(initial ? codeFrom(initial) : "");
   const [warn, setWarn] = useState(false);
   const code = codeFrom(text);
-  const target = code.length === 8 ? data.shops.find((s) => s.inviteCode === code) : null;
+  // v146: รหัสชวนของร้านอื่นไม่ได้อยู่ในข้อมูลในเครื่องแล้ว ถามเซิร์ฟเวอร์ว่ารหัสนี้เป็นของร้านไหน
+  const local = code.length === 8 ? data.shops.find((s) => s.inviteCode === code) : null;
+  const [remote, setRemote] = useState(null);
+  useEffect(() => {
+    if (code.length !== 8 || local) return setRemote(null);
+    let alive = true;
+    setRemote(null);
+    fetch(`/api/shop-invite?code=${code}`, { headers: authHeaders(), cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((b) => alive && setRemote(b?.shop ? { ...b.shop, code } : null))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [code, Boolean(local)]);
+  const target = local || (remote?.code === code ? remote : null);
   const onType = (v) => {
     // วางลิงก์ได้ / พิมพ์ได้แค่ตัวเลข
     const fromLink = /shop=\d{8}/.test(v);

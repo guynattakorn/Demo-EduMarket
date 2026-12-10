@@ -26,6 +26,7 @@ import { TeacherShopsPage } from "./pages/TeacherShopsPage.jsx";
 import { Yp } from "./state/context.js";
 import { Qh, upgradeState } from "./state/migrate.js";
 import { Up } from "./state/reducer.js";
+import { hasValidToken, setToken } from "./lib/auth-token.js";
 
 const AUTH_KEY = "edumarket_auth_user";
 const ACTIVE_SHOP_KEY = "edumarket_active_shop";
@@ -139,7 +140,8 @@ const readJson = (key) => {
 export function App() {
   const [data, rawDispatch] = useReducer(Up, null, loadInitialState);
   // v111: ไม่มีแคชในเครื่อง = รอข้อมูลจริงจากเซิร์ฟเวอร์ก่อน (ไม่โชว์ข้อมูลจำลอง) · ช้าเกิน 10 วินาทีค่อยเปิดหน้าให้ใช้ต่อ
-  const [ready, setReady] = useState(hasCachedState);
+  // v146: ไม่มีใครค้างล็อกอินไว้ = ไม่มีข้อมูลให้รอ (ข้อมูลอ่านได้หลังล็อกอินเท่านั้น) เปิดหน้าเข้าสู่ระบบเลย
+  const [ready, setReady] = useState(() => hasCachedState() || !(readJson(AUTH_KEY)?.id && hasValidToken()));
   useEffect(() => {
     if (ready) return;
     const t = setTimeout(() => setReady(true), 10000);
@@ -147,6 +149,7 @@ export function App() {
   }, [ready]);
   const [account, setAccount] = useState(null); // the signed-in account
   const [adminView, setAdminView] = useState("admin"); // admin: "admin" | "student" | "teacher"
+  const [adminTab, setAdminTab] = useState(null); // v146: บล็อกที่เปิดอยู่ในหน้าจัดการระบบ (null = หน้ารวม) ใช้ร่วมกับเมนูซ้ายบนเดสก์ท็อป
   const [tab, setTab] = useState("market");
   const [modal, setModalRaw] = useState(null);
   const [toastState, setToastState] = useState(null);
@@ -177,19 +180,34 @@ export function App() {
   }, [modal, tab]);
 
   // v78: เก็บข้อมูลไว้ในเครื่องเป็นแคชเท่านั้น (เปิดแอปเร็ว/ออฟไลน์) — ไม่ส่งข้อมูลทั้งก้อนขึ้นเซิร์ฟเวอร์อีกแล้ว
+  // v146: เก็บเฉพาะตอนล็อกอินอยู่ (ออกจากระบบแล้วไม่เหลือข้อมูลของใครในเครื่อง)
   useEffect(() => {
+    if (!account) return;
     try {
       localStorage.setItem(Gu, JSON.stringify(data));
     } catch {
       toast("พื้นที่จัดเก็บเต็ม ข้อมูลล่าสุดยังไม่ถูกบันทึก ลองใช้ไฟล์แนบขนาดเล็กลง");
     }
-  }, [data]);
+  }, [data, account]);
+
+  // v146: ลิงก์แชร์สินค้าที่เปิดก่อนล็อกอิน: เปิดสินค้าให้เมื่อข้อมูลมาถึง
+  const pendingProductRef = useRef(null);
+  useEffect(() => {
+    const id = pendingProductRef.current;
+    if (!id || !account || !data.products.some((p) => p.id === id)) return;
+    pendingProductRef.current = null;
+    setModalRaw((m) => m || { type: "product", id });
+  }, [account, data.products]);
 
   // Auto-login from the saved session.
   useEffect(() => {
     try {
       const saved = readJson(AUTH_KEY);
-      if (saved && saved.id) {
+      // v146: ไม่มี token (เข้าระบบก่อนมีระบบ token) หรือ token หมดอายุ = เข้าสู่ระบบใหม่หนึ่งครั้ง
+      if (saved && saved.id && !hasValidToken()) {
+        localStorage.removeItem(AUTH_KEY);
+        setToken("");
+      } else if (saved && saved.id) {
         const found = data.users.find((u) => u.id === saved.id) || saved;
         setAccount(found);
         setAdminView(found.role === "admin" ? "admin" : found.role);
@@ -229,7 +247,9 @@ export function App() {
       if (text) toast(text);
     },
     onAccountRemoved: () => removedRef.current?.(),
+    onAuthRequired: () => authLostRef.current?.(),
   });
+  const authLostRef = useRef(null);
   /** dispatch ของแอป: เปลี่ยนในเครื่องทันที + ส่งให้เซิร์ฟเวอร์ · __local = เปลี่ยนเฉพาะในเครื่อง (ไม่ส่ง) */
   const dispatch = useCallback(
     (action) => {
@@ -367,13 +387,14 @@ export function App() {
     // v78: เครื่องใหม่ที่ยังไม่มีรายชื่อนี้ ใส่ไว้ในเครื่องก่อน (ไม่ส่งขึ้นเซิร์ฟเวอร์) แล้วดึงข้อมูลจริงลงมาทันที
     if (!data.users.some((u) => u.id === next.id)) rawDispatch({ type: "USER", item: next, __local: true });
     accountRef.current = next;
+    if (!hasCachedState()) setReady(false); // v146: ยังไม่มีข้อมูลในเครื่อง = โชว์กำลังโหลดจนข้อมูลจริงมาถึง
     setAccount(next);
     refresh();
     setAdminView(next.role === "admin" ? "admin" : next.role);
     setTab(next.role === "teacher" ? "classroom" : "market");
     setCart([]);
     const productId = takeProductLink();
-    if (productId && data.products.some((p) => p.id === productId)) setModalRaw({ type: "product", id: productId });
+    if (productId) pendingProductRef.current = productId;
     const invite = next.role === "student" ? takeShopInvite() : null;
     if (invite) setModalRaw({ type: "shopForm", invite });
     try {
@@ -397,7 +418,15 @@ export function App() {
     try {
       localStorage.removeItem(AUTH_KEY);
     } catch (err) {}
+    setToken("");
     if (accountRef.current?.id) clearOutbox(accountRef.current.id);
+    // v146: ลบข้อมูลที่แคชไว้ในเครื่อง (เครื่องที่ใช้ร่วมกันจะไม่เหลือแชท/เบอร์โทรของใคร)
+    try {
+      localStorage.removeItem(Gu);
+    } catch (err) {}
+    rawDispatch({ type: "REPLACE_STATE", state: upgradeState(emptyState()) });
+    pendingProductRef.current = null;
+    setAdminTab(null);
     accountRef.current = null;
     setAccount(null);
     setModalRaw(null);
@@ -413,6 +442,12 @@ export function App() {
   removedRef.current = () => {
     logout();
     toast("บัญชีนี้ถูกลบออกจากระบบแล้ว ติดต่อครูหรือแอดมิน");
+  };
+  // v146: เซิร์ฟเวอร์ไม่รับ token (ไม่มี/หมดอายุ) -> ออกจากระบบแล้วให้เข้าใหม่
+  authLostRef.current = () => {
+    if (!accountRef.current) return;
+    logout();
+    toast("กรุณาเข้าสู่ระบบอีกครั้ง");
   };
 
   // Phone back button / swipe-back closes the top layer first, then returns to the home tab.
@@ -496,8 +531,22 @@ export function App() {
   }, [cart, data.products]);
   const cartCount = cart.reduce((sum, it) => sum + it.qty, 0);
   const navItems = role === "admin" ? [] : NAV[role] || NAV.student;
+  // v146: แอดมินบนเดสก์ท็อป: เมนูซ้ายเดิมว่างเปล่า → ใส่บล็อกของหน้าจัดการระบบ (บล็อกเดียวกับการ์ดในหน้ารวม) · มือถือไม่มีแถบล่างเหมือนเดิม
+  const adminSide =
+    role === "admin"
+      ? [
+          [null, "ภาพรวม", "grid"],
+          ["posts", "ตรวจสินค้า", "check"],
+          ["classes", "ห้องเรียน", "school"],
+          ["teachers", "คุณครู", "users"],
+          ["students", "นักเรียน", "user"],
+          ["shops", "ร้านค้า", "store"],
+        ]
+      : [];
 
   const ctx = {
+    adminTab,
+    setAdminTab,
     data,
     dispatch,
     user,
@@ -604,6 +653,19 @@ export function App() {
           <aside className="side-nav" aria-label="เมนูหลัก">
             {brand}
             <nav className="side-nav-items">
+              {adminSide.map(([key, label, icon]) => (
+                <button
+                  className={"nav-item" + (adminTab === key ? " active" : "")}
+                  aria-current={adminTab === key ? "page" : undefined}
+                  onClick={() => (setAdminTab(key), window.scrollTo(0, 0))}
+                  key={label}
+                >
+                  <span className="nav-icon">
+                    <Icon name={icon} />
+                  </span>
+                  <span className="nav-label">{label}</span>
+                </button>
+              ))}
               {navItems.map(([key, label, icon]) => (
                 <button
                   className={"nav-item" + (tab === key ? " active" : "")}

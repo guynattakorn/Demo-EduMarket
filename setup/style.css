@@ -882,3 +882,10 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,#app::-webkit-scrollbar,.scr::-w
 input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box}
 input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0}
 html,body{max-width:100%;overflow-x:clip}
+/* v146: ตัวย่อ "พ" ของพลอยใช้ฟอนต์ไทยมีหัว ไม่ให้ดูเป็นตัว W */
+.ploy-av{font-family:"Noto Sans Thai Looped","Anuphan",system-ui,sans-serif}
+/* v146 Final QA: พื้นที่แตะ ≥ 44px โดยหน้าตาเท่าเดิม (ขีดความคืบหน้า, ปุ่มทุกขั้น, ชิปหมวด) + ระยะห่างหลังแถวชิป */
+.toc-btn,.dash,.chip,.chip-x{position:relative}
+.toc-btn::after,.dash::after,.chip::after,.chip-x::after{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
+.chips{row-gap:8px}
+.chips+.fl,.chips+label,.chips+.field{margin-top:14px}

@@ -1,6 +1,8 @@
 # Runtime data created by the server
 .env
 data/uploads/
+# v146: กุญแจลับของ token เข้าสู่ระบบบนเครื่องพัฒนา (บน Vercel ใช้ AUTH_SECRET)
+data/.auth-secret
 
 # Local-only folders (not part of the app source)
 backup-original/

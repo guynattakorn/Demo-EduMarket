@@ -5,6 +5,7 @@ const path = require('path');
 const { sb } = require('./supabase');
 // v78: ข้อมูลของแอปอ่าน/แก้ผ่าน db/store.js ที่เดียว (ไม่เขียนทับทั้งฐานข้อมูลเองอีก)
 const store = require('./store');
+const session = require('./session'); // v146: token เข้าสู่ระบบแบบเซ็นจริง (เดิม token_<id>_<เวลา> ปลอมได้)
 const getState = async () => (await store.snapshot()).state;
 
 const IS_VERCEL = Boolean(process.env.VERCEL);
@@ -149,8 +150,9 @@ async function login(email, password) {
   const cleanPass = password.trim();
 
   // v112: รหัสลัดสำหรับเดโม/ทดสอบ — 1/1 = เข้าเป็นมินต์, 2/2 = เข้าเป็นครูพลอย (ตรงไปที่บัญชีจริงในข้อมูลแอป)
+  // v146: ใช้ได้เฉพาะตอนพัฒนาในเครื่อง · เว็บจริง (Vercel) ปิด ไม่งั้นใครพิมพ์ 2/2 ก็เข้าบัญชีครูได้
   const SHORTCUTS = { '1': 'student1', '2': 'teacher1', '3': 'student10' };
-  if (cleanEmail === cleanPass && SHORTCUTS[cleanEmail]) {
+  if (!IS_VERCEL && process.env.NODE_ENV !== 'production' && cleanEmail === cleanPass && SHORTCUTS[cleanEmail]) {
     const state = await getState();
     const row = (state?.users || []).find((u) => u.id === SHORTCUTS[cleanEmail]);
     if (row) {
@@ -166,7 +168,7 @@ async function login(email, password) {
           ...(row.phone ? { phone: row.phone } : {}),
           ...(row.supervisingTeacherId ? { supervisingTeacherId: row.supervisingTeacherId } : {}),
         },
-        token: `token_${row.id}_${Date.now()}`,
+        token: session.sign(row.id),
       };
     }
   }
@@ -193,8 +195,16 @@ async function login(email, password) {
     }
   }
 
+  // v146: รหัสผ่านที่เก็บในข้อมูลแอป (แฮช) เป็นตัวตัดสิน · รายชื่อบัญชีตั้งต้นในโค้ด (DEFAULT_ACCOUNTS ซึ่งบน Vercel
+  //       ถูกสร้างใหม่ทุกครั้งที่ฟังก์ชันเริ่ม) ใช้ได้เฉพาะบัญชีที่ยังไม่มีแฮช ไม่งั้นเปลี่ยนรหัสแล้วรหัสตัวอย่างเดิมก็ยังเข้าได้
+  if (!state) state = await getState();
+  const hashSaysNo = (id) => {
+    const row = (state?.users || []).find((u) => u.id === id);
+    return Boolean(row?.authPassword) && !verifyPassword(row.authPassword, cleanPass);
+  };
+  if (matched && hashSaysNo(matched.id)) matched = null;
+
   if (!matched) {
-    if (!state) state = await getState();
     const row = matchStateUser(state, cleanEmail, cleanPass);
     if (row) {
       matched = {
@@ -218,7 +228,7 @@ async function login(email, password) {
           .select('*')
           .or(`email.eq.${cleanEmail},username.eq.${cleanEmail},id.eq.${cleanEmail}`)
           .single();
-        if (su && su.password && su.password === cleanPass) {
+        if (su && su.password && su.password === cleanPass && !hashSaysNo(su.id)) {
           return {
             success: true,
             user: {
@@ -228,7 +238,7 @@ async function login(email, password) {
               avatar: su.avatar,
               classId: su.class_id,
             },
-            token: `token_${su.id}_${Date.now()}`
+            token: session.sign(su.id)
           };
         }
       } catch (e) {}
@@ -272,7 +282,7 @@ async function login(email, password) {
   return {
     success: true,
     user: userRecord,
-    token: `token_${userRecord.id}_${Date.now()}`
+    token: session.sign(userRecord.id)
   };
 }
 
@@ -398,7 +408,7 @@ async function register({ name, email, password, phone = '', role = 'student', a
   return {
     success: true,
     user: newUser,
-    token: `token_${newUser.id}_${Date.now()}`
+    token: session.sign(newUser.id)
   };
 }
 
