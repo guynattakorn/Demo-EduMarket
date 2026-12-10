@@ -34,12 +34,12 @@
 | ภีม | peem | peem.student8@example.test | ม.5/1 | ชีทสรุปภีม |
 | ข้าวหอม | khaohom | khaohom.student9@example.test | ม.5/1 | เครื่องเขียนแพรว |
 | เจได | jedi | jedi.student19@example.test | ม.5/1 | ชีทสรุปภีม |
-| มายด์ | mind | mind.student20@example.test | ม.5/1 | แคคตัสหน้าห้อง |
-| ก้อง | kong | kong.student21@example.test | ม.5/1 | แคคตัสหน้าห้อง |
+| มายด์ | mind | mind.student20@example.test | ม.5/1 | ของทอดมายด์กับก้อง |
+| ก้อง | kong | kong.student21@example.test | ม.5/1 | ของทอดมายด์กับก้อง |
 | นิว | new | new.student10@example.test | ม.5/2 | ขนมหวานนิว |
-| เบลล่า | bella | bella.student11@example.test | ม.5/2 | เบลล่าโฮมเมด |
+| เบลล่า | bella | bella.student11@example.test | ม.5/2 | ป๊อปคอร์นเบลล่า |
 | โจ้ | joe | joe.student12@example.test | ม.5/2 | ผลไม้โจ้ |
-| ฝ้าย | fai | fai.student22@example.test | ม.5/2 | เบลล่าโฮมเมด |
+| ฝ้าย | fai | fai.student22@example.test | ม.5/2 | ป๊อปคอร์นเบลล่า |
 | บอส | boss | boss.student23@example.test | ม.5/2 | ผลไม้โจ้ |
 | จูน | june | june.student24@example.test | ม.5/2 | - |
 | เฟิร์น | fern | fern.student25@example.test | ม.6/1 | ของจุกจิกเฟิร์น |

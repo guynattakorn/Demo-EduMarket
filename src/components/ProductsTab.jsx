@@ -52,11 +52,10 @@ function ProductRow({ product }) {
           </span>
           {/* v81: สินค้าที่ลงใหม่รอแอดมินตรวจก่อนขึ้นตลาดนัด */}
           {reviewOf(product) !== "approved" && (
-            <span className={"pt-review is-" + reviewOf(product)}>
-              {REVIEW_LABEL[reviewOf(product)]}
-              {reviewOf(product) === "rejected" && product.reviewReason ? `: ${product.reviewReason}` : ""}
-            </span>
+            <span className={"pt-review is-" + reviewOf(product)}>{REVIEW_LABEL[reviewOf(product)]}</span>
           )}
+          {/* v145: เหตุผลที่แอดมินไม่ให้ผ่าน แสดงเต็มเป็นบรรทัดแยก ไม่ตัดท้าย */}
+          {reviewOf(product) === "rejected" && product.reviewReason && <span className="pt-reason">{product.reviewReason}</span>}
           {promos.length > 0 && (
             <span className="pt-promos">
               {promos.map((p) => (

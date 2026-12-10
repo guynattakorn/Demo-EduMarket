@@ -66,17 +66,14 @@ export function ProductReviewCard({ product }) {
   return (
     <article className={"sa-card pr-card is-" + state}>
       <header className="pr-head">
-        <span className="pr-thumb">
-          <ProductImage p={product} />
-        </span>
         <div className="truncate">
           <strong className="truncate">{product.name}</strong>
           {(product.submittedAt || product.createdAt) && <small>ส่งเมื่อ {Pt(product.submittedAt || product.createdAt)}</small>}
         </div>
         {state !== "pending" && <span className={"pr-state is-" + state}>{product.active === false && state === "approved" ? "ปิดการขาย" : REVIEW_LABEL[state]}</span>}
       </header>
-      {/* v111: แตะรูปเพื่อดูขนาดเต็ม */}
-      {images.length > 0 && (
+      {/* v111: แตะรูปเพื่อดูขนาดเต็ม · v145: รูปแสดงครั้งเดียว (เอารูปเล็กบนหัวการ์ดออก) หลายรูปเรียงต่อไปทางขวา */}
+      {images.length > 0 ? (
         <div className="pr-imgs">
           {images.map((src, i) => (
             <button type="button" className="pr-img" onClick={() => setModal({ type: "image", src, alt: `${product.name} รูปที่ ${i + 1}` })} aria-label={`ดูรูปที่ ${i + 1} ขนาดเต็ม`} key={src}>
@@ -84,8 +81,17 @@ export function ProductReviewCard({ product }) {
             </button>
           ))}
         </div>
+      ) : (
+        <div className="pr-imgs">
+          <span className="pr-img pr-img-art">
+            <ProductImage p={product} />
+          </span>
+        </div>
       )}
-      {state === "rejected" && product.reviewReason && <p className="pr-reason">ขอให้แก้: {product.reviewReason}</p>}
+      {state === "rejected" && product.reviewReason && <p className="pr-reason">
+          <b>เหตุผลที่ยังไม่ผ่าน</b>
+          {product.reviewReason}
+        </p>}
       <dl className="sa-info">
         {rows.map(([k, v]) => (
           <div key={k}>

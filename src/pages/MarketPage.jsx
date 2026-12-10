@@ -26,7 +26,6 @@ const CAT_TINT = {
   ขนม: "c-dessert",
   เครื่องเขียน: "c-stationery",
   งานฝีมือ: "c-craft",
-  ของใช้: "c-goods",
   อื่นๆ: "c-more",
 };
 
