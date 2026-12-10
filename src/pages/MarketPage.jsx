@@ -2,13 +2,14 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { isProductLive } from "../lib/product-review.js";
 import { isShopOpen } from "../lib/shop-verify.js";
-import { CATEGORY_ICONS } from "../data/category-icons.js";
+import { CATEGORY_PNG } from "../data/category-icons.js";
 import { useMemo, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
 import { Button, EmptyState, Icon } from "../components/ui.jsx";
 import { CATEGORIES, categoryOf, isNoCap } from "../config/constants.js";
 import { productPricing } from "../lib/pricing.js";
+import { dealsOf } from "../lib/deals.js";
 import { Q } from "../state/context.js";
 import { Nt } from "../utils/format.js";
 import { ProductCard } from "../components/ProductCard.jsx";
@@ -196,7 +197,7 @@ export function MarketPage() {
             key={sc.key}
           >
             <span className={"m-icon-circle m-cat-tile " + (CAT_TINT[sc.key] || "c-more")}>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CATEGORY_ICONS[sc.key] || CATEGORY_ICONS["อื่นๆ"] }} />
+              <img src={CATEGORY_PNG[sc.key] || CATEGORY_PNG["อื่นๆ"]} alt="" width="44" height="44" decoding="async" draggable="false" />
             </span>
             <span className="m-icon-label">{sc.label.split("/").map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}/<wbr /></span> : <span key={i}>{part}</span>))}</span>
           </button>
@@ -249,6 +250,10 @@ export function MarketPage() {
               <div className="market-shop-products" role="list" aria-label={`สินค้าในร้าน ${shop.name}`}>
                 {products.map((product) => {
                   const pricing = productPricing(data, product);
+                  // v138: ป้ายบนรูปแบบเดียวกับการ์ดในหมวด (ลด N บาท / ซื้อครบลด) มุมซ้ายล่าง
+                  const deals = dealsOf(data, product, pricing);
+                  const discount = deals.find((d) => d.kind === "discount");
+                  const voucher = deals.find((d) => d.kind === "voucher");
                   const soldOut = !isNoCap(product) && product.stock <= 0;
                   const openProduct = () => {
                     // v111: เจ้าของร้านเปิดดูสินค้าตัวเองไม่นับยอดเข้าชม
@@ -259,13 +264,18 @@ export function MarketPage() {
                     <article className={"market-product" + (soldOut ? " is-out" : "")} role="listitem" key={product.id}>
                       <button type="button" className="market-product-image" onClick={openProduct} aria-label={`ดู ${product.name}`}>
                         <ProductImage p={product} />
-                        {pricing.discount > 0 && !soldOut && <span className="market-product-discount">{pricing.label}</span>}
+                        {(discount || voucher) && !soldOut && (
+                          <span className="pcard-deals">
+                            {discount && <span className="pcard-deal">{discount.text}</span>}
+                            {voucher && <span className="pcard-deal">{voucher.text}</span>}
+                          </span>
+                        )}
                         {soldOut && <span className="market-product-soldout">สินค้าหมด</span>}
                       </button>
                       <div className="market-product-details">
                         <div className="market-product-price">
-                          <strong className={pricing.discount > 0 ? "is-discounted" : ""}>{Nt(pricing.price)} บาท</strong>
-                          {pricing.discount > 0 && <del>{Nt(pricing.originalPrice)} บาท</del>}
+                          {pricing.discount > 0 && <del className="pc3-was">{Nt(pricing.originalPrice)}</del>}
+                          <strong className={pricing.discount > 0 ? "is-discounted is-sale" : ""}>{Nt(pricing.price)} บาท</strong>
                         </div>
                         <button type="button" className="market-product-name line-clamp-2" onClick={openProduct}>
                           {product.name}

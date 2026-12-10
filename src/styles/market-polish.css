@@ -570,6 +570,99 @@ html, body { overflow-x: clip; overscroll-behavior-x: none; }
 .pcard-deals { position: absolute; left: 8px; bottom: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
 .pcard-deals .pcard-deal { position: static; max-width: 100%; }
 
+/* ---------- v134 แถบหมวดกลับเป็นแผ่นไอคอนแบบแอป (ไอคอน PNG สามมิติ Fluent Emoji) ป้ายชื่ออยู่ใต้แผ่น ---------- */
+.market .m-icon-cats { gap: 4px; padding: 4px 10px 10px; align-items: flex-start; }
+.market .m-icon-cat {
+  flex: 0 0 auto; flex-direction: column; align-items: center; gap: 6px;
+  width: 76px; height: auto; padding: 4px 0 2px; border-radius: 0;
+  background: none !important; box-shadow: none !important;
+  transition: transform 0.42s var(--spring);
+}
+.market .m-icon-cat .m-icon-circle.m-cat-tile {
+  position: relative; width: 64px; height: 64px; display: grid; place-items: center;
+  border-radius: 19px; background: none; filter: none; color: inherit;
+  box-shadow: 0 0 0 0 transparent; transition: box-shadow 0.2s ease, transform 0.42s var(--spring);
+}
+.market .m-cat-tile::before {
+  display: block; content: ""; position: absolute; inset: 0; z-index: -1;
+  background: var(--tile-bg, #f1f5f9);
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat; mask: var(--squircle) center / 100% 100% no-repeat;
+}
+.market .m-cat-tile img { width: 44px; height: 44px; display: block; object-fit: contain; filter: drop-shadow(0 2px 3px rgb(16 24 40 / 0.14)); user-select: none; -webkit-user-drag: none; }
+.market .m-cat-tile.c-all { --tile-bg: #e0f2fe; }
+.market .m-cat-tile.c-food { --tile-bg: #fef3c7; }
+.market .m-cat-tile.c-snack { --tile-bg: #fee2e2; }
+.market .m-cat-tile.c-drink { --tile-bg: #ffedd5; }
+.market .m-cat-tile.c-dessert { --tile-bg: #fce7f3; }
+.market .m-cat-tile.c-stationery { --tile-bg: #fef9c3; }
+.market .m-cat-tile.c-craft { --tile-bg: #ede9fe; }
+.market .m-cat-tile.c-goods { --tile-bg: #dcfce7; }
+.market .m-cat-tile.c-more { --tile-bg: #f1f5f9; }
+.market .m-icon-label { font-size: 13px; font-weight: 500; line-height: 1.3; color: #4b5563; text-align: center; white-space: nowrap; }
+.market .m-icon-cat.active .m-icon-circle.m-cat-tile { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px #65a30d; animation: none; }
+.market .m-icon-cat.active .m-icon-label { color: var(--ink, #111315); font-weight: 700; }
+.market .m-icon-cat:active .m-icon-circle.m-cat-tile { transform: scale(0.92); }
+.market .m-icon-cat:focus-visible .m-icon-circle.m-cat-tile { box-shadow: 0 0 0 2.5px #fff, 0 0 0 4.5px var(--ink, #111315); }
+@media (hover: hover) { .market .m-icon-cat:not(.active):hover .m-icon-circle.m-cat-tile { transform: translateY(-2px); } }
+@media (prefers-reduced-motion: reduce) { .market .m-icon-cat .m-icon-circle.m-cat-tile { transition: none; } }
+
+/* ---------- v135 ราคาที่ลดแล้ว: ราคาเดิมขีดฆ่าสีเทา + ราคาใหม่สีแดง ---------- */
+.pcard .pc3-price { display: flex; align-items: baseline; justify-content: flex-start; gap: 6px; }
+.pc3-was { font-size: 13.5px; font-weight: 500; color: #9aa0a6; text-decoration: line-through; text-decoration-thickness: 1.5px; }
+.pc3-price strong.is-sale { color: #d93025; }
+
+/* ---------- v136 ลอยขึ้นจากพื้น: แผ่นไอคอนหมวด · ช่องค้นหา · ตะกร้า · รูปโปรไฟล์ ---------- */
+.market .m-icon-cats { padding-top: 8px; padding-bottom: 14px; }
+.market .m-icon-cat .m-icon-circle.m-cat-tile {
+  transform: translateY(-2px);
+  filter: drop-shadow(0 1px 1.5px rgb(16 24 40 / 0.1)) drop-shadow(0 8px 12px rgb(16 24 40 / 0.13));
+}
+.market .m-cat-tile::before { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.8); }
+.market .m-cat-tile img { transform: translateY(-2px); filter: drop-shadow(0 4px 4px rgb(16 24 40 / 0.22)); }
+.market .m-icon-cat.active .m-icon-circle.m-cat-tile { transform: translateY(-3px); }
+@media (hover: hover) { .market .m-icon-cat:not(.active):hover .m-icon-circle.m-cat-tile { transform: translateY(-5px); } }
+.market .m-icon-cat:active .m-icon-circle.m-cat-tile { transform: translateY(0) scale(0.92); }
+
+.market .m-search {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 16px rgb(16 24 40 / 0.09);
+}
+.market .m-search:focus-within { box-shadow: 0 0 0 1.5px #84cc16, 0 6px 18px rgb(101 163 13 / 0.22); }
+
+.market .m-topbar-btn {
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08), 0 6px 14px rgb(16 24 40 / 0.12);
+}
+@media (hover: hover) { .market .m-topbar-btn:hover { background: #fff; transform: translateY(-1px); box-shadow: 0 2px 3px rgb(16 24 40 / 0.08), 0 10px 18px rgb(16 24 40 / 0.14); } }
+.market .m-topbar-btn:active { background: #fff; }
+
+/* ---------- v138 แถวสินค้าในหน้าร้านค้า: ป้ายและสีราคาเหมือนการ์ดในหมวด ---------- */
+.market .market-product-image .pcard-deals { left: 7px; right: 7px; bottom: 7px; z-index: 1; }
+.market .market-product-price { align-items: baseline; gap: 6px; }
+.market .market-product-price del.pc3-was { font-size: 13.5px; font-weight: 500; color: #9aa0a6; text-decoration-thickness: 1.5px; }
+.market .market-product-price strong.is-sale { color: #d93025; }
+
+/* ---------- v138 รายการแชท: ทุกแถวฟอร์แมตเดียวกัน (รูปวงกลมเท่ากัน · ป้ายสีเดียว · เวลาบนขวา · จุดนับใต้เวลา) ---------- */
+.chat-list .chat-thread,
+.chat-list .chat-thread.is-system,
+.chat-list .chat-thread.chat-start-teacher { background: #fff; border: 0; box-shadow: none; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 12px; min-height: 72px; }
+.chat-list .chat-thread.active,
+.chat-list .chat-thread.is-system.active { background: #f4f9e8; box-shadow: none; }
+.chat-list .chat-thread .avatar,
+.chat-list .chat-thread .avatar.avatar-sys,
+.chat-list .chat-thread .shop-logo { width: 52px; height: 52px; border-radius: 50%; font-size: 19px; overflow: hidden; }
+.chat-list .chat-thread .shop-logo img { border-radius: 50%; }
+.chat-list .chat-thread .thread-tag,
+.chat-list .chat-thread .thread-tag.system,
+.chat-list .chat-thread .thread-tag.dm,
+.chat-list .chat-thread .thread-tag.buyer,
+.chat-list .chat-thread .thread-tag.shop { background: #f1f2f4; color: #5b616b; border: 0; font-weight: 600; }
+.chat-list .chat-thread-meta { align-self: stretch; justify-content: center; align-items: flex-end; gap: 6px; min-width: 40px; }
+.chat-list .chat-thread-when { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.chat-list .chat-thread.unread .chat-thread-when { color: #4d7c0f; font-weight: 700; }
+.chat-list .chat-thread-dot { display: block; width: 20px; height: 20px; }
+.chat-list .chat-thread-meta .badge-count { position: static; min-width: 20px; height: 20px; padding: 0 6px; line-height: 20px; font-size: 11.5px; }
+
 /* ---------- 7) ผู้ใช้ที่ปิดการเคลื่อนไหว ---------- */
 @media (prefers-reduced-motion: reduce) {
   .pp,

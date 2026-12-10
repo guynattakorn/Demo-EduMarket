@@ -9,6 +9,7 @@ import { AttachmentList } from "../components/Attachments.jsx";
 import { MoreMenu } from "../components/MoreMenu.jsx";
 import { AnnounceForm, AnnounceMedia } from "../modals/AnnounceModal.jsx";
 import { Avatar } from "../components/Avatar.jsx";
+import { ClassHero } from "../components/ClassHero.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { articleOf, dueLabel } from "../data/teacher-articles.js";
 import { lastClass, rememberClass, sortClasses } from "../lib/classwork.js";
@@ -113,6 +114,8 @@ export function ClassroomPage() {
         </div>
       </div>
 
+      <ClassHero cls={cls} teacher={data.users.find((u) => u.id === cls.teacherId)} studentCount={students.length} />
+
       <section className="class-bar gc-bar">
         <select
           aria-label="เลือกห้องเรียน"
@@ -129,7 +132,6 @@ export function ClassroomPage() {
             </option>
           ))}
         </select>
-        <span className="gc-count tabular">นักเรียน {students.length} คน</span>
       </section>
 
       <div className="shop-tabs gc-tabs" role="tablist" aria-label="ห้องเรียน">

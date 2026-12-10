@@ -10,6 +10,7 @@ import { AnnounceMedia } from "../modals/AnnounceModal.jsx";
 import { EmptyState, Icon, StatusChip } from "../components/ui.jsx";
 import { articleOf, dueLabel } from "../data/teacher-articles.js";
 import { isPastDue, isTurnedIn, isGraded, workOf, workStatus } from "../lib/classwork.js";
+import { ClassHero } from "../components/ClassHero.jsx";
 import { Q } from "../state/context.js";
 import { timeAgo } from "../utils/format.js";
 
@@ -41,6 +42,7 @@ export function LearnPage() {
     );
 
   const teacher = data.users.find((u) => u.id === cls.teacherId);
+  const classmates = data.users.filter((u) => u.role === "student" && u.classId === cls.id).length;
   const work = data.assignments.filter((a) => a.classId === cls.id);
   // บทความที่มีงานผูกอยู่ (a.contentId) เนื้อหาอยู่ในงานนั้นแล้ว ไม่ขึ้นซ้ำ
   const contents = data.contents.filter((c) => c.classId === cls.id && !work.some((a) => a.contentId === c.id));
@@ -49,12 +51,7 @@ export function LearnPage() {
   return (
     <div className="learn classroom gc cr-student page-enter">
       {/* v112: เอาปุ่มทักแชทครูออกจากห้องเรียน */}
-      <section className="cr-banner" aria-label="ห้องเรียน">
-        <div className="cr-banner-t">
-          <h1>{cls.name}</h1>
-          {teacher && <p className="truncate">{teacher.name}</p>}
-        </div>
-      </section>
+      <ClassHero cls={cls} teacher={teacher} studentCount={classmates} />
 
       <div className="shop-tabs gc-tabs" role="tablist" aria-label="ห้องเรียน">
         {TABS.map(([key, label]) => (

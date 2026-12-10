@@ -1,14 +1,14 @@
-// ไอคอนหมวดสินค้าในตลาดนัด (v129) — แนวสัญลักษณ์เส้นสีเดียวแบบ SF Symbols ของ Apple
-// ไอเดียเดียวต่อไอคอน 2–3 เส้น ไม่มีแผ่นพื้นสี่เหลี่ยม (ไม่ขัดกับชิปทรงแคปซูล) สีตามตัวหนังสือ (currentColor)
-// กริด 24×24 · เส้น 1.8 · ปลายเส้นมน · วาดเองทั้งชุด ไม่ได้ใช้ภาพจากที่อื่น
-export const CATEGORY_ICONS = {
-  all: '<path d="M3.5 9 5 4h14l1.5 5z"/><path d="M5 9v11h14V9"/><path d="M10 20v-5h4v5"/>',
-  "อาหาร": '<path d="M3.5 11h17a8.5 8.5 0 0 1-17 0z"/><path d="M9 3.5c-1 1.3 1 2.2 0 3.6M15 3.5c-1 1.3 1 2.2 0 3.6"/>',
-  "ของกินเล่น": '<path d="M5.5 10h13L17 20.2H7z"/><path d="m8.5 10-1-6M12 10V3.5M15.5 10l1-6"/>',
-  "เครื่องดื่ม": '<path d="M6 8h12l-1.3 11.7a1.5 1.5 0 0 1-1.5 1.3H8.8a1.5 1.5 0 0 1-1.5-1.3z"/><path d="m12 8 2.2-5H17"/>',
-  "ขนม": '<path d="M6.5 13h11l-1.4 7H7.9z"/><path d="M5 13a3.4 3.4 0 0 1 3.3-5.3 3.8 3.8 0 0 1 7.4 0A3.4 3.4 0 0 1 19 13z"/>',
-  "เครื่องเขียน": '<path d="m15 4.5 4.5 4.5L9 19.5 4 20.5l1-5z"/><path d="m13 6.5 4.5 4.5"/>',
-  "งานฝีมือ": '<circle cx="6.5" cy="17.5" r="2.8"/><circle cx="17.5" cy="17.5" r="2.8"/><path d="M8.6 15.6 18 4M15.4 15.6 6 4"/>',
-  "ของใช้": '<path d="M5 8.5h14l-1.1 11.5H6.1z"/><path d="M9 8.5V7a3 3 0 0 1 6 0v1.5"/>',
-  "อื่นๆ": '<circle cx="7.5" cy="7.5" r="2.3"/><circle cx="16.5" cy="7.5" r="2.3"/><circle cx="7.5" cy="16.5" r="2.3"/><circle cx="16.5" cy="16.5" r="2.3"/>',
+// ไอคอนหมวดสินค้าในตลาดนัด (v134) — ภาพ PNG สามมิติแบบของจริง (แนวเดียวกับ Grab / LINE MAN)
+// ที่มา: Microsoft Fluent Emoji 3D — https://github.com/microsoft/fluentui-emoji (MIT License)
+// ไฟล์อยู่ที่ assets/cat/ ดูรายละเอียดสัญญาอนุญาตใน assets/cat/LICENSE.txt
+export const CATEGORY_PNG = {
+  all: "/assets/cat/all.png", // Shopping bags
+  "อาหาร": "/assets/cat/food.png", // Curry rice
+  "ของกินเล่น": "/assets/cat/snack.png", // French fries
+  "เครื่องดื่ม": "/assets/cat/drink.png", // Bubble tea
+  "ขนม": "/assets/cat/dessert.png", // Shortcake
+  "เครื่องเขียน": "/assets/cat/stationery.png", // Pencil
+  "งานฝีมือ": "/assets/cat/craft.png", // Yarn
+  "ของใช้": "/assets/cat/goods.png", // Basket
+  "อื่นๆ": "/assets/cat/other.png", // Package
 };

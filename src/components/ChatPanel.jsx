@@ -156,10 +156,13 @@ export function ChatPanel() {
                   <span className="truncate">
                     {t.last ? (t.last.kind === "system" ? t.last.text : t.last.imageUrl ? "รูปภาพ" : t.last.text) : "ยังไม่มีข้อความ"}
                   </span>
-                  {t.last && <span className="chat-thread-time">· {timeAgo(t.last.date)}</span>}
                 </small>
               </span>
-              <span className="chat-thread-meta">{t.unread > 0 && <b className="badge-count">{t.unread}</b>}</span>
+              {/* v138: ทุกแถวมีเวลาบนขวา และจุดนับข้อความใหม่ใต้เวลา ตำแหน่งเดียวกันหมด */}
+              <span className="chat-thread-meta">
+                <small className="chat-thread-when tabular">{t.last ? timeAgo(t.last.date) : "ใหม่"}</small>
+                {t.unread > 0 ? <b className="badge-count">{t.unread}</b> : <i className="chat-thread-dot" aria-hidden="true" />}
+              </span>
             </button>
           ))}
           {role === "student" && roleFilter === "mine" && noTeacherChat && !q && (
@@ -175,7 +178,8 @@ export function ChatPanel() {
                 </small>
               </span>
               <span className="chat-thread-meta">
-                <Icon name="chat" size={18} />
+                <small className="chat-thread-when">ใหม่</small>
+                <i className="chat-thread-dot" aria-hidden="true" />
               </span>
             </button>
           )}

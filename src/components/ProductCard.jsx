@@ -65,8 +65,9 @@ export function ProductCard({ p, observer = false, soldCount, hot = false, showR
           <span className="line-clamp-2">{p.name}</span>
         </button>
         <div className="pc3-row pc3-price">
-          <strong className="tabular">{Nt(pricing.price)} บาท</strong>
-          <span className="pc3-slot is-empty"></span>
+          {/* v135: มีส่วนลด = ราคาเดิมขีดฆ่า ตามด้วยราคาที่ลดแล้ว (เช่น 35 → 30 บาท) */}
+          {discount && <del className="pc3-was tabular">{Nt(pricing.originalPrice)}</del>}
+          <strong className={"tabular" + (discount ? " is-sale" : "")}>{Nt(pricing.price)} บาท</strong>
         </div>
         <div className="pc3-foot">
           <div className="pc3-row pc3-meta">
