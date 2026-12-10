@@ -14,14 +14,35 @@
 //   คำแนะนำจากครู       เจ้าของร้าน + ครู
 //   รหัสชวนเข้าร้าน      เจ้าของร้าน + ครูประจำห้อง (คนอื่นเห็นรหัส = เข้าเป็นเจ้าของร้านได้)
 
+let MOCK = { users: [], shops: [] };
+try {
+  MOCK = require('./mock-pictures');
+} catch {}
+const MOCK_USERS = new Set(MOCK.users);
+const MOCK_SHOPS = new Set(MOCK.shops);
+const hasImg = (s) => typeof s === 'string' && /^(\/|https?:\/\/|data:image\/)/.test(s);
+
+/** v148: บัญชี/ร้านทดลองที่ยังไม่ได้ตั้งรูป ใส่รูปวาดเริ่มต้นให้ (assets/mock/) · ใครอัปโหลดรูปเองแล้วใช้รูปนั้น */
+function withPictures(state) {
+  if (!state || !Array.isArray(state.users)) return state;
+  return {
+    ...state,
+    users: state.users.map((u) => (u && MOCK_USERS.has(u.id) && !hasImg(u.avatar) ? { ...u, avatar: `/assets/mock/avatar/${u.id}.svg` } : u)),
+    shops: Array.isArray(state.shops)
+      ? state.shops.map((s) => (s && MOCK_SHOPS.has(s.id) && !hasImg(s.logo) ? { ...s, logo: `/assets/mock/logo/${s.id}.svg` } : s))
+      : state.shops,
+  };
+}
+
 const stripAuth = (u) => {
   if (!u || (!('authPassword' in u) && !('authUsername' in u))) return u;
   const { authPassword, authUsername, ...rest } = u;
   return rest;
 };
 
-function stateFor(state, uid) {
-  if (!state || !Array.isArray(state.users)) return state;
+function stateFor(raw, uid) {
+  if (!raw || !Array.isArray(raw.users)) return raw;
+  const state = withPictures(raw);
   const users = state.users;
   const me = users.find((u) => u && u.id === uid);
   if (!me) return { ...state, users: [] }; // ไม่น่าเกิด: server ตอบ account-removed ก่อนแล้ว

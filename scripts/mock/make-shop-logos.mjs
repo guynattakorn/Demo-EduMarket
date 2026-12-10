@@ -118,4 +118,9 @@ for (const shop of SHOPS) {
 }
 sql.push("commit;", "", "select id, name, avatar from public.users order by id;", "select id, name, logo from public.shops order by id;", "");
 writeFileSync(join(root, "supabase/mock-shop-logos.sql"), sql.join("\n"));
+// v148: รายชื่อที่มีรูปทดลอง ให้เซิร์ฟเวอร์ใส่รูปเริ่มต้นเองตอนส่งข้อมูล (ไม่ต้องรัน SQL ก่อนก็เห็นรูป)
+writeFileSync(
+  join(root, "db/mock-pictures.js"),
+  `// สร้างโดย scripts/mock/make-shop-logos.mjs (อย่าแก้เอง) · บัญชี/ร้านทดลองที่มีรูปใน assets/mock/\nmodule.exports = ${JSON.stringify({ users: Object.keys(person), shops: SHOPS.map((x) => x.id) })};\n`,
+);
 console.log(`${Object.keys(person).length} avatars, ${SHOPS.length} shop logos -> assets/mock/, supabase/mock-shop-logos.sql`);
