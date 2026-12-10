@@ -1,0 +1,213 @@
+/* ==========================================================================
+   v121 ตลาดนัด: พื้นทุ่งหญ้าเหมือนห้องเรียน/ข้อความ (สีไม่กระโดดเวลาสลับแท็บ)
+   - แถบบน (โลโก้ + ค้นหา + หมวด) = แผ่นขาวแผ่นเดียว มุมล่างโค้ง
+   - แต่ละร้าน = การ์ดขาวลอยบนทุ่งหญ้า
+   - มุมไอคอนแบบ Apple (superellipse / squircle) + แอนิเมชันตอนกด
+   ไม่แตะฟังก์ชันใด ๆ — ทุกปุ่มอยู่ที่เดิม เปลี่ยนแค่หน้าตา
+   ========================================================================== */
+:root {
+  --squircle: url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27 preserveAspectRatio=%27none%27%3E%3Cpath d=%27M100.0 50.0L100.0 66.8L99.8 72.1L99.6 76.0L99.3 79.1L98.9 81.8L98.4 84.0L97.9 86.1L97.2 87.9L96.4 89.5L95.6 91.0L94.6 92.3L93.5 93.5L92.3 94.6L91.0 95.6L89.5 96.4L87.9 97.2L86.1 97.9L84.0 98.4L81.8 98.9L79.1 99.3L76.0 99.6L72.1 99.8L66.8 100.0L50.0 100.0L33.2 100.0L27.9 99.8L24.0 99.6L20.9 99.3L18.2 98.9L16.0 98.4L13.9 97.9L12.1 97.2L10.5 96.4L9.0 95.6L7.7 94.6L6.5 93.5L5.4 92.3L4.4 91.0L3.6 89.5L2.8 87.9L2.1 86.1L1.6 84.0L1.1 81.8L0.7 79.1L0.4 76.0L0.2 72.1L0.0 66.8L0.0 50.0L0.0 33.2L0.2 27.9L0.4 24.0L0.7 20.9L1.1 18.2L1.6 16.0L2.1 13.9L2.8 12.1L3.6 10.5L4.4 9.0L5.4 7.7L6.5 6.5L7.7 5.4L9.0 4.4L10.5 3.6L12.1 2.8L13.9 2.1L16.0 1.6L18.2 1.1L20.9 0.7L24.0 0.4L27.9 0.2L33.2 0.0L50.0 0.0L66.8 0.0L72.1 0.2L76.0 0.4L79.1 0.7L81.8 1.1L84.0 1.6L86.1 2.1L87.9 2.8L89.5 3.6L91.0 4.4L92.3 5.4L93.5 6.5L94.6 7.7L95.6 9.0L96.4 10.5L97.2 12.1L97.9 13.9L98.4 16.0L98.9 18.2L99.3 20.9L99.6 24.0L99.8 27.9L100.0 33.2Z%27/%3E%3C/svg%3E");
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --press-in: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --card-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 22px -10px rgb(16 24 40 / 0.14);
+}
+
+/* ---------- 1) พื้นหลัง: เปิดทุ่งหญ้าให้เห็น ---------- */
+.market .market-shop-sections {
+  background: transparent;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 4px 12px 20px;
+}
+.market .m-cat-grid {
+  padding-top: 4px;
+}
+@media (min-width: 768px) {
+  .market .market-shop-sections { padding: 6px 24px 28px; gap: 14px; }
+}
+@media (min-width: 1024px) {
+  .market .market-shop-sections { padding: 6px 32px 32px; }
+}
+
+/* แถบบนสุด 3 ชั้นต่อกันเป็นแผ่นขาวแผ่นเดียว ปิดท้ายด้วยมุมโค้งที่แถบหมวด */
+.market .m-icon-cats {
+  margin-bottom: 14px;
+  padding-top: 10px;
+  padding-bottom: 14px;
+  border-radius: 0 0 26px 26px;
+  box-shadow: 0 10px 24px -18px rgb(16 24 40 / 0.35);
+}
+
+/* ร้าน = การ์ดขาวลอย */
+.market .market-shop-section {
+  padding: 14px 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+}
+.market .market-shop-heading { padding: 0 14px 12px 14px; }
+.market .market-shop-products { padding: 0 14px 2px; scroll-padding-inline: 14px; }
+
+/* เบราว์เซอร์ที่รองรับ corner-shape (Chrome ใหม่): การ์ดใช้โค้งแบบ Apple เต็มรูป */
+@supports (corner-shape: superellipse(2)) {
+  .market .market-shop-section { corner-shape: superellipse(1.6); border-radius: 30px; }
+  .market .m-icon-cats { corner-shape: superellipse(1.6); border-radius: 0 0 34px 34px; }
+  .market .market-product-image { corner-shape: superellipse(1.6); border-radius: 20px; }
+  .market .m-search { corner-shape: superellipse(1.6); border-radius: 16px; }
+}
+
+/* ---------- 2) ไอคอนหมวด: แผ่นสี squircle + ไอคอน Phosphor ---------- */
+.market .m-icon-cat {
+  position: relative;
+  -webkit-tap-highlight-color: transparent;
+  gap: 7px;
+}
+.market .m-icon-cat .m-icon-circle.m-cat-tile {
+  position: relative;
+  z-index: 2;
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--tile, #ecfccb);
+  color: var(--tile-ink, #4d7c0f);
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+  mask: var(--squircle) center / 100% 100% no-repeat;
+  transition: transform 0.42s var(--spring), background-color 0.2s ease;
+}
+.m-cat-tile svg { width: 27px; height: 27px; display: block; }
+.m-cat-tile.t-sky  { --tile: #e0f2fe; --tile-ink: #0369a1; }
+.m-cat-tile.t-amb  { --tile: #fef3c7; --tile-ink: #b45309; }
+.m-cat-tile.t-red  { --tile: #fee2e2; --tile-ink: #c2410c; }
+.m-cat-tile.t-tan  { --tile: #fff1dc; --tile-ink: #9a5b13; }
+.m-cat-tile.t-vio  { --tile: #ede9fe; --tile-ink: #6d28d9; }
+.m-cat-tile.t-lime { --tile: #ecfccb; --tile-ink: #4d7c0f; }
+
+/* วงเลือก = squircle 2 ชั้น (เขียว + ช่องขาว) อยู่หลังแผ่นสี */
+.market .m-icon-cat::before,
+.market .m-icon-cat::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  pointer-events: none;
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+  mask: var(--squircle) center / 100% 100% no-repeat;
+  opacity: 0;
+  transform: translateX(-50%) scale(0.86);
+  transition: opacity 0.18s ease, transform 0.42s var(--spring);
+}
+.market .m-icon-cat::before { top: -5px; width: 62px; height: 62px; z-index: 0; background: #65a30d; }
+.market .m-icon-cat::after  { top: -2.5px; width: 57px; height: 57px; z-index: 1; background: #fff; }
+.market .m-icon-cat.active::before,
+.market .m-icon-cat.active::after { opacity: 1; transform: translateX(-50%) scale(1); }
+.market .m-icon-cat.active .m-icon-circle.m-cat-tile { animation: cat-pop 0.46s var(--spring); }
+@keyframes cat-pop {
+  0% { transform: scale(0.84); }
+  100% { transform: scale(1); }
+}
+@media (hover: hover) {
+  .market .m-icon-cat:not(.active):hover::before { opacity: 1; transform: translateX(-50%) scale(1); background: #d9f99d; }
+  .market .m-icon-cat:not(.active):hover::after { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+.market .m-icon-cat:focus-visible { outline: none; }
+.market .m-icon-cat:focus-visible::before { opacity: 1; transform: translateX(-50%) scale(1); background: var(--ink); }
+.market .m-icon-cat:focus-visible::after { opacity: 1; transform: translateX(-50%) scale(1); }
+
+/* ---------- 3) มุม squircle: โลโก้แอป + โลโก้ร้าน ---------- */
+.market .m-brand .brand-mark,
+.market .market-shop-logo {
+  border-radius: 0 !important;
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+  mask: var(--squircle) center / 100% 100% no-repeat;
+}
+
+/* รูปสินค้า: เส้นขอบบาง ๆ วาดเป็นเงาด้านใน ให้โค้งตาม radius */
+.market .market-product-image {
+  border: 0;
+  border-radius: 16px;
+  background: #f6f8f1;
+  box-shadow: inset 0 0 0 1px rgb(16 24 40 / 0.07);
+}
+.market .market-product-image .product-art,
+.market .market-product-image img { border-radius: inherit; }
+
+/* ---------- 4) แอนิเมชันตอนกด (ยุบลงเร็ว ดีดกลับนุ่ม ๆ) ---------- */
+.market .m-topbar-btn,
+.market .m-desktop-pill,
+.market .market-shop-brand,
+.market .market-shop-more,
+.market .market-product-image,
+.market .market-search-clear,
+.market .m-brand .brand-mark,
+.bottom-nav-item .nav-icon {
+  transition: transform 0.42s var(--spring), background-color 0.18s ease, box-shadow 0.18s ease;
+}
+.market .m-icon-cat:active .m-icon-circle.m-cat-tile { transform: scale(0.88); transition-duration: 0.12s; transition-timing-function: var(--press-in); }
+.market .m-topbar-btn:active,
+.market .market-search-clear:active { transform: scale(0.86); transition: transform 0.1s var(--press-in); }
+.market .m-desktop-pill:active { transform: scale(0.95); transition: transform 0.1s var(--press-in); }
+.market .market-product-image:active { transform: scale(0.965); transition: transform 0.12s var(--press-in); }
+.market .market-shop-brand:active .market-shop-logo { transform: scale(0.92); }
+.market .market-shop-logo { transition: transform 0.42s var(--spring); }
+.market .market-shop-brand:active .market-shop-logo { transition: transform 0.1s var(--press-in); }
+.market .m-brand:active .brand-mark { transform: rotate(-5deg) scale(0.9); transition: transform 0.1s var(--press-in); }
+.bottom-nav-item:active .nav-icon { transform: scale(0.88); transition: transform 0.1s var(--press-in); }
+
+/* "ดูร้าน" = ปุ่มแคปซูล (พื้นที่กดยังสูง 44px เท่าเดิม) ลูกศรขยับไปทางขวาตอนกด */
+.market .market-shop-more {
+  position: relative;
+  z-index: 0;
+  gap: 2px;
+  padding: 0 12px 0 14px;
+  color: var(--ink);
+  font-size: 13.5px;
+}
+.market .market-shop-more::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: var(--t-lime, #ecfccb);
+  transition: transform 0.42s var(--spring), background-color 0.18s ease;
+}
+.market .market-shop-more span { font-size: 18px; line-height: 1; transition: transform 0.42s var(--spring); }
+.market .market-shop-more:active::before { transform: scale(0.92); background: #d9f99d; transition: transform 0.1s var(--press-in); }
+.market .market-shop-more:active span { transform: translateX(3px); transition: transform 0.1s var(--press-in); }
+@media (hover: hover) {
+  .market .market-shop-more:hover::before { background: #d9f99d; }
+  .market .market-shop-more:hover span { transform: translateX(2px); }
+}
+
+/* ช่องค้นหา: โฟกัสแล้วเรืองเขียวมะนาว แทนกรอบดำ */
+.market .m-search {
+  border-radius: 13px;
+  transition: background-color 0.18s ease, box-shadow 0.22s ease;
+}
+.market .m-search:focus-within {
+  outline: 0;
+  background: #fff;
+  box-shadow: 0 0 0 1.5px #84cc16, 0 0 0 5px rgb(217 249 157 / 0.7);
+}
+
+/* การ์ด/ปุ่มที่โฟกัสด้วยคีย์บอร์ดยังเห็นชัด */
+.market .market-shop-more:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 999px; }
+
+/* ---------- 5) ผู้ใช้ที่ปิดการเคลื่อนไหว ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .market *,
+  .market *::before,
+  .market *::after,
+  .bottom-nav-item .nav-icon {
+    animation: none !important;
+    transition: none !important;
+  }
+  .market .m-icon-cat:active .m-icon-circle.m-cat-tile,
+  .market .market-product-image:active,
+  .market .m-topbar-btn:active { transform: none; }
+}

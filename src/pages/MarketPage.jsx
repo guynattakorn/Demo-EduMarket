@@ -2,7 +2,7 @@
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 import { isProductLive } from "../lib/product-review.js";
 import { isShopOpen } from "../lib/shop-verify.js";
-import { Art } from "../components/Art.jsx";
+import { CATEGORY_ICONS } from "../data/category-icons.js";
 import { useMemo, useState } from "react";
 import { Avatar, ShopLogo } from "../components/Avatar.jsx";
 import { ProductImage } from "../components/ProductImage.jsx";
@@ -16,17 +16,17 @@ import { soldCountMap } from "../state/selectors.js";
 
 const ALL = "ทั้งหมด";
 
-/** หมวดในตลาดนัดใช้ภาพประกอบชุดเดียวกับหน้าปั้นร้าน */
-const CAT_ART = {
-  all: ["shopall", "t-sky"],
-  อาหาร: ["rice", "t-amb"],
-  ของกินเล่น: ["fries", "t-red"],
-  เครื่องดื่ม: ["tea", "t-tan"],
-  ขนม: ["cake", "t-vio"],
-  เครื่องเขียน: ["pencil", "t-sky"],
-  งานฝีมือ: ["yarn", "t-vio"],
-  ของใช้: ["items", "t-lime"],
-  อื่นๆ: ["more", "t-lime"],
+/** v121: สีแผ่นไอคอนหมวด (ไอคอนจริงอยู่ใน data/category-icons.js = Phosphor Icons) */
+const CAT_TINT = {
+  all: "t-sky",
+  อาหาร: "t-amb",
+  ของกินเล่น: "t-red",
+  เครื่องดื่ม: "t-tan",
+  ขนม: "t-vio",
+  เครื่องเขียน: "t-sky",
+  งานฝีมือ: "t-vio",
+  ของใช้: "t-lime",
+  อื่นๆ: "t-lime",
 };
 
 /** หน้า "ตลาดนัด" แสดงแต่ละร้านพร้อมแถบเลื่อนสินค้า */
@@ -210,8 +210,8 @@ export function MarketPage() {
             onClick={sc.onClick}
             key={sc.key}
           >
-            <span className="m-icon-circle">
-              <Art name={(CAT_ART[sc.key] || ["bag"])[0]} tint={(CAT_ART[sc.key] || [, "t-lime"])[1]} size="sm" />
+            <span className={"m-icon-circle m-cat-tile " + (CAT_TINT[sc.key] || "t-lime")}>
+              <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CATEGORY_ICONS[sc.key] || CATEGORY_ICONS["อื่นๆ"] }} />
             </span>
             <span className="m-icon-label">{sc.label.split("/").map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}/<wbr /></span> : <span key={i}>{part}</span>))}</span>
           </button>
