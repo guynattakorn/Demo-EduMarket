@@ -170,7 +170,7 @@ export function MarketPage() {
               aria-label={`โปรไฟล์ ${user?.name || ""}`}
               title="โปรไฟล์"
             >
-              <Avatar name={user?.name} size="small" />
+              <Avatar name={user?.name} id={user?.id} size="small" />
             </button>
           </div>
         </div>

@@ -1,11 +1,12 @@
-// รูปโปรไฟล์ร้านทดลอง: ภาพวาดเจ้าของร้าน (นักเรียนคนแรกในร้าน) ใส่ชุดนักเรียน + ผ้ากันเปื้อนสีประจำร้าน
-// → assets/mock/logo/<shopId>.svg และ supabase/mock-shop-logos.sql (ใส่รูปให้ร้านที่ยังไม่มีโลโก้ ให้เจ้าของรันเองใน SQL Editor)
-// ภาพวาดล้วน ไม่ใช่รูปถ่ายคนจริง · สุ่มคงที่ตามรหัสร้าน (รันซ้ำได้ภาพเดิม)
+// รูปโปรไฟล์ทดลอง (ภาพวาด ไม่ใช่รูปถ่ายคนจริง) · หน้าตาสุ่มคงที่ตามรหัสบัญชี (รันซ้ำได้ภาพเดิม)
+//   assets/mock/avatar/<userId>.svg  รูปโปรไฟล์ของแต่ละคน (นักเรียนใส่ชุดนักเรียน ครูใส่เสื้อสี)
+//   assets/mock/logo/<shopId>.svg    รูปร้าน = หน้าเจ้าของร้านคนเดียวกัน + ผ้ากันเปื้อนสีประจำร้าน
+//   supabase/mock-shop-logos.sql     ใส่รูปให้บัญชี/ร้านทดลองที่ยังไม่มีรูป (ให้เจ้าของรันเองใน SQL Editor)
 // วิธีรัน: node scripts/mock/make-shop-logos.mjs
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { SHOPS, STUDENTS } from "./catalog.mjs";
+import { SHOPS, STUDENTS, TEACHERS } from "./catalog.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = join(here, "..", "..");
@@ -28,13 +29,17 @@ function rng(seed) {
   };
 }
 
-const person = Object.fromEntries(STUDENTS.map((r) => (Array.isArray(r) ? [r[0], { name: r[2], gender: r[3] }] : [r.id, { name: r.name, gender: r.gender }])));
+const row = (r, role) => (Array.isArray(r) ? [r[0], { name: r[2], gender: r[3], role }] : [r.id, { name: r.name, gender: r.gender, role }]);
+const person = Object.fromEntries([...STUDENTS.map((r) => row(r, "student")), ...TEACHERS.map((r) => row(r, "teacher")), ["admin1", { name: "ผู้ดูแลระบบ", gender: "M", role: "admin" }]]);
+const TONES = Object.keys(TONE);
 
-function portrait(shop) {
-  const owner = person[shop.members[0]] || { gender: "F" };
-  const r = rng(shop.id + shop.name);
+/** id = บัญชีเจ้าของหน้า · tone = สีพื้น · apron = ใส่ผ้ากันเปื้อนสีร้านไหม */
+function portrait(id, tone, apronOn) {
+  const owner = person[id] || { gender: "F", role: "student" };
+  const r = rng(id);
   const pick = (a) => a[Math.floor(r() * a.length)];
-  const [bg, bg2, apron] = TONE[shop.color] || TONE.lime;
+  const [bg, bg2, apron] = TONE[tone] || TONE.lime;
+  const adult = owner.role !== "student";
   const [skin, skinShade] = pick(SKIN);
   const hair = pick(HAIR);
   const girl = owner.gender !== "M";
@@ -79,10 +84,10 @@ function portrait(shop) {
 <rect width="200" height="200" fill="${bg}"/>
 <circle cx="100" cy="96" r="74" fill="${bg2}"/>
 ${back}
-<path d="M40 200 C42 166 66 148 100 148 C134 148 158 166 160 200 Z" fill="#fdfdfb"/>
-<path d="M76 152 L100 176 L124 152 L114 148 L100 160 L86 148 Z" fill="#eef0ec"/>
-<path d="M70 200 L74 170 C82 176 90 178 100 178 C110 178 118 176 126 170 L130 200 Z" fill="${apron}"/>
-<path d="M82 170 L78 152 M118 170 L122 152" stroke="${apron}" stroke-width="5" stroke-linecap="round"/>
+<path d="M40 200 C42 166 66 148 100 148 C134 148 158 166 160 200 Z" fill="${adult ? apron : "#fdfdfb"}"/>
+<path d="M76 152 L100 176 L124 152 L114 148 L100 160 L86 148 Z" fill="${adult ? "#ffffff" : "#eef0ec"}"/>
+${apronOn ? `<path d="M70 200 L74 170 C82 176 90 178 100 178 C110 178 118 176 126 170 L130 200 Z" fill="${apron}"/><path d="M82 170 L78 152 M118 170 L122 152" stroke="${apron}" stroke-width="5" stroke-linecap="round"/>` : ""}
+${!adult && !apronOn ? `<path d="M96 176 L100 200 L104 176 Z" fill="${apron}"/><path d="M93 170 L107 170 L104 178 L96 178 Z" fill="${apron}"/>` : ""}
 <rect x="89" y="128" width="22" height="24" rx="10" fill="${skinShade}"/>
 <ellipse cx="63" cy="106" rx="7" ry="9" fill="${skinShade}"/><ellipse cx="137" cy="106" rx="7" ry="9" fill="${skinShade}"/>
 <ellipse cx="100" cy="100" rx="37" ry="41" fill="${skin}"/>
@@ -96,15 +101,21 @@ ${mouth}
 }
 
 mkdirSync(join(root, "assets/mock/logo"), { recursive: true });
+mkdirSync(join(root, "assets/mock/avatar"), { recursive: true });
 const sql = [
-  "-- รูปโปรไฟล์ร้านทดลอง (ภาพวาดเจ้าของร้าน) สร้างโดย scripts/mock/make-shop-logos.mjs",
-  "-- ใส่ให้เฉพาะร้านทดลองที่ยังไม่มีโลโก้ ร้านที่อัปโหลดรูปเองแล้วไม่ถูกเปลี่ยน · รันใน Supabase SQL Editor",
+  "-- รูปโปรไฟล์ทดลอง (ภาพวาด) สร้างโดย scripts/mock/make-shop-logos.mjs",
+  "-- ใส่ให้เฉพาะบัญชี/ร้านทดลองที่ยังไม่มีรูป · บัญชีหรือร้านที่อัปโหลดรูปเองแล้วไม่ถูกเปลี่ยน · รันใน Supabase SQL Editor",
   "begin;",
 ];
+for (const [id] of Object.entries(person)) {
+  const tone = TONES[Math.floor(rng(id + ":tone")() * TONES.length)];
+  writeFileSync(join(root, "assets/mock/avatar", `${id}.svg`), portrait(id, tone, false));
+  sql.push(`update public.users set avatar = '/assets/mock/avatar/${id}.svg' where id = '${id}' and coalesce(avatar, '') !~ '^(/|https?:)';`);
+}
 for (const shop of SHOPS) {
-  writeFileSync(join(root, "assets/mock/logo", `${shop.id}.svg`), portrait(shop));
+  writeFileSync(join(root, "assets/mock/logo", `${shop.id}.svg`), portrait(shop.members[0], shop.color, true));
   sql.push(`update public.shops set logo = '/assets/mock/logo/${shop.id}.svg' where id = '${shop.id}' and coalesce(logo, '') = '';`);
 }
-sql.push("commit;", "", "select id, name, logo from public.shops order by id;", "");
+sql.push("commit;", "", "select id, name, avatar from public.users order by id;", "select id, name, logo from public.shops order by id;", "");
 writeFileSync(join(root, "supabase/mock-shop-logos.sql"), sql.join("\n"));
-console.log(`${SHOPS.length} logos -> assets/mock/logo/, supabase/mock-shop-logos.sql`);
+console.log(`${Object.keys(person).length} avatars, ${SHOPS.length} shop logos -> assets/mock/, supabase/mock-shop-logos.sql`);

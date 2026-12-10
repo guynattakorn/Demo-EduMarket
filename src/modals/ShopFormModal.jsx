@@ -90,7 +90,7 @@ export function InviteBox({ shop, fresh }) {
         <div>
           {owners.map((u) => (
             <span className="sf-owner" key={u.id}>
-              <Avatar name={u.name} size="tiny" />
+              <Avatar name={u.name} id={u.id} size="tiny" />
               {u.name}
               {u.id === creatorId && <small>ผู้สร้างร้าน</small>}
               {!fresh && creatorId === user.id && u.id !== user.id && (

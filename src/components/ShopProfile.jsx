@@ -60,7 +60,7 @@ function Owners({ shop, mine }) {
       <div className="sp-owners">
         {members.map((m) => (
           <div className="sp-owner" key={m.id}>
-            <Avatar name={m.name} className="sp-owner-av" />
+            <Avatar name={m.name} id={m.id} className="sp-owner-av" />
             <span className="sp-owner-txt">
               <strong className="truncate">
                 {m.name}
@@ -171,7 +171,7 @@ export function ShopProfile({ shop, mine = false }) {
           <div className="sp-avs">
             <span className="sp-avs-pics" aria-hidden="true">
               {shop.members.slice(0, 4).map((id) => (
-                <Avatar name={data.users.find((u) => u.id === id)?.name} size="small" key={id} />
+                <Avatar name={data.users.find((u) => u.id === id)?.name} id={id} size="small" key={id} />
               ))}
             </span>
             <span className="truncate">

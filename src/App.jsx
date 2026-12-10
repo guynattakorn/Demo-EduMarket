@@ -682,7 +682,7 @@ export function App() {
               ))}
             </nav>
             <div className="side-nav-user">
-              <Avatar name={user?.name} />
+              <Avatar name={user?.name} id={user?.id} />
               <div className="side-nav-user-name">
                 <strong className="truncate">{user?.name}</strong>
                 <small>{role === "teacher" ? "ครู" : role === "admin" ? "แอดมิน" : "นักเรียน"}</small>
@@ -745,7 +745,7 @@ export function App() {
                     aria-label={`โปรไฟล์ ${user?.name || ""}`}
                     title="โปรไฟล์"
                   >
-                    <Avatar name={user?.name} size="small" />
+                    <Avatar name={user?.name} id={user?.id} size="small" />
                   </button>
                 </div>
               </header>

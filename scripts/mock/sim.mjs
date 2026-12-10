@@ -62,12 +62,12 @@ export function buildMock({ hashPassword }) {
   // v145: เบอร์โทรปลอมของบัญชีตัวอย่าง (099-000-0xxx) ให้ปุ่มโทรในแชทใช้ได้ ครู 01x · แอดมิน 001 · นักเรียน 1xx
   const fakePhone = (n) => `0990000${String(n).padStart(3, "0")}`;
   C.TEACHERS.forEach(([id, username, name, gender], i) =>
-    users.push({ id, name, role: "teacher", avatar: "", gender, phone: fakePhone(11 + i), approval: "approved", email: C.DEFAULT_EMAILS[id], authUsername: username, authPassword: hashPassword("password123"), registeredAt: iso(regAt) }));
-  users.push({ id: "admin1", name: "ผู้ดูแลระบบ", role: "admin", avatar: "", phone: fakePhone(1), email: C.DEFAULT_EMAILS.admin1, authUsername: "admin", authPassword: hashPassword("admin123"), registeredAt: iso(regAt) });
+    users.push({ id, name, role: "teacher", avatar: `/assets/mock/avatar/${id}.svg`, gender, phone: fakePhone(11 + i), approval: "approved", email: C.DEFAULT_EMAILS[id], authUsername: username, authPassword: hashPassword("password123"), registeredAt: iso(regAt) }));
+  users.push({ id: "admin1", name: "ผู้ดูแลระบบ", role: "admin", avatar: "/assets/mock/avatar/admin1.svg", phone: fakePhone(1), email: C.DEFAULT_EMAILS.admin1, authUsername: "admin", authPassword: hashPassword("admin123"), registeredAt: iso(regAt) });
   const grades = Object.fromEntries(C.CLASSES.map((c) => [c.id, c.name.match(/ม\.[1-6]/)[0]]));
   C.STUDENTS.forEach(([id, username, name, gender, classId], i) => {
     users.push({
-      id, name, role: "student", avatar: "", gender, classId, phone: fakePhone(101 + i),
+      id, name, role: "student", avatar: `/assets/mock/avatar/${id}.svg`, gender, classId, phone: fakePhone(101 + i),
       ...(classId ? { grade: grades[classId] } : {}),
       email: C.DEFAULT_EMAILS[id] || `${username}.${id}@example.test`,
       authUsername: username,

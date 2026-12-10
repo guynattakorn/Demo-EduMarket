@@ -35,7 +35,7 @@ export function ClassHero({ cls, teacher, studentCount, onPeople }) {
         <p className="cr-hero-meta">
           {teacher && (
             <span className="cr-hero-teacher">
-              <Avatar name={teacher.name} size="small" />
+              <Avatar name={teacher.name} id={teacher.id} size="small" />
               <span className="truncate">{teacher.name}</span>
             </span>
           )}

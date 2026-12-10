@@ -1,6 +1,41 @@
--- รูปโปรไฟล์ร้านทดลอง (ภาพวาดเจ้าของร้าน) สร้างโดย scripts/mock/make-shop-logos.mjs
--- ใส่ให้เฉพาะร้านทดลองที่ยังไม่มีโลโก้ ร้านที่อัปโหลดรูปเองแล้วไม่ถูกเปลี่ยน · รันใน Supabase SQL Editor
+-- รูปโปรไฟล์ทดลอง (ภาพวาด) สร้างโดย scripts/mock/make-shop-logos.mjs
+-- ใส่ให้เฉพาะบัญชี/ร้านทดลองที่ยังไม่มีรูป · บัญชีหรือร้านที่อัปโหลดรูปเองแล้วไม่ถูกเปลี่ยน · รันใน Supabase SQL Editor
 begin;
+update public.users set avatar = '/assets/mock/avatar/student1.svg' where id = 'student1' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student2.svg' where id = 'student2' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student3.svg' where id = 'student3' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student13.svg' where id = 'student13' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student14.svg' where id = 'student14' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student15.svg' where id = 'student15' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student4.svg' where id = 'student4' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student5.svg' where id = 'student5' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student6.svg' where id = 'student6' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student16.svg' where id = 'student16' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student17.svg' where id = 'student17' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student18.svg' where id = 'student18' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student7.svg' where id = 'student7' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student8.svg' where id = 'student8' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student9.svg' where id = 'student9' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student19.svg' where id = 'student19' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student20.svg' where id = 'student20' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student21.svg' where id = 'student21' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student10.svg' where id = 'student10' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student11.svg' where id = 'student11' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student12.svg' where id = 'student12' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student22.svg' where id = 'student22' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student23.svg' where id = 'student23' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student24.svg' where id = 'student24' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student25.svg' where id = 'student25' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student26.svg' where id = 'student26' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student27.svg' where id = 'student27' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student28.svg' where id = 'student28' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student29.svg' where id = 'student29' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/student30.svg' where id = 'student30' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/teacher1.svg' where id = 'teacher1' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/teacher2.svg' where id = 'teacher2' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/teacher3.svg' where id = 'teacher3' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/teacher4.svg' where id = 'teacher4' and coalesce(avatar, '') !~ '^(/|https?:)';
+update public.users set avatar = '/assets/mock/avatar/admin1.svg' where id = 'admin1' and coalesce(avatar, '') !~ '^(/|https?:)';
 update public.shops set logo = '/assets/mock/logo/s1.svg' where id = 's1' and coalesce(logo, '') = '';
 update public.shops set logo = '/assets/mock/logo/s2.svg' where id = 's2' and coalesce(logo, '') = '';
 update public.shops set logo = '/assets/mock/logo/s3.svg' where id = 's3' and coalesce(logo, '') = '';
@@ -18,4 +53,5 @@ update public.shops set logo = '/assets/mock/logo/s14.svg' where id = 's14' and 
 update public.shops set logo = '/assets/mock/logo/s15.svg' where id = 's15' and coalesce(logo, '') = '';
 commit;
 
+select id, name, avatar from public.users order by id;
 select id, name, logo from public.shops order by id;

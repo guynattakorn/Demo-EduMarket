@@ -134,7 +134,7 @@ function Stream({ teacher, work, contents, announcements }) {
         kind === "ann" ? (
           <article className="card gc-post" key={"ann" + item.id}>
             <header className="gc-post-h">
-              <Avatar name={nameOf(item.teacherId)} size="small" />
+              <Avatar name={nameOf(item.teacherId)} id={item.teacherId} size="small" />
               <div>
                 <strong>{nameOf(item.teacherId)}</strong>
                 <small>
@@ -307,7 +307,7 @@ function People({ cls, teacher, onOpenShop }) {
         <h2 className="section-h">ครูประจำห้อง</h2>
         {teacher ? (
           <div className="gc-person cr-person">
-            <Avatar name={teacher.name} size="small" />
+            <Avatar name={teacher.name} id={teacher.id} size="small" />
             <div className="gc-row-main">
               <strong className="truncate">{teacher.name}</strong>
             </div>
@@ -326,7 +326,7 @@ function People({ cls, teacher, onOpenShop }) {
           const shop = shopOf(s.id);
           return (
             <div className="gc-person cr-person" key={s.id}>
-              <Avatar name={s.name} size="small" />
+              <Avatar name={s.name} id={s.id} size="small" />
               <div className="gc-row-main">
                 <strong className="truncate">{s.name}</strong>
               </div>

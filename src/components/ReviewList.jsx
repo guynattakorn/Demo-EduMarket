@@ -15,7 +15,7 @@ export function ReviewList({ productId: t, shopId: e }) {
       {n.length ? (
         n.map((i) => (
           <div className="review" key={i.id}>
-            <Avatar name={a.users.find((c) => c.id === i.userId)?.name || "เพื่อน"} size="small" />
+            <Avatar name={a.users.find((c) => c.id === i.userId)?.name || "เพื่อน"} id={i.userId} size="small" />
             <div>
               <strong>{a.users.find((c) => c.id === i.userId)?.name || "เพื่อนในโรงเรียน"}</strong>
               <span className="stars">

@@ -395,3 +395,7 @@ img.img-broken { object-fit: contain !important; background: var(--surface-2, #f
 .m-search > * { position: relative; z-index: 1; }
 /* ปุ่มลบร้าน/ออกจากร้านในตั้งค่าร้าน: สูงพอแตะ */
 .sf-danger-btn { min-height: 44px; }
+
+/* v147: รูปโปรไฟล์ที่เป็นรูปจริง (ขนาดตามวงกลมตัวอักษรเดิมทุกขนาด) */
+.avatar.avatar-initial.has-img { padding: 0; overflow: hidden; background: var(--surface-3); }
+.avatar.avatar-initial.has-img img { width: 100%; height: 100%; object-fit: cover; border-radius: inherit; display: block; }

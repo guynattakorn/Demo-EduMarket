@@ -1,6 +1,9 @@
 // components/Avatar.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
 // รูปโปรไฟล์ / โลโก้ร้าน / รูปสินค้าสำรอง แบบตัวอักษรย่อ (แทนอีโมจิเดิม)
+// v147: บัญชีที่มีรูป (users.avatar เป็นลิงก์รูป) โชว์รูป · ไม่มีรูป = ตัวอักษรย่อเหมือนเดิม
+import { useContext } from "react";
+import { Yp } from "../state/context.js";
 
 const PREFIXES = /^(คุณครู|ครู|อาจารย์|อ\.|คุณ|ร้าน|ชมรม)\s*/;
 // v111: ตัดอักขระที่มองไม่เห็น (zero-width, BOM) ออกก่อน · ชื่อที่มีตัวไทยใช้พยัญชนะไทยตัวแรกเสมอ
@@ -28,7 +31,18 @@ export function initialOf(name = "") {
 /** สีพื้นของรูปย่อตามชื่อ: แต่ละคนได้โทนอ่อนประจำตัว (เขียว ฟ้า ม่วง ส้ม เหลือง) */
 const avTone = (name = "") => "av-" + ([...String(name)].reduce((n, ch) => n + ch.codePointAt(0), 0) % 5);
 
-export function Avatar({ name, size = "", className = "" }) {
+const isImg = (s) => typeof s === "string" && /^(\/|https?:\/\/|data:image\/)/.test(s);
+
+/** id = รหัสผู้ใช้ (ใช้หารูปล่าสุดจากข้อมูลแอป) · ไม่ส่ง id = ตัวอักษรย่อจากชื่อ */
+export function Avatar({ name, id, size = "", className = "" }) {
+  const ctx = useContext(Yp);
+  const src = id ? ctx?.data?.users?.find((u) => u.id === id)?.avatar : null;
+  if (isImg(src))
+    return (
+      <span className={["avatar", "avatar-initial", "has-img", size, className].filter(Boolean).join(" ")} aria-hidden="true">
+        <img src={src} alt="" loading="lazy" decoding="async" />
+      </span>
+    );
   return (
     <span className={["avatar", "avatar-initial", avTone(name), size, className].filter(Boolean).join(" ")} aria-hidden="true">
       {initialOf(name)}

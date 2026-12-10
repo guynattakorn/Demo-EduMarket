@@ -230,7 +230,7 @@ export function AdminPage() {
               return (
                 <div className={"admin-row2 adm-wait-row is-" + state} key={u.id}>
                   <div className="admin-row2-main person">
-                    <Avatar name={u.name} size="small" />
+                    <Avatar name={u.name} id={u.id} size="small" />
                     <div className="truncate">
                       <strong>{u.name}</strong>
                       {/* v111: อีเมล/เบอร์ ใช้ตรวจตัวตนก่อนอนุมัติ */}
@@ -278,7 +278,7 @@ export function AdminPage() {
               return (
                 <div className="admin-row2" key={u.id}>
                   <div className="admin-row2-main person">
-                    <Avatar name={u.name} size="small" />
+                    <Avatar name={u.name} id={u.id} size="small" />
                     <div className="truncate">
                       <strong>{u.name}</strong>
                       <small>

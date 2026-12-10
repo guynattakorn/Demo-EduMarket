@@ -250,7 +250,7 @@ function Stream({ data, user, cls, announcements, assignments, students, setModa
           <AnnounceForm classId={cls.id} autoFocus onDone={() => setComposing(false)} onCancel={() => setComposing(false)} />
         ) : (
           <button type="button" className="gc-compose-btn" onClick={() => setComposing(true)}>
-            <Avatar name={user.name} size="small" />
+            <Avatar name={user.name} id={user.id} size="small" />
             <span>ประกาศอะไรถึงห้อง {short}...</span>
           </button>
         )}
@@ -284,7 +284,7 @@ function Stream({ data, user, cls, announcements, assignments, students, setModa
       {announcements.map((a) => (
         <article className="card gc-post" key={a.id}>
           <header className="gc-post-h">
-            <Avatar name={nameOf(a.teacherId)} size="small" />
+            <Avatar name={nameOf(a.teacherId)} id={a.teacherId} size="small" />
             <div>
               <strong>{nameOf(a.teacherId)}</strong>
               <small>
@@ -475,7 +475,7 @@ function WorkDetail({ data, a, cls, students, onBack, setModal, onDelete }) {
         {list.length === 0 && <p className="hint">ไม่มีนักเรียนในกลุ่มนี้</p>}
         {list.map(({ s, sub }) => (
           <div className="gc-person" key={s.id}>
-            <Avatar name={s.name} size="small" />
+            <Avatar name={s.name} id={s.id} size="small" />
             <div className="gc-row-main">
               <strong className="truncate">{s.name}</strong>
               <small>
@@ -524,7 +524,7 @@ function People({ data, cls, students, assignments, openChat, onShop }) {
         const sent = data.submissions.filter((x) => x.userId === s.id && x.turnedIn !== false && assignments.some((a) => a.id === x.assignmentId)).length;
         return (
           <div className="gc-person cr-person" key={s.id}>
-            <Avatar name={s.name} size="small" />
+            <Avatar name={s.name} id={s.id} size="small" />
             <div className="gc-row-main">
               <strong className="truncate">{s.name}</strong>
               <small className="tabular">

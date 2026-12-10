@@ -107,7 +107,7 @@ export function OrderCard({ order, compact = false }) {
           onClick={() => (side === "shop" ? null : setModal({ type: "store", id: shop?.id }))}
           disabled={side === "shop"}
         >
-          {side === "shop" ? <Avatar name={buyer?.name} size="mini" /> : <ShopLogo shop={shop} size="mini" />}
+          {side === "shop" ? <Avatar name={buyer?.name} id={buyer?.id} size="mini" /> : <ShopLogo shop={shop} size="mini" />}
           <span className="truncate">
             <strong>{side === "shop" ? buyer?.name || "ผู้ซื้อ" : shop?.name}</strong>
             <small>

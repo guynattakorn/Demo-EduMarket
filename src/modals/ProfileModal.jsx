@@ -29,7 +29,7 @@ export function ProfileModal() {
   return (
     <div className="prof">
       <div className="prof-head">
-        <Avatar name={user?.name} size="large" className="prof-av" />
+        <Avatar name={user?.name} id={user?.id} size="large" className="prof-av" />
         <div className="prof-who">
           <strong>{user?.name}</strong>
           <span className="em-pill is-mine">{ROLE[role] || ROLE.student}</span>

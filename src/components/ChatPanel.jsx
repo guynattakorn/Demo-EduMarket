@@ -53,7 +53,7 @@ function ThreadAvatar({ thread }) {
         <Icon name="megaphone" size={18} />
       </span>
     );
-  return thread.avatarShop ? <ShopLogo shop={thread.avatarShop} size="small" /> : <Avatar name={thread.avatarName} />;
+  return thread.avatarShop ? <ShopLogo shop={thread.avatarShop} size="small" /> : <Avatar name={thread.avatarName} id={thread.buyerId || thread.peerId} />;
 }
 
 /** แชทซื้อขายแบบ Shopee: รายชื่อห้อง (ซ้าย) + หน้าต่างสนทนา (ขวา / เต็มจอบนมือถือ) */
@@ -167,7 +167,7 @@ export function ChatPanel() {
           ))}
           {role === "student" && roleFilter === "mine" && noTeacherChat && !q && (
             <button type="button" className="chat-thread chat-start-teacher" onClick={() => openChat({ peerId: classTeacherId })}>
-              <Avatar name={classTeacher.name} />
+              <Avatar name={classTeacher.name} id={classTeacher.id} />
               <span className="chat-thread-main">
                 <span className="chat-thread-title">
                   <strong className="truncate">{classTeacher.name}</strong>

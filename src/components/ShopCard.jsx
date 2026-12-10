@@ -25,7 +25,7 @@ export function ShopCard({ shop, editable = false }) {
           <div className="shopcard-members">
             {members.map((m) => (
               <span key={m.id}>
-                <Avatar name={m.name} size="tiny" /> {m.name}
+                <Avatar name={m.name} id={m.id} size="tiny" /> {m.name}
               </span>
             ))}
           </div>
