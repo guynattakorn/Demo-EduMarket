@@ -1,56 +1,59 @@
 // components/ProductResult.jsx
 // แหล่งโค้ดจริงของ app.js — แก้ไขไฟล์ใน src/ แล้วรัน `npm run build`
-// v110: หน้า "สรุปผลสินค้า" — ข้อเท็จจริงเป็นบล็อกแยกเรียงจากบนลงล่าง แล้วจบด้วย AI วิเคราะห์
-// 1 วางแผนไว้ยังไง · 2 ลูกค้าเห็นแล้วทำอะไรต่อ · 3 ขายได้เท่าไร · 4 ได้เงินคืนหรือยัง · 5 ขายดีช่วงไหน
-// 6 ใครซื้อ · 7 ลูกค้าพูดถึงยังไง · 8 เทียบกับร้านอื่น · 9 เทียบกับรอบก่อน · 10 AI วิเคราะห์
+// v127: หน้า "สรุปผลสินค้า" เหลือ 5 หัวข้อ
+// 1 สรุปรายรับรายจ่าย · 2 แผนตอนตั้งร้าน เทียบกับของจริง · 3 ฟีดแบ็กจากลูกค้า · 4 ใครซื้อ (pie) · 5 AI วิเคราะห์
+// หัวข้อที่ตัดออก (ขายได้เท่าไร ขายดีช่วงไหน รีวิว เทียบร้านอื่น เทียบรอบก่อน) ยังส่งเป็นข้อมูลให้ AI วิเคราะห์เหมือนเดิม
 import { useMemo } from "react";
-import { AiBlock, payback, roundHeadline, useRoundData } from "./LearningLoop.jsx";
-import { MarketCompare, marketRows, useMarket } from "./ShopAnalysis.jsx";
-import { LoopHead, LoopNote, MoneyBars, VBars, baht, signedBaht } from "./LoopUI.jsx";
+import { AiBlock, useRoundData } from "./LearningLoop.jsx";
+import { marketRows, useMarket } from "./ShopAnalysis.jsx";
+import { LoopHead, MoneyBars, Pie, baht } from "./LoopUI.jsx";
 import { Icon } from "./ui.jsx";
-import { WEEK_FULL, dailyUnits, roundHistory, slotUnits, topOf, weekdayUnits } from "../lib/loop-data.js";
+import { WEEK_FULL, roundHistory, slotUnits, topOf, weekdayUnits } from "../lib/loop-data.js";
 import { fmtNum, fmtUnit, hasValue } from "../lib/learning-loop.js";
-import { durationText, productFacts } from "../lib/result-facts.js";
+import { productFacts } from "../lib/result-facts.js";
 import { Q } from "../state/context.js";
-import { Pt } from "../utils/format.js";
 
 const NA = "ยังไม่ได้กรอก";
+const r2 = (n) => Math.round(Number(n) * 100) / 100;
 
-/** แถวข้อมูล: ชื่อ ซ้าย · ค่า ขวา */
-function Facts({ rows }) {
-  return (
-    <dl className="rs-facts">
-      {rows.map(([k, v, cls]) => (
-        <div className="rs-fact" key={k}>
-          <dt>{k}</dt>
-          <dd className={"tabular" + (v === NA ? " is-na" : "") + (cls ? " " + cls : "")}>{v}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+/** สรุปเทียบแผนกับของจริง: good = ตรง/ดีกว่าแผน (เขียว) · bad = แย่กว่าแผน (แดง) · info = ต่างแต่ไม่ได้บอกว่าดีหรือแย่ (เทา) */
+function verdict(plan, real, { lowerIsBetter = false, neutral = false, fmt }) {
+  if (!hasValue(plan) || !hasValue(real)) return null;
+  const diff = r2(Number(real) - Number(plan));
+  if (diff === 0) return { tone: "good", text: "ตรงตามแผน" };
+  const text = `${diff < 0 ? "น้อยกว่า" : "มากกว่า"}แผน ${fmt(Math.abs(diff))}`;
+  if (neutral) return { tone: "info", text };
+  const better = lowerIsBetter ? diff < 0 : diff > 0;
+  return { tone: better ? "good" : "bad", text };
 }
 
-/** ตัวเลขใหญ่ 3–4 ช่อง */
-function Stats({ items }) {
+/** แถว "แผน › จริง" 1 หัวข้อ */
+function PlanRow({ title, plan, real, realLabel = "จริง", v }) {
+  const icon = v ? (v.tone === "good" ? "check" : v.tone === "bad" ? "alert" : "info") : null;
   return (
-    <div className={"rs-stats n" + items.length}>
-      {items.map(([label, value, cls]) => (
-        <div className="rs-stat" key={label}>
-          <strong className={"tabular" + (cls ? " " + cls : "")}>{value}</strong>
-          <small>{label}</small>
+    <div className="rs-pvr">
+      <h3>{title}</h3>
+      <div className={"rs-pvr-g" + (v ? "" : " no-v")}>
+        <div className="rs-pvr-c is-plan">
+          <small>แผน</small>
+          <strong className="tabular">{plan ?? NA}</strong>
         </div>
-      ))}
+        <Icon name="chevronRight" size={18} />
+        <div className={"rs-pvr-c" + (real == null ? " is-na" : v?.tone === "bad" ? " is-bad" : "")}>
+          <small>{realLabel}</small>
+          <strong className="tabular">{real ?? NA}</strong>
+        </div>
+        {v && (
+          <div className={"rs-pvr-v is-" + v.tone}>
+            <Icon name={icon} size={18} />
+            <span>
+              <small>สรุป</small>
+              <b>{v.text}</b>
+            </span>
+          </div>
+        )}
+      </div>
     </div>
-  );
-}
-
-function Stars({ n }) {
-  const r = Math.round(Number(n) || 0);
-  return (
-    <span className="rs-stars" aria-label={`${r} ดาว`}>
-      {"★★★★★".slice(0, r)}
-      <i>{"★★★★★".slice(r)}</i>
-    </span>
   );
 }
 
@@ -67,25 +70,28 @@ export function ProductResult({ shop, product, readOnly = false }) {
   const V = m.cost.variablePerUnit;
   const F = m.cost.fixedCost;
   const prepared = isPre ? round.preorderPlan?.bookingCap : round.readyPlan?.preparedQty;
-  const pb = payback(m);
-  const fill = pb ? Math.min(100, Math.round((m.soldQty / Math.max(1, pb.target)) * 100)) : 0;
+  const target = isPre ? round.preorderPlan?.bookingCap : round.readyPlan?.expectedDemand;
+  const act = round.actuals || {};
 
-  /* 3 ขายได้เท่าไร เทียบกับที่เตรียม */
-  let prepLine = null;
-  if (hasValue(prepared)) {
-    const gap = Number(prepared) - m.orderedQty;
-    prepLine = isPre
-      ? gap > 0
-        ? `รับจองได้อีก ${fmtUnit(gap, u)} จากที่เปิดรับ ${fmtUnit(prepared, u)}`
-        : `รับจองเต็ม ${fmtUnit(prepared, u)} แล้ว`
-      : gap > 0
-        ? `เตรียมไว้ ${fmtUnit(prepared, u)} ยังไม่มีคนสั่งอีก ${fmtUnit(gap, u)}`
-        : gap < 0
-          ? `มีคนสั่งเกินที่เตรียมไว้ ${fmtUnit(-gap, u)}`
-          : `ขายหมดพอดีกับที่เตรียมไว้ ${fmtUnit(prepared, u)}`;
-  }
+  /* 2 แผน เทียบกับของจริง */
+  const unitBaht = (v) => `${fmtNum(r2(v))} บาท`;
+  const unitQty = (v) => fmtUnit(v, u);
+  const avgPrice = m.soldQty > 0 ? r2(m.revenue / m.soldQty) : null;
+  const planCost = hasValue(V) && hasValue(F) && hasValue(prepared) ? r2(Number(F) + Number(V) * Number(prepared)) : null;
+  const realUnitCost = hasValue(act.actualTotalCost) && (hasValue(act.producedQty) || hasValue(prepared)) ? r2(Number(act.actualTotalCost) / Math.max(1, Number(hasValue(act.producedQty) ? act.producedQty : prepared))) : null;
+  const realMade = hasValue(act.producedQty) ? Number(act.producedQty) : isPre ? null : hasValue(prepared) ? Number(prepared) : null;
+  const realBooked = isPre ? m.orderedQty : null;
+  const planRows = [
+    { title: "ราคาขาย", plan: unitBaht(m.price), real: avgPrice != null ? unitBaht(avgPrice) : null, realLabel: "จริง (เฉลี่ย)", v: verdict(m.price, avgPrice, { neutral: true, fmt: unitBaht }) },
+    { title: `ต้นทุนต่อ${u}`, plan: hasValue(V) ? unitBaht(V) : null, real: realUnitCost != null ? unitBaht(realUnitCost) : null, v: verdict(V, realUnitCost, { lowerIsBetter: true, fmt: unitBaht }) },
+    { title: "ต้นทุนรวม", plan: planCost != null ? unitBaht(planCost) : null, real: hasValue(m.totalCost) ? unitBaht(m.totalCost) : null, realLabel: m.costIsActual ? "จริง" : "จริง (ประมาณ)", v: verdict(planCost, m.totalCost, { lowerIsBetter: true, fmt: unitBaht }) },
+    isPre
+      ? { title: "เปิดรับจอง", plan: hasValue(prepared) ? unitQty(prepared) : null, real: unitQty(realBooked), realLabel: "จองจริง", v: verdict(prepared, realBooked, { fmt: unitQty }) }
+      : { title: "เตรียมของ", plan: hasValue(prepared) ? unitQty(prepared) : null, real: realMade != null ? unitQty(realMade) : null, v: verdict(prepared, realMade, { neutral: true, fmt: unitQty }) },
+    { title: "ขายได้ (เทียบเป้า)", plan: hasValue(target) ? unitQty(target) : null, real: unitQty(m.soldQty), v: verdict(target, m.soldQty, { fmt: unitQty }) },
+  ];
 
-  /* 2 ลูกค้าเห็นแล้วทำอะไรต่อ */
+  /* 3 ฟีดแบ็กจากลูกค้า */
   const steps = [
     ["eye", "เห็นสินค้า", funnel.impressions, "ครั้ง"],
     ["heart", "กดถูกใจ", funnel.wishedCount, "คน"],
@@ -93,23 +99,32 @@ export function ProductResult({ shop, product, readOnly = false }) {
     ["bag", "สั่งซื้อ", m.orderedQty, u],
     ["check", "รับของแล้ว", m.soldQty, u],
   ];
-  const sMax = Math.max(1, ...steps.map((s) => s[2] || 0));
-  const per100 = funnel.impressions >= 20 ? Math.round((m.orders.orderCount / funnel.impressions) * 100) : null;
+  const sMax = Math.max(1, ...steps.map((x) => x[2] || 0));
 
-  /* 5 ขายดีช่วงไหน */
-  const daily = dailyUnits(lines, 7);
+  /* 4 ใครซื้อ (สีตามลำดับคงที่ ไม่สลับตามอันดับ) */
+  const GRADE_COLORS = ["#e5604d", "#3a6fd8", "#e0a033", "#1f9e8a", "#8a5cd6", "#d8558f", "#7a8597", "#a3a9b3"];
+  const genderItems = audience
+    ? [
+        { label: "หญิง", value: audience.femaleCount, color: "#3a6fd8" },
+        { label: "ชาย", value: audience.maleCount, color: "#e0a033" },
+        ...(audience.otherCount ? [{ label: "อื่น ๆ", value: audience.otherCount, color: "#8a5cd6" }] : []),
+      ]
+    : [];
+  const gradeOrder = ["ม.1", "ม.2", "ม.3", "ม.4", "ม.5", "ม.6", "ครู", "ไม่ระบุชั้น"];
+  const gradeItems = audience
+    ? [...audience.grades]
+        .sort((a, b) => gradeOrder.indexOf(a.label) - gradeOrder.indexOf(b.label))
+        .map((g) => ({ label: g.label === "ครู" || g.label === "ไม่ระบุชั้น" ? g.label : `ชั้น ${g.label}`, value: g.count, color: GRADE_COLORS[Math.max(0, gradeOrder.indexOf(g.label))] }))
+    : [];
+
+  /* ข้อมูลที่ไม่ได้แสดงแล้ว แต่ยังส่งให้ AI วิเคราะห์ */
   const week = weekdayUnits(lines);
   const slots = slotUnits(lines);
   const topDays = topOf(week);
   const topSlots = topOf(slots);
-
-  /* 9 รอบก่อน */
-  const maxSold = Math.max(1, ...history.map((h) => h.sold));
-
-  /* ข้อเท็จจริงเพิ่มที่ส่งให้ AI (นอกจากตัวเลขหลักของรอบ) */
   const extra = {
     leftover: hasValue(prepared) ? Number(prepared) - m.orderedQty : null,
-    timing: { bestDays: topDays.map((t) => WEEK_FULL[t.day]), bestSlots: topSlots.map((s) => `${s.label} (${s.range})`) },
+    timing: { bestDays: topDays.map((t) => WEEK_FULL[t.day]), bestSlots: topSlots.map((x) => `${x.label} (${x.range})`) },
     buyers: { total: audience?.totalBuyers || 0, repeat: facts.repeatBuyers },
     reviews: { count: facts.reviews.length, avg: facts.rating, latest: facts.reviews.slice(0, 5).map((r) => ({ rating: r.rating, text: r.text || "" })) },
     service: { avgHoursOrderToDelivered: facts.avgHours, paidByPromptPay: facts.paidByQr, paymentNotReceived: facts.payIssues },
@@ -121,25 +136,32 @@ export function ProductResult({ shop, product, readOnly = false }) {
     <div className="lp-groups rs-page">
       {/* 1 */}
       <section className="lp-group">
-        <LoopHead icon="flag" title="ตอนตั้งร้านวางแผนไว้ยังไง" sub={isPre ? "ขายแบบพรีออเดอร์" : "ขายแบบทำไว้ก่อนแล้วขาย"} />
+        <LoopHead icon="money" title="สรุปรายรับรายจ่าย" />
         <div className="lp-card">
-          <Facts
-            rows={[
-              ["ราคาขาย", `${fmtNum(m.price)} บาท/${u}`],
-              [`ต้นทุนต่อ${u}`, hasValue(V) ? baht(V) : NA],
-              ["ค่าใช้จ่ายครั้งเดียว", hasValue(F) ? baht(F) : NA],
-              ["จุดคุ้มทุน", hasValue(m.breakEvenQty) ? fmtUnit(m.breakEvenQty, u) : NA],
-              [isPre ? "เปิดรับจองสูงสุด" : "เตรียมไว้", hasValue(prepared) ? fmtUnit(prepared, u) : NA],
-              ...(isPre && round.preorderPlan?.prepDays ? [["ต้องใช้เวลาทำ", `${fmtNum(round.preorderPlan.prepDays)} วัน`]] : []),
-              ["ตั้งใจขายให้", round.targetAudience || NA],
-            ]}
-          />
+          {hasValue(m.totalCost) ? (
+            <MoneyBars income={m.revenue} cost={m.totalCost} />
+          ) : (
+            <div className="lp-be is-na">
+              <strong>ยังไม่ได้ใส่ต้นทุน</strong>
+              <p>ใส่ต้นทุนก่อน ถึงจะรู้ว่ากำไรหรือขาดทุน</p>
+            </div>
+          )}
         </div>
       </section>
 
       {/* 2 */}
       <section className="lp-group">
-        <LoopHead icon="people" title="ลูกค้าเห็นแล้วทำอะไรต่อ" sub={`เห็น ${fmtNum(funnel.impressions)} ครั้ง · สั่ง ${fmtUnit(m.orderedQty, u)}`} />
+        <LoopHead icon="flag" title="แผนตอนตั้งร้าน เทียบกับของจริง" />
+        <div className="lp-card rs-pvrs">
+          {planRows.map((r) => (
+            <PlanRow {...r} key={r.title} />
+          ))}
+        </div>
+      </section>
+
+      {/* 3 */}
+      <section className="lp-group">
+        <LoopHead icon="people" title="ฟีดแบ็กจากลูกค้า" />
         <div className="lp-card">
           <div className="lp-funnel">
             {steps.map(([ic, label, v, suf]) => (
@@ -159,177 +181,28 @@ export function ProductResult({ shop, product, readOnly = false }) {
               </div>
             ))}
           </div>
-          {per100 !== null && (
-            <p className="lp-foot">
-              ทุก <b>100 ครั้ง</b> ที่มีคนเห็นสินค้า ได้ออเดอร์ <b>ราว {fmtNum(per100)} ออเดอร์</b>
-            </p>
-          )}
-        </div>
-      </section>
-
-      {/* 3 */}
-      <section className="lp-group">
-        <LoopHead icon="bag" title="ขายได้เท่าไร" sub={prepLine || `สั่งแล้ว ${fmtUnit(m.orderedQty, u)}`} />
-        <div className="lp-card">
-          <Stats
-            items={[
-              ["สั่งแล้ว", fmtUnit(m.orderedQty, u)],
-              ["ส่งมอบแล้ว", fmtUnit(m.soldQty, u)],
-              ["ค้างส่ง", fmtUnit(m.orders.pendingUnits, u), m.orders.pendingUnits > 0 ? "is-warn" : ""],
-            ]}
-          />
-          {facts.avgHours != null && (
-            <p className="lp-foot">
-              ตั้งแต่ลูกค้าสั่งจนส่งมอบ ใช้เวลาเฉลี่ย <b>{durationText(facts.avgHours)}</b> (นับจาก {fmtNum(facts.deliveredTimed)} ออเดอร์)
-            </p>
-          )}
         </div>
       </section>
 
       {/* 4 */}
       <section className="lp-group">
-        <LoopHead icon="money" title="ได้เงินคืนหรือยัง" sub={roundHeadline(d)} />
+        <LoopHead icon="people" title="ใครซื้อ" />
         <div className="lp-card">
-          {hasValue(m.totalCost) ? (
+          {audience ? (
             <>
-              <MoneyBars income={m.revenue} cost={m.totalCost} />
-              {pb && (
-                <div className={"lp-be " + (pb.remain === 0 ? "is-done" : "")}>
-                  <strong>{pb.remain > 0 ? `ขายอีก ${fmtUnit(pb.remain, u)} ก็คืนทุน` : "คืนทุนแล้ว"}</strong>
-                  <span className="lp-track">
-                    <i style={{ width: `${Math.max(fill ? 3 : 0, fill)}%` }} />
-                  </span>
-                  <div className="lp-be-ax tabular">
-                    <span>ขายแล้ว {fmtNum(m.soldQty)}</span>
-                    <span>{pb.remain > 0 ? `คืนทุนที่ ${fmtUnit(pb.target, u)}` : "คืนทุนแล้ว"}</span>
-                  </div>
-                </div>
-              )}
-              {hasValue(V) && m.price > V && (
-                <LoopNote>
-                  ขาย 1 {u} ได้ {baht(m.price)} หักต้นทุน {baht(V)} เหลือ {baht(m.price - V)}
-                </LoopNote>
-              )}
-              {hasValue(V) && m.price <= V && <p className="lp-neg tabular">ต้นทุน {baht(V)} สูงกว่าหรือเท่ากับราคา ขายแต่ละ{u}ไม่ได้กำไร</p>}
+              <p className="lp-sub-h">เพศ</p>
+              {audience.knownGender > 0 ? <Pie items={genderItems} /> : <p className="lp-muted">ไม่มีข้อมูลเพศ</p>}
+              <hr className="lp-hr" />
+              <p className="lp-sub-h">ชั้นเรียน</p>
+              <Pie items={gradeItems} />
             </>
           ) : (
-            <div className="lp-be is-na">
-              <strong>ยังไม่ได้ใส่ต้นทุน</strong>
-              <p>ใส่ต้นทุนก่อน ถึงจะรู้ว่ากำไรหรือขาดทุน</p>
-            </div>
+            <p className="lp-muted lp-empty">ยังไม่มีผู้ซื้อ</p>
           )}
         </div>
       </section>
 
       {/* 5 */}
-      <section className="lp-group">
-        <LoopHead icon="clock" title="ขายดีช่วงไหน" sub={topDays.length ? `วัน${topDays.map((t) => WEEK_FULL[t.day]).join(" และ ")} · ช่วง${topSlots.map((s) => s.label).join(" และ ")}` : "ยังไม่มีคำสั่งซื้อ"} />
-        <div className="lp-card">
-          <p className="lp-sub-h">7 วันล่าสุด</p>
-          <VBars data={daily} label={`สั่งต่อวัน (${u})`} />
-          <hr className="lp-hr" />
-          <p className="lp-sub-h">วันในสัปดาห์</p>
-          <VBars data={week} label={`สั่งตามวัน (${u})`} />
-          <hr className="lp-hr" />
-          <p className="lp-sub-h">ช่วงเวลาที่สั่ง</p>
-          <VBars data={slots.map((s) => ({ ...s, label: s.label }))} label={`สั่งตามช่วงเวลา (${u})`} />
-        </div>
-      </section>
-
-      {/* 6 */}
-      <section className="lp-group">
-        <LoopHead icon="people" title="ใครซื้อ" sub={audience ? `${fmtNum(audience.totalBuyers)} คน · ซื้อซ้ำ ${fmtNum(facts.repeatBuyers)} คน` : "ยังไม่มีผู้ซื้อ"} />
-        {audience && (
-          <div className="lp-card">
-            <Stats
-              items={[
-                ["ผู้ซื้อ", `${fmtNum(audience.totalBuyers)} คน`],
-                ["ซื้อซ้ำ", `${fmtNum(facts.repeatBuyers)} คน`],
-              ]}
-            />
-            <div className="lp-buyer-list">
-              {audience.grades.map((g) => (
-                <p className="tabular" key={g.label}>
-                  <span>{g.label === "ครู" || g.label === "ไม่ระบุชั้น" ? g.label : `ชั้น ${g.label}`}</span>
-                  <b>{fmtNum(g.count)} คน</b>
-                </p>
-              ))}
-              {/* v111: ไม่มีใครกรอกเพศ = บอกตรง ๆ ว่าไม่มีข้อมูล */}
-              <p className="tabular">
-                <span>เพศ</span>
-                {audience.knownGender > 0 ? (
-                  <b>
-                    หญิง {fmtNum(audience.femaleCount)} · ชาย {fmtNum(audience.maleCount)}
-                    {audience.otherCount ? ` · อื่น ๆ ${fmtNum(audience.otherCount)}` : ""}
-                  </b>
-                ) : (
-                  <b className="lp-muted">ไม่มีข้อมูลเพศ</b>
-                )}
-              </p>
-            </div>
-            {round.targetAudience && <LoopNote>ตอนตั้งร้านตั้งใจขายให้ {round.targetAudience}</LoopNote>}
-          </div>
-        )}
-      </section>
-
-      {/* 7 */}
-      <section className="lp-group">
-        <LoopHead icon="chat" title="ลูกค้าพูดถึงยังไง" sub={facts.reviews.length ? `${fmtNum(facts.reviews.length)} รีวิว · เฉลี่ย ${facts.rating} ดาว` : "ยังไม่มีรีวิว"} />
-        {facts.reviews.length > 0 && (
-          <div className="lp-card">
-            {facts.reviews.slice(0, 3).map((r) => (
-              <article className="rs-review" key={r.id}>
-                <p className="rs-review-h">
-                  <Stars n={r.rating} />
-                  <small>{r.date ? Pt(r.date) : ""}</small>
-                </p>
-                {r.text && <p>{r.text}</p>}
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 8 */}
-      <section className="lp-group">
-        <LoopHead icon="chart" title="เทียบกับร้านอื่น" sub={market ? `สินค้า${market.group.label}` : ""} />
-        <div className="lp-card">
-          <MarketCompare a={market} />
-        </div>
-      </section>
-
-      {/* 9 */}
-      {history.length > 1 && (
-        <section className="lp-group">
-          <LoopHead icon="trend" title="เทียบกับรอบก่อน" sub={`${fmtNum(history.length)} รอบ`} />
-          <div className="lp-card">
-            <div className="lp-rounds">
-              <p className="lp-rounds-h">
-                <span />
-                <span>ขายได้</span>
-                <span>กำไร</span>
-              </p>
-              {history.map((h) => (
-                <div className={"lp-round" + (h.isLive ? " is-live" : "")} key={h.id}>
-                  <span className="lp-round-n">
-                    <b>รอบ {h.no}</b>
-                    <small className="tabular">{h.isLive ? `ตอนนี้ · ${fmtNum(h.price)} บาท` : h.recorded ? `ราคา ${fmtNum(h.price)} บาท` : "ไม่มีบันทึก"}</small>
-                  </span>
-                  <span className="lp-round-bar">
-                    <span className="lp-track">
-                      <i style={{ width: h.sold ? `${Math.max(4, Math.round((h.sold / maxSold) * 100))}%` : 0 }} />
-                    </span>
-                    <b className="tabular">{fmtUnit(h.sold, u)}</b>
-                  </span>
-                  <strong className={"tabular " + (h.net == null ? "lp-muted" : h.net < 0 ? "is-neg" : "is-pos")}>{h.net == null ? "–" : signedBaht(h.net)}</strong>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* 10 */}
       <AiBlock shop={shop} product={product} d={d} extra={extra} readOnly={readOnly} />
     </div>
   );

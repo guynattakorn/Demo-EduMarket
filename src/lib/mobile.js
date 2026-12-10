@@ -143,3 +143,68 @@ export function useVisualViewportVars() {
     };
   }, []);
 }
+
+/**
+ * v124: เลื่อนขึ้นเร็ว ๆ จนชนขอบบน → เนื้อหาเด้งลงนิดหนึ่งแล้วคืนที่แบบสปริง (คล้าย iOS)
+ * เบราว์เซอร์ถูกปิดการเด้งไว้ (overscroll-behavior-y: none ใน tone.css) เลยหยุดกึก จึงจำลองเองเฉพาะตอนชนขอบบน
+ * ไม่ยุ่งกับการลากลงเพื่อรีเฟรช: ทำงานเฉพาะตอนปล่อยนิ้วแล้ว (แรงเหวี่ยง) หรือเลื่อนด้วยเมาส์/แทร็กแพด
+ */
+export function useTopBounce(ref, enabled = true) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el || typeof el.animate !== "function") return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    let lastY = window.scrollY;
+    let lastT = performance.now();
+    let v = 0; // px/ms (บวก = กำลังเลื่อนขึ้น)
+    let touching = false;
+    let anim = null;
+    // v126: สปริงจริงแบบหน่วงวิกฤต (critically damped แบบขอบเลื่อนของ iOS): x(t) = v0·t·e^(−ωt)
+    // แล้วบีบด้วยสูตรยางยืด (rubber band) ให้ปัดแรงแค่ไหนก็เด้งไม่เกิน ~20px · สุ่มตัวอย่างทุก 1/60 วินาที
+    const OMEGA = 13; // ความแข็งสปริง (rad/s): จุดสูงสุดที่ ~77ms คืนที่สนิทใน ~0.55s
+    const LIMIT = 22; // เพดานระยะเด้ง (px)
+    const bounce = (vel) => {
+      const v0 = Math.min(vel, 8) * 1000; // px/s
+      const frames = [];
+      const steps = 36; // 36 เฟรม × 16.7ms ≈ 600ms
+      for (let i = 0; i <= steps; i++) {
+        const t = i / 60;
+        const raw = v0 * t * Math.exp(-OMEGA * t);
+        const y = (LIMIT * raw) / (raw + LIMIT); // ยางยืด: ยิ่งไกลยิ่งหนืด
+        frames.push({ transform: `translate3d(0, ${i === steps ? 0 : y.toFixed(2)}px, 0)` });
+      }
+      anim?.cancel();
+      el.classList.add("is-bouncing");
+      anim = el.animate(frames, { duration: (steps / 60) * 1000, easing: "linear" });
+      const done = () => {
+        el.classList.remove("is-bouncing");
+        anim = null;
+      };
+      anim.onfinish = done;
+      anim.oncancel = done;
+    };
+    const onScroll = () => {
+      const y = window.scrollY;
+      const t = performance.now();
+      const dt = t - lastT;
+      const inst = (lastY - y) / Math.max(1, dt);
+      v = dt > 120 ? inst : v * 0.4 + inst * 0.6;
+      if (y <= 0 && lastY > 0 && !touching && v > 0.4) bounce(v);
+      lastY = y;
+      lastT = t;
+    };
+    const down = () => (touching = true);
+    const up = () => (touching = false);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("touchstart", down, { passive: true });
+    window.addEventListener("touchend", up, { passive: true });
+    window.addEventListener("touchcancel", up, { passive: true });
+    return () => {
+      anim?.cancel();
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("touchstart", down);
+      window.removeEventListener("touchend", up);
+      window.removeEventListener("touchcancel", up);
+    };
+  }, [ref, enabled]);
+}

@@ -113,6 +113,18 @@ export function computeCostSummary(round, priceOverride = null) {
  * นับยอดสั่งซื้อและส่งมอบแล้วแยกรอบ (เชื่อมด้วย productId + roundId หรือช่วงเวลารอบ)
  * แยก orderedUnits (สั่งซื้อทั้งหมดที่ไม่ยกเลิก) ออกจาก deliveredUnits (ส่งมอบแล้ว) ชัดเจน
  */
+/** v127: เงินที่ได้จริงจากสินค้า 1 บรรทัดในออเดอร์ = ราคา × จำนวน − ส่วนลดของออเดอร์ที่แบ่งตามสัดส่วนมูลค่า
+ *  (ส่วนลด "ซื้อครบ N ชิ้นลด" คิดทั้งออเดอร์) ใช้สูตรนี้ที่เดียวทุกหน้า: สรุปผล · ร้านของฉัน · หน้าครู · คอมเมนต์ครู */
+export function lineRevenue(order, item, fallbackPrice = 0) {
+  const qty = Number(item?.qty) || 0;
+  const price = hasValue(item?.price) ? Number(item.price) : Number(fallbackPrice) || 0;
+  const value = qty * price;
+  const discount = Number(order?.discountAmount) || 0;
+  if (!discount || !value) return value;
+  const gross = (order.items || []).reduce((s, it) => s + (Number(it.qty) || 0) * (Number(it.price) || 0), 0);
+  return gross > 0 ? value - (discount * value) / gross : value;
+}
+
 export function computeRoundOrders(state, round) {
   const orders = Array.isArray(state?.orders) ? state.orders : [];
   if (!round) {
@@ -159,7 +171,7 @@ export function computeRoundOrders(state, round) {
         matchedOrder = true;
         if (o.status === "delivered") {
           deliveredUnits += qty;
-          deliveredRevenue += qty * linePrice;
+          deliveredRevenue += lineRevenue(o, it, linePrice);
         }
       }
     }

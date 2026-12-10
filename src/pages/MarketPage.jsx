@@ -16,17 +16,17 @@ import { soldCountMap } from "../state/selectors.js";
 
 const ALL = "ทั้งหมด";
 
-/** v121: สีแผ่นไอคอนหมวด (ไอคอนจริงอยู่ใน data/category-icons.js = Phosphor Icons) */
+/** v123: สีแผ่นไอคอนหมวด (แนวไอคอนแอป Apple: แผ่นไล่สี + สัญลักษณ์ขาว · ไอคอนอยู่ใน data/category-icons.js) */
 const CAT_TINT = {
-  all: "t-sky",
-  อาหาร: "t-amb",
-  ของกินเล่น: "t-red",
-  เครื่องดื่ม: "t-tan",
-  ขนม: "t-vio",
-  เครื่องเขียน: "t-sky",
-  งานฝีมือ: "t-vio",
-  ของใช้: "t-lime",
-  อื่นๆ: "t-lime",
+  all: "c-all",
+  อาหาร: "c-food",
+  ของกินเล่น: "c-snack",
+  เครื่องดื่ม: "c-drink",
+  ขนม: "c-dessert",
+  เครื่องเขียน: "c-stationery",
+  งานฝีมือ: "c-craft",
+  ของใช้: "c-goods",
+  อื่นๆ: "c-more",
 };
 
 /** หน้า "ตลาดนัด" แสดงแต่ละร้านพร้อมแถบเลื่อนสินค้า */
@@ -201,6 +201,7 @@ export function MarketPage() {
       </div>
 
       {/* หมวดสินค้าที่ร้านขาย: ใช้กรองร้านตามประเภทสินค้า */}
+      <div className="m-cats-card">
       <nav className="m-icon-cats" aria-label="กรองร้านตามประเภทสินค้า">
         {shortcuts.map((sc) => (
           <button
@@ -210,13 +211,14 @@ export function MarketPage() {
             onClick={sc.onClick}
             key={sc.key}
           >
-            <span className={"m-icon-circle m-cat-tile " + (CAT_TINT[sc.key] || "t-lime")}>
-              <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CATEGORY_ICONS[sc.key] || CATEGORY_ICONS["อื่นๆ"] }} />
+            <span className={"m-icon-circle m-cat-tile " + (CAT_TINT[sc.key] || "c-more")}>
+              <svg viewBox="0 0 100 100" fill="none" aria-hidden="true" dangerouslySetInnerHTML={{ __html: CATEGORY_ICONS[sc.key] || CATEGORY_ICONS["อื่นๆ"] }} />
             </span>
             <span className="m-icon-label">{sc.label.split("/").map((part, i, all) => (i < all.length - 1 ? <span key={i}>{part}/<wbr /></span> : <span key={i}>{part}</span>))}</span>
           </button>
         ))}
       </nav>
+      </div>
 
       {byCategory ? (
         <>

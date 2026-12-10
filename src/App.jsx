@@ -8,7 +8,7 @@ import { useCallback, useEffect, useReducer, useRef, useState } from "react";
 import { Avatar } from "./components/Avatar.jsx";
 import { Icon } from "./components/ui.jsx";
 import { PullSpinner } from "./components/PullSpinner.jsx";
-import { isStandalone, useBackButton, useOnline, usePullToRefresh } from "./lib/mobile.js";
+import { isStandalone, useBackButton, useOnline, usePullToRefresh, useTopBounce } from "./lib/mobile.js";
 import { rejectText, stampAction, useServerSync } from "./lib/sync.js";
 import { Gu, dmThreadKey, isNoCap, shopThreadKey } from "./config/constants.js";
 import { CartDrawer } from "./modals/CartDrawer.jsx";
@@ -241,6 +241,8 @@ export function App() {
     [send],
   );
   const pull = usePullToRefresh(refresh, Boolean(account));
+  const contentRef = useRef(null);
+  useTopBounce(contentRef, Boolean(account)); // v124: เด้งเบา ๆ ตอนเลื่อนขึ้นชนขอบบน
   const online = useOnline();
 
   useEffect(() => {
@@ -692,7 +694,7 @@ export function App() {
               </div>
             )}
             {(pull > 0 || refreshing) && <PullSpinner pull={pull} refreshing={refreshing} />}
-            <main className="content">{page}</main>
+            <main className="content" ref={contentRef}>{page}</main>
           </div>
 
           {navItems.length > 0 && (

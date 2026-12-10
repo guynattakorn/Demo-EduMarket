@@ -1,7 +1,7 @@
 // lib/loop-data.js
 // v100: ตัวเลขสำหรับหน้า Learning Loop แบบใหม่ (ภาพรวมร้าน · ข้อมูลการขายรอบนี้)
 // ทุกตัวเลขมาจากคำสั่งซื้อจริงในแอป ไม่มีตัวเลขสมมติ
-import { buildDefaultRoundFromProduct, deriveRoundMetrics, hasValue } from "./learning-loop.js";
+import { buildDefaultRoundFromProduct, deriveRoundMetrics, hasValue, lineRevenue } from "./learning-loop.js";
 
 const DAY = 864e5;
 const dayKey = (ms) => {
@@ -109,41 +109,86 @@ export function topOf(series) {
   return max > 0 ? series.filter((s) => s.value === max) : [];
 }
 
-/** ยอดขายของร้านต่อวัน (เฉพาะวันที่ขายได้ · ส่งของแล้ว) ย้อนหลังสูงสุด n วันที่ขายได้ */
-export function shopSalesDays(state, shopId, productId = null, n = 7) {
-  const map = new Map();
-  for (const o of state.orders || []) {
-    if (o.shopId !== shopId || o.status !== "delivered" || !o.date) continue;
-    for (const it of o.items || []) {
-      if (productId && it.productId !== productId) continue;
-      const k = dayKey(Date.parse(o.date));
-      const prev = map.get(k) || { ms: startOfDay(Date.parse(o.date)), value: 0 };
-      prev.value += (Number(it.qty) || 0) * (Number(it.price) || 0);
-      map.set(k, prev);
-    }
-  }
-  return [...map.values()]
-    .filter((d) => d.value > 0)
-    .sort((a, b) => a.ms - b.ms)
-    .slice(-n)
-    .map((d) => ({ label: shortDate(d.ms), value: Math.round(d.value * 100) / 100 }));
+/** ค่า <input type="date"> (YYYY-MM-DD ตามเวลาเครื่อง) ⇄ ms */
+export const toDateInput = (ms) => dayKey(ms);
+export const fromDateInput = (v) => {
+  const [y, m, d] = String(v || "").split("-").map(Number);
+  return y && m && d ? new Date(y, m - 1, d).getTime() : NaN;
+};
+
+/** v127: วันที่ร้านเปิด = วันที่สร้างร้าน ถ้าไม่มีใช้วันที่สินค้าชิ้นแรก/ออเดอร์แรก */
+export function shopOpenedMs(state, shop) {
+  const own = Date.parse(shop?.createdAt || shop?.approvedAt || "");
+  const first = Math.min(
+    ...(state.products || []).filter((p) => p.shopId === shop.id).map((p) => Date.parse(p.createdAt)).filter(Number.isFinite),
+    ...(state.orders || []).filter((o) => o.shopId === shop.id).map((o) => Date.parse(o.date)).filter(Number.isFinite),
+  );
+  const ms = Number.isFinite(own) ? Math.min(own, Number.isFinite(first) ? first : own) : first;
+  return Number.isFinite(ms) ? startOfDay(ms) : startOfDay(Date.now());
 }
 
-/** รายรับ รายจ่าย ของทุกสินค้าในร้าน (นับรอบขายนี้) · สินค้าที่ยังไม่กรอกต้นทุนแยกไว้ ไม่นับ */
+/** v127: ยอดขายของร้านในช่วงวันที่เลือก (ออเดอร์ที่ส่งของแล้ว · หักส่วนลดแบบเดียวกับเงินเข้า)
+ *  ช่วงยาวรวมเป็นรายเดือน (เกิน 62 วัน) หรือรายปี (เกิน 2 ปี) ให้อ่านง่าย */
+export function salesSeries(state, shopId, fromMs, toMs) {
+  const from = startOfDay(Math.min(fromMs, toMs));
+  const to = startOfDay(Math.max(fromMs, toMs));
+  const nDays = Math.round((to - from) / DAY) + 1;
+  const mode = nDays <= 62 ? "day" : nDays <= 731 ? "month" : "year";
+  const keyOf = (ms) => {
+    const d = new Date(ms);
+    return mode === "day" ? dayKey(ms) : mode === "month" ? `${d.getFullYear()}-${d.getMonth()}` : String(d.getFullYear());
+  };
+  const buckets = [];
+  const index = new Map();
+  const push = (ms) => {
+    const d = new Date(ms);
+    const b =
+      mode === "day"
+        ? { ms, label: shortDate(ms), full: d.toLocaleDateString("th-TH", { weekday: "long", day: "numeric", month: "long", year: "numeric" }) }
+        : mode === "month"
+          ? { ms, label: d.toLocaleDateString("th-TH", { month: "short", year: "2-digit" }), full: d.toLocaleDateString("th-TH", { month: "long", year: "numeric" }) }
+          : { ms, label: String(d.getFullYear() + 543), full: `ปี ${d.getFullYear() + 543}` };
+    index.set(keyOf(ms), buckets.length);
+    buckets.push({ ...b, value: 0, orders: 0 });
+  };
+  for (let ms = from; ms <= to; ms += DAY) {
+    const t = startOfDay(ms + 2 * 36e5); // กันวันเปลี่ยนเวลา
+    if (!index.has(keyOf(t))) push(t);
+  }
+  for (const o of state.orders || []) {
+    if (o.shopId !== shopId || o.status !== "delivered" || !o.date) continue;
+    const ms = Date.parse(o.date);
+    if (!(ms >= from && ms < to + DAY)) continue;
+    const b = buckets[index.get(keyOf(ms))];
+    if (!b) continue;
+    b.value += (o.items || []).reduce((s, it) => s + lineRevenue(o, it), 0);
+    b.orders += 1;
+  }
+  for (const b of buckets) b.value = Math.round(b.value * 100) / 100;
+  return { mode, nDays, buckets, total: Math.round(buckets.reduce((s, b) => s + b.value, 0) * 100) / 100 };
+}
+
+/** v127 สูตรกำไรตัวเดียวของทั้งแอป (สรุปผลร้าน · สรุปผลสินค้า · หน้าครู · ตัวเลขแนบคอมเมนต์ครู)
+ *  เงินเข้า = ราคาที่ขายจริงของของที่ส่งแล้ว หักส่วนลด · เงินออก = ต้นทุนรวมของรอบ (จ่ายจริง ถ้าไม่มีใช้ตามแผน)
+ *  กำไร = เงินเข้า − เงินออก · ร้าน = ผลรวมของทุกสินค้าที่กรอกต้นทุนแล้ว (ป้ายของแต่ละสินค้าบวกกันได้ยอดร้านพอดี) */
+export function productMoney(state, product) {
+  const m = deriveRoundMetrics(state, liveRoundOf(state, product).round, product);
+  const income = Math.round((Number(m.revenue) || 0) * 100) / 100;
+  if (!hasValue(m.totalCost)) return { id: product.id, name: product.name, income, cost: null, net: null, sold: m.soldQty };
+  const cost = Math.round(Number(m.totalCost) * 100) / 100;
+  return { id: product.id, name: product.name, income, cost, net: Math.round((income - cost) * 100) / 100, sold: m.soldQty };
+}
+
 export function shopMoney(state, shop) {
   const rows = [];
   const missing = [];
   for (const p of (state.products || []).filter((x) => x.shopId === shop.id)) {
-    const live = liveRoundOf(state, p);
-    const m = deriveRoundMetrics(state, live.round, p);
-    if (!hasValue(m.totalCost)) {
-      missing.push(p.name);
-      continue;
-    }
-    rows.push({ id: p.id, name: p.name, income: m.revenue, cost: m.totalCost, net: Math.round((m.revenue - m.totalCost) * 100) / 100 });
+    const r = productMoney(state, p);
+    if (r.cost === null) missing.push(p.name);
+    else rows.push(r);
   }
-  const income = rows.reduce((s, r) => s + r.income, 0);
-  const cost = rows.reduce((s, r) => s + r.cost, 0);
+  const income = Math.round(rows.reduce((s, r) => s + r.income, 0) * 100) / 100;
+  const cost = Math.round(rows.reduce((s, r) => s + r.cost, 0) * 100) / 100;
   return { rows, missing, income, cost, net: Math.round((income - cost) * 100) / 100 };
 }
 

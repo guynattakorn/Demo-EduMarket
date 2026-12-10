@@ -5,6 +5,7 @@
 //   snapshot = ตัวเลขร้าน ณ วันที่คอมเมนต์ (ยอดขาย กำไร % ขายแล้วกี่ชิ้น) ใช้ดูพัฒนาการหลังปรับแผน
 //   readAt/readBy = ทีมร้านกด "รับทราบแล้ว" · ข้อมูลเก่ามี score อยู่ แต่ไม่แสดงตัวเลขแล้ว
 import { na } from "../state/selectors.js";
+import { shopMoney } from "./loop-data.js";
 
 /** คอมเมนต์ทั้งหมดของร้าน ใหม่สุดก่อน */
 export const commentsOf = (data, shopId) =>
@@ -12,11 +13,15 @@ export const commentsOf = (data, shopId) =>
 
 /** ตัวเลขร้าน ณ ตอนนี้ (เก็บแนบไปกับคอมเมนต์) */
 export function shopSnapshot(data, shopId) {
+  // v127: กำไรใช้สูตรเดียวกับหน้าสรุปผล (เงินเข้า − เงินออก) ไม่ใช่ (ราคา − ต้นทุน) × ชิ้นที่ขายแบบเดิม
   const s = na(data, shopId);
+  const shop = (data.shops || []).find((x) => x.id === shopId);
+  const money = shop ? shopMoney(data, shop) : null;
+  const profit = money && money.rows.length ? money.net : null;
   return {
     revenue: Math.round(s.revenue * 100) / 100,
-    profit: Math.round(s.profit * 100) / 100,
-    marginPct: s.revenue > 0 ? Math.round((s.profit / s.revenue) * 100) : null,
+    profit,
+    marginPct: profit !== null && money.income > 0 ? Math.round((profit / money.income) * 100) : null,
     sold: s.sold,
   };
 }
@@ -25,7 +30,7 @@ const n0 = (v) => Number(v || 0).toLocaleString("th-TH", { maximumFractionDigits
 /** "ยอดขาย 420 บาท · กำไร 35% · ขายแล้ว 12 ชิ้น" */
 export const snapshotText = (snap) =>
   snap
-    ? [`ยอดขาย ${n0(snap.revenue)} บาท`, snap.marginPct != null ? `กำไร ${snap.marginPct}%` : `กำไร ${n0(snap.profit)} บาท`, `ขายแล้ว ${n0(snap.sold)} ชิ้น`].join(" · ")
+    ? [`ยอดขาย ${n0(snap.revenue)} บาท`, snap.marginPct != null ? `กำไร ${snap.marginPct}%` : snap.profit != null ? `กำไร ${n0(snap.profit)} บาท` : null, `ขายแล้ว ${n0(snap.sold)} ชิ้น`].filter(Boolean).join(" · ")
     : "";
 
 /** วันที่ล่าสุดที่ร้านมีความเคลื่อนไหว (ออเดอร์ หรือ ปรับแผน) */

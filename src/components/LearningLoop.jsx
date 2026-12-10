@@ -223,10 +223,11 @@ export function AiBlock({ shop, product, d, extra = {}, readOnly = false }) {
   const [chatBusy, setChatBusy] = useState(false);
   const [chatInput, setChatInput] = useState("");
   const [chatHistory, setChatHistory] = useState([]);
-  const chatEndRef = useRef(null);
+  const lastQRef = useRef(null);
+  const asked = chatHistory.filter((x) => x.role === "user").length;
   useEffect(() => {
-    if (chatHistory.length > 0) chatEndRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
-  }, [chatHistory.length, chatBusy]);
+    if (asked > 0) lastQRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }, [asked]);
   if (!d) return null;
   const { round, m, funnel, audience, diagnosis } = d;
   const experiments = (data.experiments || []).filter((e) => e.productId === product.id);
@@ -308,69 +309,97 @@ export function AiBlock({ shop, product, d, extra = {}, readOnly = false }) {
     : [];
 
   if (readOnly && !ai) return null;
+  // v128: แยกเป็น 2 การ์ด · ผลวิเคราะห์ / ถาม AI (คำถามแนะนำย้ายมาอยู่การ์ดถาม AI)
+  // คำถาม-คำตอบเรียงลงไปตามหน้า ไม่มีกล่องแชทที่เลื่อนซ้อนในหน้าอีกต่อไป · ไม่มีกรอบสีเขียว
+  const pairs = [];
+  chatHistory.forEach((msg) => {
+    if (msg.role === "user") pairs.push({ q: msg.text, a: null });
+    else if (pairs.length) pairs[pairs.length - 1].a = msg;
+  });
+  const askedSet = new Set(pairs.map((p) => p.q));
+  const suggestions = quick.filter((q) => !askedSet.has(q));
   return (
-    <section className="lp-group rs-ai">
-      <LoopHead icon="ai" title="AI วิเคราะห์" sub="อ่านจากตัวเลขทุกบล็อกด้านบน" />
-      <div className="lp-card">
-        <div className="lp-ai-top">
-          {ai ? <AiSourceBadge source={ai.source} small /> : <span className="lp-muted">ยังไม่ได้ให้ AI วิเคราะห์</span>}
+    <>
+      <section className="lp-group rs-ai">
+        <header className="rs-ai-h">
+          <LoopHead icon="ai" title="AI วิเคราะห์" />
           {!readOnly && (
             <Button variant={ai ? "outline small" : "black small"} disabled={aiBusy} onClick={() => runAnalysis(Boolean(ai))}>
               {aiBusy ? "กำลังคิด…" : ai ? "วิเคราะห์ใหม่" : "ให้ AI วิเคราะห์"}
             </Button>
           )}
-        </div>
-        {aiRows.map(([ic, label, text]) => (
-          <div className="rs-ai-row" key={label}>
-            <Icon name={ic} size={20} />
-            <span>
-              <b>{label}</b>
-              <p>{text}</p>
-            </span>
-          </div>
-        ))}
-        {!readOnly && (
-          <>
-            <div className="lp-qs">
-              {quick.map((q) => (
-                <button type="button" className="lp-q" disabled={chatBusy} onClick={() => ask(q)} key={q}>
-                  {q}
-                </button>
-              ))}
-            </div>
-            {(chatHistory.length > 0 || chatBusy) && (
-              <div className="ll2-chat-log" role="log" aria-live="polite">
-                {chatHistory.map((msg, idx) => (
-                  <div className={"ll2-chat-row " + (msg.role === "user" ? "is-user" : "is-ai")} key={idx}>
-                    <div className="ll2-bubble">
-                      {msg.role === "ai" && msg.source !== "error" && <AiSourceBadge source={msg.source} small />}
-                      <p>{msg.text}</p>
-                    </div>
+        </header>
+        <div className="lp-card">
+          {ai ? (
+            <>
+              <AiSourceBadge source={ai.source} small />
+              <div className="rs-ai-list">
+                {aiRows.map(([ic, label, text]) => (
+                  <div className={"rs-ai-row is-" + ic} key={label}>
+                    <span className="rs-ai-ico" aria-hidden="true">
+                      <Icon name={ic} size={17} />
+                    </span>
+                    <span>
+                      <b>{label}</b>
+                      <p>{text}</p>
+                    </span>
                   </div>
                 ))}
-                {chatBusy && (
-                  <div className="ll2-chat-row is-ai">
-                    <div className="ll2-bubble is-typing">กำลังวิเคราะห์…</div>
-                  </div>
-                )}
-                <div ref={chatEndRef} />
+              </div>
+            </>
+          ) : (
+            <p className="lp-muted">{aiBusy ? "AI กำลังอ่านตัวเลขของสินค้านี้…" : "กด \"ให้ AI วิเคราะห์\" เพื่อสรุปว่าอะไรทำได้ดี อะไรต้องระวัง และรอบหน้าควรลองอะไร"}</p>
+          )}
+        </div>
+      </section>
+
+      {!readOnly && (
+        <section className="lp-group rs-ask">
+          <LoopHead icon="chat" title="ถาม AI" />
+          <div className="lp-card">
+            {pairs.length > 0 && (
+              <div className="rs-qa-list" aria-live="polite">
+                {pairs.map((p, i) => (
+                  <article className="rs-qa" key={i} ref={i === pairs.length - 1 ? lastQRef : null}>
+                    <p className="rs-qa-q">{p.q}</p>
+                    {p.a ? (
+                      <div className={"rs-qa-a" + (p.a.source === "error" ? " is-error" : "")}>
+                        {p.a.source !== "error" && <AiSourceBadge source={p.a.source} small />}
+                        <p>{p.a.text}</p>
+                      </div>
+                    ) : (
+                      <p className="rs-qa-a is-typing">กำลังคิดคำตอบ…</p>
+                    )}
+                  </article>
+                ))}
+              </div>
+            )}
+            {suggestions.length > 0 && (
+              <div className="rs-sugg">
+                <p className="rs-sugg-h">{pairs.length ? "ถามต่อ" : "ลองถาม"}</p>
+                {suggestions.map((q) => (
+                  <button type="button" className="rs-sugg-q" disabled={chatBusy} onClick={() => ask(q)} key={q}>
+                    <span>{q}</span>
+                    <Icon name="send" size={16} />
+                  </button>
+                ))}
               </div>
             )}
             <form
-              className="lp-ask"
+              className="rs-ask-form"
               onSubmit={(e) => {
                 e.preventDefault();
                 ask(chatInput);
               }}
             >
-              <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="ถาม AI เกี่ยวกับสินค้านี้..." aria-label="ถาม AI" disabled={chatBusy} />
-              <Button type="submit" variant="black small" disabled={chatBusy || !chatInput.trim()}>
-                ส่ง
-              </Button>
+              <input type="text" value={chatInput} onChange={(e) => setChatInput(e.target.value)} placeholder="พิมพ์คำถามเกี่ยวกับสินค้านี้" aria-label="ถาม AI" disabled={chatBusy} />
+              <button type="submit" className="rs-ask-send" disabled={chatBusy || !chatInput.trim()} aria-label="ส่งคำถาม">
+                <Icon name="send" size={18} />
+              </button>
             </form>
-          </>
-        )}
-      </div>
-    </section>
+          </div>
+        </section>
+      )}
+    </>
   );
 }

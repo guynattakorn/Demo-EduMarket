@@ -215,7 +215,8 @@ export function ShopProfile({ shop, mine = false }) {
         </div>
       </section>
 
-      {/* สินค้าที่ร้านนี้ขาย: เลื่อนดูไปข้าง ๆ */}
+      {/* สินค้าที่ร้านนี้ขาย: เลื่อนดูไปข้าง ๆ · v127: "ร้านของฉัน" ไม่แสดง (ซ้ำกับเมนู "สินค้า & โปร") */}
+      {!mine && (
       <section className="sp-block sp-goods" aria-label="สินค้าที่ร้านขาย">
         <div className="sp-block-h">
           <h2>สินค้าที่ร้านขาย</h2>
@@ -232,6 +233,7 @@ export function ShopProfile({ shop, mine = false }) {
           <p className="sp-empty">ยังไม่มีสินค้าที่เปิดขาย</p>
         )}
       </section>
+      )}
 
       <Reviews shop={shop} stats={stats} />
       <Owners shop={shop} mine={mine} />

@@ -4,7 +4,7 @@ import { Icon } from "./ui.jsx";
 import { fmtNum } from "../lib/learning-loop.js";
 
 /** สีประจำหัวข้อ (ไอคอนพื้นอ่อน) */
-export const TINT = { money: "lp-t-teal", bag: "lp-t-blue", chart: "lp-t-blue", chat: "lp-t-violet", flag: "lp-t-amber", people: "lp-t-violet", ai: "lp-t-lime", trend: "lp-t-teal", clock: "lp-t-amber", search: "lp-t-red" };
+export const TINT = { money: "lp-t-teal", bag: "lp-t-blue", chart: "lp-t-blue", chat: "lp-t-violet", flag: "lp-t-amber", users: "lp-t-violet", people: "lp-t-violet", ai: "lp-t-lime", trend: "lp-t-teal", clock: "lp-t-amber", search: "lp-t-red" };
 
 export const baht = (n) => `${fmtNum(Math.round(Number(n) * 100) / 100)} บาท`;
 export const signedBaht = (n) => `${n > 0 ? "+" : n < 0 ? "-" : ""}${fmtNum(Math.abs(Math.round(Number(n) * 100) / 100))} บาท`;
@@ -47,72 +47,105 @@ export function LoopHead({ icon, tint, title, sub }) {
   );
 }
 
-/** กราฟแท่งแนวตั้ง มีตัวเลขบนแท่ง */
-export function VBars({ data, fmt = (v) => fmtNum(v), label }) {
+/** กราฟแท่งแนวตั้ง · v127: แตะแท่งเพื่อเลือก (onPick) · ช่วงยาวซ่อนตัวเลขบนแท่งและป้ายวันห่างขึ้น */
+export function VBars({ data, fmt = (v) => fmtNum(v), label, picked = null, onPick = null, values = true }) {
   const max = Math.max(1, ...data.map((d) => d.value));
+  const every = data.length <= 12 ? 1 : Math.ceil(data.length / 6);
+  const showLabel = (i) => every === 1 || i % every === 0 || i === data.length - 1;
+  const dense = data.length > 12;
   return (
-    <div className="lp-vchart" role="img" aria-label={`${label || "กราฟ"}: ${data.map((d) => `${d.label} ${fmt(d.value)}`).join(", ")}`}>
+    <div className={"lp-vchart" + (dense ? " is-dense" : "") + (picked !== null ? " has-pick" : "")} role="img" aria-label={`${label || "กราฟ"}: ${data.map((d) => `${d.label} ${fmt(d.value)}`).join(", ")}`}>
       <div className="lp-vbars">
-        {data.map((d, i) => (
-          <div className={"lp-vcol" + (d.value ? "" : " is-zero")} key={i}>
-            <span className="tabular">{fmt(d.value)}</span>
-            <i style={{ height: d.value ? `${Math.max(4, Math.round((d.value / max) * 82))}%` : 0 }} />
-          </div>
-        ))}
+        {data.map((d, i) => {
+          const bar = (
+            <>
+              {values && !dense && <span className="tabular">{fmt(d.value)}</span>}
+              <i style={{ height: d.value ? `${Math.max(4, Math.round((d.value / max) * 82))}%` : 0 }} />
+            </>
+          );
+          const cls = "lp-vcol" + (d.value ? "" : " is-zero") + (picked === i ? " is-pick" : "");
+          return onPick ? (
+            <button type="button" className={cls} onClick={() => onPick(picked === i ? null : i)} aria-pressed={picked === i} aria-label={`${d.full || d.label} ${fmt(d.value)} บาท`} key={i}>
+              {bar}
+            </button>
+          ) : (
+            <div className={cls} key={i}>
+              {bar}
+            </div>
+          );
+        })}
       </div>
       <div className="lp-vlabels" aria-hidden="true">
         {data.map((d, i) => (
-          <small key={i}>{d.label}</small>
+          <small className={picked === i ? "is-pick" : ""} key={i}>
+            {showLabel(i) ? d.label : ""}
+          </small>
         ))}
       </div>
     </div>
   );
 }
 
-/** เงินเข้า − เงินออก = ผล */
+/** v127 เงินเข้า · เงินออก · กำไร/ขาดทุน — ไอคอนลูกศรเงินเข้า/ออก กราฟขึ้น/ลง ไม่มีข้อความเล็กใต้ชื่อ */
 export function MoneyBars({ income, cost }) {
   const net = Math.round((income - cost) * 100) / 100;
   const max = Math.max(1, income, cost);
-  const w = (v) => `${Math.min(100, Math.max(v > 0 ? 3 : 0, Math.round((Math.abs(v) / max) * 100)))}%`;
+  const w = (v) => `${Math.min(100, Math.max(v ? 3 : 0, Math.round((Math.abs(v) / max) * 100)))}%`;
   const loss = net < 0;
+  const rows = [
+    ["arrowIn", "lp-t-blue", "เงินเข้า", baht(income), "", "is-in", income],
+    ["arrowOut", "lp-t-amber", "เงินออก", baht(cost), "", "is-out", cost],
+    [loss ? "trendDown" : "trend", loss ? "lp-t-red" : "lp-t-teal", loss ? "ขาดทุน" : net > 0 ? "กำไร" : "เท่าทุน", signedBaht(net), loss ? "is-neg" : net > 0 ? "is-pos" : "", loss ? "is-loss" : "is-gain", net],
+  ];
   return (
     <div className="lp-money">
-      <div className="lp-mrow">
-        <span className="lp-msign" />
-        <div className="lp-mbody">
-          <p>
-            <b>เงินเข้า</b> <small>รายรับจากที่ขายได้</small>
-            <strong className="tabular">{baht(income)}</strong>
-          </p>
-          <span className="lp-track">
-            <i className="is-in" style={{ width: w(income) }} />
+      {rows.map(([ic, tint, label, value, vcls, bar, v], i) => (
+        <div className={"lp-mrow" + (i === 2 ? " is-total" : "")} key={label}>
+          <span className={"lp-mico " + tint} aria-hidden="true">
+            <Icon name={ic} size={18} />
           </span>
+          <div className="lp-mbody">
+            <p>
+              <b>{label}</b>
+              <strong className={"tabular " + vcls}>{value}</strong>
+            </p>
+            <span className="lp-track">
+              <i className={bar} style={{ width: w(v) }} />
+            </span>
+          </div>
         </div>
-      </div>
-      <div className="lp-mrow">
-        <span className="lp-msign">−</span>
-        <div className="lp-mbody">
-          <p>
-            <b>เงินออก</b> <small>ต้นทุนรวม</small>
-            <strong className="tabular">{baht(cost)}</strong>
-          </p>
-          <span className="lp-track">
-            <i className="is-out" style={{ width: w(cost) }} />
-          </span>
-        </div>
-      </div>
-      <div className="lp-mrow is-total">
-        <span className="lp-msign">=</span>
-        <div className="lp-mbody">
-          <p>
-            <b>{loss ? "ขาดทุน" : net > 0 ? "กำไร" : "เท่าทุน"}</b> <small>{loss ? "เงินออกมากกว่าเงินเข้า" : net > 0 ? "เงินเข้ามากกว่าเงินออก" : "เงินเข้าเท่ากับเงินออก"}</small>
-            <strong className={"tabular " + (loss ? "is-neg" : net > 0 ? "is-pos" : "")}>{signedBaht(net)}</strong>
-          </p>
-          <span className="lp-track">
-            <i className={loss ? "is-loss" : "is-gain"} style={{ width: w(net) }} />
-          </span>
-        </div>
-      </div>
+      ))}
+    </div>
+  );
+}
+
+/** v127 pie chart วงกลม + รายการสี · จำนวน · เปอร์เซ็นต์ (ช่องที่เป็น 0 แสดงสีจาง) */
+export function Pie({ items, unit = "คน" }) {
+  const total = items.reduce((s, it) => s + it.value, 0);
+  let acc = 0;
+  const stops = items
+    .filter((it) => it.value > 0)
+    .map((it) => {
+      const a = (acc / total) * 360;
+      acc += it.value;
+      const b = (acc / total) * 360;
+      return `${it.color} ${a}deg ${b}deg`;
+    });
+  const pct = (v) => (total ? Math.round((v / total) * 100) : 0);
+  return (
+    <div className="lp-pie">
+      <span className="lp-pie-c" role="img" aria-label={items.map((it) => `${it.label} ${fmtNum(it.value)} ${unit} ${pct(it.value)}%`).join(", ")} style={{ background: total ? `conic-gradient(${stops.join(", ")})` : "var(--lp-trk)" }} />
+      <ul className="lp-pie-l">
+        {items.map((it) => (
+          <li className={it.value ? "" : "is-zero"} key={it.label}>
+            <i style={{ background: it.color }} />
+            <span>{it.label}</span>
+            <b className="tabular">
+              {fmtNum(it.value)} {unit} · {pct(it.value)}%
+            </b>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
