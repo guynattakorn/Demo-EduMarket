@@ -269,3 +269,16 @@ button.admin-row2:active { transform: scale(0.98); transition: transform 0.1s va
   .market .m-cat-tile img { width: 34px !important; height: 34px !important; }
   .market .m-icon-label { font-size: 11.5px !important; max-width: 66px !important; }
 }
+
+/* ---------- v143 แถบหัว: ขาวล้วนต่อกันกับช่องค้นหา (ไม่มีเส้นเทาคั่น) · โลโก้เงาเบาลง ---------- */
+.m-brand-header,
+.mobile-topbar { box-shadow: 0 -120px 0 0 #fff !important; border-bottom: 0 !important; }
+.m-search-sticky { background: #fff !important; }
+.brand .brand-mark,
+.m-brand .brand-mark { box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 3px 8px rgb(101 163 13 / 0.16) !important; transform: none; }
+.brand .brand-name { text-shadow: none !important; }
+
+/* ---------- v143 ปุ่ม + ใส่ตะกร้า: สีขาว ไอคอนเข้ม ---------- */
+.qadd { background: #fff !important; color: #1a2e05 !important; box-shadow: 0 1px 2px rgb(16 24 40 / 0.12), 0 4px 10px rgb(16 24 40 / 0.14) !important; }
+@media (hover: hover) { .qadd:hover { background: #f4f6f8 !important; } }
+.qadd.is-open button:last-child { background: #f1f2f4 !important; color: var(--ink, #111315) !important; }

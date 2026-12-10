@@ -15,7 +15,7 @@ import { Q } from "../state/context.js";
 import { timeAgo } from "../utils/format.js";
 
 const TABS = [
-  ["stream", "สตรีม"],
+  ["stream", "ภาพรวม"],
   ["work", "งานของชั้นเรียน"],
 ];
 
