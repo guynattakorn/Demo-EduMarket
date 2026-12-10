@@ -1153,6 +1153,26 @@ function reduce(state, action) {
       log({ shopId: p.shopId, productId: p.id, type: `เปิดรอบขายที่ ${round.roundNo}`, before: `รอบ ${round.roundNo - 1}`, after: `รอบ ${round.roundNo} (${round.price} บาท)`, reason: "ขายอีกรอบ", actor: action.user });
       break;
     }
+    case "PRODUCT_RESTOCK": {
+      // v144 เติมของ (รีสต็อก): เพิ่มจำนวนเข้าไปในรอบขายที่เปิดอยู่ ไม่เปิดรอบใหม่
+      //   สต็อกสินค้า + จำนวนที่เตรียมของรอบ (พร้อมส่ง) หรือจำนวนรับจอง (พรีออเดอร์) เพิ่มเท่ากัน หน้าหลังร้านจึงคิดของเหลือถูก
+      const p = a.products.find((x) => x.id === action.productId);
+      const qty = Math.round(Number(action.qty) || 0);
+      if (!p || qty <= 0 || qty > 9999) return state;
+      const before = Math.max(0, Number(p.stock) || 0);
+      p.stock = before + qty;
+      if (p.active === false) p.active = true;
+      const now = ct();
+      const rounds = (a.sellingRounds || []).filter((r) => r.productId === p.id).sort((x, y) => Number(x.roundNo || 0) - Number(y.roundNo || 0));
+      const cur = rounds[rounds.length - 1];
+      if (cur && cur.status !== "closed") {
+        if (cur.readyPlan) cur.readyPlan.preparedQty = Math.max(0, Number(cur.readyPlan.preparedQty) || 0) + qty;
+        if (cur.preorderPlan) cur.preorderPlan.bookingCap = Math.max(0, Number(cur.preorderPlan.bookingCap) || 0) + qty;
+        cur.restocks = [...(cur.restocks || []), { at: now, qty, by: action.user || null }];
+      }
+      log({ shopId: p.shopId, productId: p.id, type: "สต็อก", before, after: p.stock, reason: `เติมของ ${qty} ชิ้น`, actor: action.user });
+      break;
+    }
     case "ROUND_RELIST": {
       // ขายอีกรอบ: แก้รูป/ราคา/ต้นทุน/จำนวนของสินค้าเดิม แล้วเปิดรอบขายใหม่ ไม่ต้องสร้างสินค้าใหม่
       if (!Array.isArray(a.sellingRounds)) a.sellingRounds = [];

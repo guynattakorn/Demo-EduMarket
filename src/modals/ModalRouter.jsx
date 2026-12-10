@@ -22,6 +22,7 @@ import { ProductFormModal } from "./ProductFormModal.jsx";
 import { ProfileModal } from "./ProfileModal.jsx";
 import { ShopReportModal } from "./ShopReportModal.jsx";
 import { PromoFormModal } from "./PromoFormModal.jsx";
+import { RestockModal } from "./RestockModal.jsx";
 import { ProductPlanEditor } from "./ProductPlanEditor.jsx";
 import { ShopFormModal } from "./ShopFormModal.jsx";
 import { ShopVerifyModal } from "./ShopVerifyModal.jsx";
@@ -111,6 +112,10 @@ export function ModalRouter({ modal }) {
     case "addMember":
       title = "ชวนเพื่อนเป็นเจ้าของร้าน";
       body = <AddMemberModal {...modal} />;
+      break;
+    case "restock":
+      title = "เติมของ";
+      body = <RestockModal productId={modal.productId} />;
       break;
     case "promoForm":
       title = (modal.id ? "แก้ไข" : "") + (modal.promoType === "voucher" ? "ซื้อครบลด" : "ส่วนลดสินค้า");

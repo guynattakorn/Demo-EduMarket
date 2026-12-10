@@ -197,7 +197,7 @@ export function ShopProfile({ shop, mine = false }) {
               </Button>
               {/* v141: ปุ่มที่ 4 = หลังร้านทั้งหมด (ยอดขาย กำไร สินค้า & โปร คอมเมนต์ครู) เห็นเฉพาะเจ้าของร้าน */}
               <Button variant="soft" icon="chart" className="btn sp-btn-2" onClick={() => setShopTab("insights")}>
-                สรุปผลร้านค้า{unreadComments > 0 && <b className="sp-btn-badge tabular">{unreadComments}</b>}
+                หลังร้าน{unreadComments > 0 && <b className="sp-btn-badge tabular">{unreadComments}</b>}
               </Button>
             </>
           ) : (

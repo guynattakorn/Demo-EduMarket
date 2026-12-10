@@ -66,7 +66,7 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null, initialTab
   if (readOnly && !products.length)
     return (
       <div className="lp-page">
-        {onExit && <PageBar title="สรุปผล" onBack={onExit} />}
+        {onExit && <PageBar title="หลังร้าน" onBack={onExit} />}
         <EmptyState
           icon="chart"
           action={
@@ -102,8 +102,8 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null, initialTab
     );
     return (
       <div className="lp-page st-page">
-        {onExit && <PageBar title="สรุปผลร้านค้า" onBack={onExit} />}
-        <div className="st-tabs" role="tablist" aria-label="สรุปผลร้านค้า">
+        {onExit && <PageBar title="หลังร้าน" onBack={onExit} />}
+        <div className="st-tabs" role="tablist" aria-label="หลังร้าน">
           {OWNER_TABS.map(([k, t]) => (
             <button type="button" role="tab" aria-selected={ownTab === k} className={"st-tab" + (ownTab === k ? " is-on" : "")} onClick={() => setOwnTab(k)} key={k}>
               {t}
@@ -183,7 +183,7 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null, initialTab
 
   return (
     <div className="lp-page">
-      {onExit && <PageBar title="สรุปผล" onBack={onExit} />}
+      {onExit && <PageBar title="หลังร้าน" onBack={onExit} />}
       <div className="lp-groups">
         <HubBlocks items={blocks} onOpen={setPage} stack />
       </div>

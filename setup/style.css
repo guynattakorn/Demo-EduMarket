@@ -878,3 +878,7 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,#app::-webkit-scrollbar,.scr::-w
 .pr-note.ok{color:var(--lime-ink);font-weight:600}
 .pr-note.bad{color:#b42318;font-weight:600}
 .pr-old{color:#9ca3af;font-weight:500;margin-right:2px}
+/* v144 iPhone: ช่องวันที่ไม่ล้นกล่อง */
+input[type="date"],input[type="time"]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;box-sizing:border-box}
+input[type="date"]::-webkit-date-and-time-value{text-align:left;min-width:0}
+html,body{max-width:100%;overflow-x:clip}

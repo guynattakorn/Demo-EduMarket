@@ -31,10 +31,10 @@
   inset: 0;
   z-index: -1;
   background: #fff;
-  -webkit-mask-box-image: var(--sq9) 40 / 26px stretch;
-  mask-border: var(--sq9) 40 / 26px stretch;
+  -webkit-mask-box-image: var(--sq9) 40 fill / 26px stretch;
+  mask-border: var(--sq9) 40 fill / 26px stretch;
 }
-.ts3-card::before { -webkit-mask-box-image: var(--sq9) 40 / 30px stretch; mask-border: var(--sq9) 40 / 30px stretch; }
+.ts3-card::before { -webkit-mask-box-image: var(--sq9) 40 fill / 30px stretch; mask-border: var(--sq9) 40 fill / 30px stretch; }
 .hub-block.is-wide.has-badge::before { background: #fff7f7; }
 @supports not ((-webkit-mask-box-image: none) or (mask-border: none)) {
   .ts3-stat::before, .ts3-card::before, .hub-block::before,
@@ -107,8 +107,8 @@ button.admin-row2:active { transform: scale(0.98); transition: transform 0.1s va
   aspect-ratio: 1;
   object-fit: cover;
   background: #f6f8f1;
-  -webkit-mask-box-image: var(--sq9) 40 / 14px stretch;
-  mask-border: var(--sq9) 40 / 14px stretch;
+  -webkit-mask-box-image: var(--sq9) 40 fill / 14px stretch;
+  mask-border: var(--sq9) 40 fill / 14px stretch;
 }
 @supports not ((-webkit-mask-box-image: none) or (mask-border: none)) {
   .ts3-photos img { border-radius: 12px; }
@@ -150,10 +150,10 @@ button.admin-row2:active { transform: scale(0.98); transition: transform 0.1s va
   -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
   mask: var(--squircle) center / 100% 100% no-repeat;
 }
-.sa-card::before { -webkit-mask-box-image: var(--sq9) 40 / 30px stretch; mask-border: var(--sq9) 40 / 30px stretch; }
+.sa-card::before { -webkit-mask-box-image: var(--sq9) 40 fill / 30px stretch; mask-border: var(--sq9) 40 fill / 30px stretch; }
 .pr-img img {
-  -webkit-mask-box-image: var(--sq9) 40 / 14px stretch;
-  mask-border: var(--sq9) 40 / 14px stretch;
+  -webkit-mask-box-image: var(--sq9) 40 fill / 14px stretch;
+  mask-border: var(--sq9) 40 fill / 14px stretch;
   border-radius: 0;
 }
 .pr-img { transition: transform 0.42s var(--spring); }
@@ -282,3 +282,61 @@ button.admin-row2:active { transform: scale(0.98); transition: transform 0.1s va
 .qadd { background: #fff !important; color: #1a2e05 !important; box-shadow: 0 1px 2px rgb(16 24 40 / 0.12), 0 4px 10px rgb(16 24 40 / 0.14) !important; }
 @media (hover: hover) { .qadd:hover { background: #f4f6f8 !important; } }
 .qadd.is-open button:last-child { background: #f1f2f4 !important; color: var(--ink, #111315) !important; }
+
+/* ---------- v144 หมวดที่เลือก: กรอบเขียวเป็นทรง squircle เดียวกับแผ่นไอคอน กินขอบพอดี (เดิมเป็นสี่เหลี่ยมมนคนละทรง) ---------- */
+.market .m-icon-cat .m-icon-circle.m-cat-tile { isolation: isolate; }
+.market .m-icon-cat.active .m-icon-circle.m-cat-tile,
+.market .m-icon-cat:focus-visible .m-icon-circle.m-cat-tile { box-shadow: none !important; }
+.market .m-cat-tile::after {
+  content: ""; position: absolute; inset: -3px; z-index: -2; display: block;
+  background: #65a30d; opacity: 0; transition: opacity 0.18s ease;
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat; mask: var(--squircle) center / 100% 100% no-repeat;
+}
+.market .m-icon-cat.active .m-cat-tile::after { opacity: 1; }
+.market .m-icon-cat:focus-visible .m-cat-tile::after { opacity: 1; background: var(--ink, #111315); }
+
+/* ---------- v144 ช่องวันที่บน iPhone: Safari ให้ความกว้างขั้นต่ำของ input date เอง ทำให้ล้นการ์ด ---------- */
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+  -webkit-appearance: none; appearance: none;
+  display: block; min-width: 0; max-width: 100%; box-sizing: border-box;
+}
+input[type="date"]::-webkit-date-and-time-value,
+input[type="time"]::-webkit-date-and-time-value { text-align: left; min-width: 0; }
+.lp-range { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+/* กันอะไรก็ตามดันหน้าให้กว้างเกินจอ (มือถือเลื่อนข้างไม่ได้) */
+html, body { max-width: 100%; overflow-x: clip; }
+img, video, canvas { max-width: 100%; }
+
+/* ---------- v144 เติมของ (รีสต็อก) ---------- */
+.pt-restock { display: inline-flex; align-items: center; gap: 3px; margin-top: 6px; min-height: 30px; padding: 0 10px; border: 1px solid #dfe3e8; border-radius: 999px; background: #fff; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--ink, #111315); white-space: nowrap; cursor: pointer; transition: transform 0.12s; }
+.pt-restock:active { transform: scale(0.95); }
+.pt-restock.is-out { border-color: transparent; background: var(--t-lime, #c8f23b); color: #1a2e05; }
+.rk { display: grid; gap: 12px; }
+.rk-prod { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 16px; background: #f6f7f9; min-width: 0; }
+.rk-thumb { flex: none; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; background: #eef0f3; }
+.rk-thumb img, .rk-thumb .product-art { width: 100%; height: 100%; object-fit: cover; }
+.rk-prod-t { display: grid; gap: 2px; min-width: 0; }
+.rk-prod-t strong { font-size: 16px; }
+.rk-prod-t small { color: #4b5563; font-size: 13.5px; }
+.rk-prod-t small.is-out { color: #b42318; font-weight: 600; }
+.rk-lbl { font-weight: 700; font-size: 15px; }
+.rk-step { display: grid; grid-template-columns: 52px minmax(0, 1fr) 52px; gap: 8px; }
+.rk-step button { height: 52px; border: 1px solid #dfe3e8; border-radius: 14px; background: #fff; display: grid; place-items: center; color: var(--ink, #111315); cursor: pointer; }
+.rk-step button:disabled { opacity: 0.4; }
+.rk-step button:active:not(:disabled) { transform: scale(0.95); }
+.rk-step input { min-width: 0; height: 52px; border: 1px solid #dfe3e8; border-radius: 14px; text-align: center; font: inherit; font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.rk-step input:focus-visible { outline: none; border-color: #65a30d; box-shadow: 0 0 0 3px rgb(132 204 22 / 0.25); }
+.rk-quick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.rk-quick button { min-height: 38px; border: 1px solid #dfe3e8; border-radius: 999px; background: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.rk-quick button.is-on { border-color: transparent; background: var(--t-lime, #c8f23b); color: #1a2e05; }
+.rk-sum { margin: 0; font-size: 15px; color: #6b7280; text-align: center; }
+.rk-sum.is-ok { color: var(--ink, #111315); font-weight: 700; }
+.rk-note { margin: -6px 0 0; font-size: 12.5px; color: #6b7280; text-align: center; }
+.rk-go { width: 100%; min-height: 48px; justify-content: center; }
+
+/* ---------- v144 แถบหัวหน้าอื่น (ห้องเรียน ข้อความ ร้านของฉัน): ขาวล้วนแบบตลาดนัด ไม่มีแสงเขียวจางหลังโลโก้ ---------- */
+.mobile-topbar { background: #fff !important; background-image: none !important; }
+.mobile-topbar .brand-mark {
+  border-radius: 0 !important;
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat; mask: var(--squircle) center / 100% 100% no-repeat;
+}

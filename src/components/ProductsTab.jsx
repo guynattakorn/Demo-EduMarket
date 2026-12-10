@@ -81,6 +81,12 @@ function ProductRow({ product }) {
           }}
         />
         <small>{active ? "เปิดขาย" : "ปิดอยู่"}</small>
+        {/* v144 เติมของ: สินค้าที่มีจำนวนจำกัด (รับจองไม่จำกัดไม่ต้องเติม) */}
+        {!isNoCap(product) && (
+          <button type="button" className={"pt-restock" + (product.stock <= 0 ? " is-out" : "")} onClick={() => setModal({ type: "restock", productId: product.id })} aria-label={"เติมของ " + product.name}>
+            <Icon name="plus" size={13} /> เติมของ
+          </button>
+        )}
       </div>
     </div>
   );

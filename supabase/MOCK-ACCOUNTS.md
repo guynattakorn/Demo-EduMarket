@@ -24,11 +24,11 @@
 | ไอซ์ | ice | ice.student13@example.test | ม.4/1 | ใบเตยเบเกอรี่ |
 | ปาล์ม | palm | palm.student14@example.test | ม.4/1 | - |
 | ใบเตย | baitoey | baitoey.student15@example.test | ม.4/1 | ใบเตยเบเกอรี่ |
-| ต้น | ton | ton.student4@example.test | ม.4/2 | ของทอดต้นกับภูมิ |
-| น้ำฝน | namfon | namfon.student5@example.test | ม.4/2 | ชานมโต๊ะ B1 |
-| กานต์ | karn | karn.student6@example.test | ม.4/2 | ดินปั้นของกานต์ |
-| ออม | aom | aom.student16@example.test | ม.4/2 | ชานมโต๊ะ B1 |
-| ภูมิ | poom | poom.student17@example.test | ม.4/2 | ของทอดต้นกับภูมิ |
+| ต้น | ton | ton.student4@example.test | ม.4/2 | ของกินเล่นต้นกับภูมิ |
+| น้ำฝน | namfon | namfon.student5@example.test | ม.4/2 | ร้านน้ำโต๊ะ B1 |
+| กานต์ | karn | karn.student6@example.test | ม.4/2 | ของทำมือกานต์ |
+| ออม | aom | aom.student16@example.test | ม.4/2 | ร้านน้ำโต๊ะ B1 |
+| ภูมิ | poom | poom.student17@example.test | ม.4/2 | ของกินเล่นต้นกับภูมิ |
 | แพม | pam | pam.student18@example.test | ม.4/2 | - |
 | แพรว | praew | praew.student7@example.test | ม.5/1 | เครื่องเขียนแพรว |
 | ภีม | peem | peem.student8@example.test | ม.5/1 | ชีทสรุปภีม |
@@ -36,16 +36,16 @@
 | เจได | jedi | jedi.student19@example.test | ม.5/1 | ชีทสรุปภีม |
 | มายด์ | mind | mind.student20@example.test | ม.5/1 | แคคตัสหน้าห้อง |
 | ก้อง | kong | kong.student21@example.test | ม.5/1 | แคคตัสหน้าห้อง |
-| นิว | new | new.student10@example.test | ม.5/2 | วาฟเฟิลนิว |
-| เบลล่า | bella | bella.student11@example.test | ม.5/2 | เทียนหอมเบลล่า |
-| โจ้ | joe | joe.student12@example.test | ม.5/2 | ผลไม้ตัดโจ้ |
-| ฝ้าย | fai | fai.student22@example.test | ม.5/2 | เทียนหอมเบลล่า |
-| บอส | boss | boss.student23@example.test | ม.5/2 | ผลไม้ตัดโจ้ |
+| นิว | new | new.student10@example.test | ม.5/2 | ขนมหวานนิว |
+| เบลล่า | bella | bella.student11@example.test | ม.5/2 | เบลล่าโฮมเมด |
+| โจ้ | joe | joe.student12@example.test | ม.5/2 | ผลไม้โจ้ |
+| ฝ้าย | fai | fai.student22@example.test | ม.5/2 | เบลล่าโฮมเมด |
+| บอส | boss | boss.student23@example.test | ม.5/2 | ผลไม้โจ้ |
 | จูน | june | june.student24@example.test | ม.5/2 | - |
-| เฟิร์น | fern | fern.student25@example.test | ม.6/1 | ร้านเฟิร์นถักไหม |
+| เฟิร์น | fern | fern.student25@example.test | ม.6/1 | ของจุกจิกเฟิร์น |
 | ธาม | tham | tham.student26@example.test | ม.6/1 | ปริ้นท์รูปธามกับปริม |
 | ปริม | prim | prim.student27@example.test | ม.6/1 | ปริ้นท์รูปธามกับปริม |
-| ไบรท์ | bright | bright.student28@example.test | ม.6/1 | กาแฟหน้าห้อง |
+| ไบรท์ | bright | bright.student28@example.test | ม.6/1 | คาเฟ่หน้าห้อง |
 | ตังค์ | tang | tang.student29@example.test | ยังไม่เข้าห้อง | - |
 | แบม | bam | bam.student30@example.test | ยังไม่เข้าห้อง | - |
 

@@ -83,6 +83,10 @@ function guard(state, action, actor) {
       if (old && !memberOf(state, actor, old.shopId)) return 'not-allowed';
       return memberOf(state, actor, item.shopId ?? old?.shopId) ? null : 'not-allowed';
     }
+    case 'PRODUCT_RESTOCK': {
+      const prod = (state.products || []).find((p) => p.id === action.productId);
+      return !prod || memberOf(state, actor, prod.shopId) ? null : 'not-allowed';
+    }
     case 'PRODUCT_QUICK': {
       const prod = (state.products || []).find((p) => p.id === action.id);
       return !prod || memberOf(state, actor, prod.shopId) ? null : 'not-allowed';

@@ -35,12 +35,12 @@
   inset: 0;
   z-index: -1;
   background: #fff;
-  -webkit-mask-box-image: var(--sq9) 40 / 30px stretch;
-  mask-border: var(--sq9) 40 / 30px stretch;
+  -webkit-mask-box-image: var(--sq9) 40 fill / 30px stretch;
+  mask-border: var(--sq9) 40 fill / 30px stretch;
 }
 .market .market-shop-section::before {
-  -webkit-mask-box-image: var(--sq9) 40 / 34px stretch;
-  mask-border: var(--sq9) 40 / 34px stretch;
+  -webkit-mask-box-image: var(--sq9) 40 fill / 34px stretch;
+  mask-border: var(--sq9) 40 fill / 34px stretch;
 }
 /* เบราว์เซอร์ที่ไม่มีมาสก์ 9 ช่อง (Firefox): ใช้มุมมนธรรมดาแทน */
 @supports not ((-webkit-mask-box-image: none) or (mask-border: none)) {
@@ -202,8 +202,8 @@
 .market .market-product-image .product-art {
   border-radius: 0;
   background-color: #f6f8f1;
-  -webkit-mask-box-image: var(--sq9) 40 / 24px stretch;
-  mask-border: var(--sq9) 40 / 24px stretch;
+  -webkit-mask-box-image: var(--sq9) 40 fill / 24px stretch;
+  mask-border: var(--sq9) 40 fill / 24px stretch;
 }
 @supports not ((-webkit-mask-box-image: none) or (mask-border: none)) {
   .market .market-product-image .product-art { border-radius: 16px; overflow: hidden; }
@@ -466,21 +466,21 @@ main.content.is-bouncing::before {
     inset: 0;
     z-index: -1;
     background: #fff;
-    -webkit-mask-box-image: var(--sq9) 40 / 30px stretch;
-    mask-border: var(--sq9) 40 / 30px stretch;
+    -webkit-mask-box-image: var(--sq9) 40 fill / 30px stretch;
+    mask-border: var(--sq9) 40 fill / 30px stretch;
   }
   .sr-step.is-current { background: none; border-color: transparent; }
-  .sr-step.is-current::before { inset: 2px; background: linear-gradient(180deg, #fbffef 0%, #fff 70%); -webkit-mask-box-image: var(--sq9) 40 / 28px stretch; mask-border: var(--sq9) 40 / 28px stretch; }
+  .sr-step.is-current::before { inset: 2px; background: linear-gradient(180deg, #fbffef 0%, #fff 70%); -webkit-mask-box-image: var(--sq9) 40 fill / 28px stretch; mask-border: var(--sq9) 40 fill / 28px stretch; }
   .sr-step.is-current::after { z-index: -2; background: #a3e635; }
   .sr-step:focus-visible { outline: none; }
-  .sr-step:focus-visible::before { inset: 3px; -webkit-mask-box-image: var(--sq9) 40 / 27px stretch; mask-border: var(--sq9) 40 / 27px stretch; }
+  .sr-step:focus-visible::before { inset: 3px; -webkit-mask-box-image: var(--sq9) 40 fill / 27px stretch; mask-border: var(--sq9) 40 fill / 27px stretch; }
   .sr-step:focus-visible::after { z-index: -2; background: var(--ink); }
   .sr-step:hover { box-shadow: none; filter: drop-shadow(0 1px 1px rgb(16 24 40 / 0.06)) drop-shadow(0 10px 16px rgb(16 24 40 / 0.1)); }
   .sr-step:active { transform: scale(0.98); transition: transform 0.1s var(--press-in); }
   .sr-cta .btn {
     border-radius: 0;
-    -webkit-mask-box-image: var(--sq9) 40 / 22px stretch;
-    mask-border: var(--sq9) 40 / 22px stretch;
+    -webkit-mask-box-image: var(--sq9) 40 fill / 22px stretch;
+    mask-border: var(--sq9) 40 fill / 22px stretch;
   }
   .sr-cta .btn.sr-cta-btn { box-shadow: none; }
   .sr-cta .btn.outline { border-color: transparent; box-shadow: none; }
