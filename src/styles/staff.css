@@ -341,12 +341,13 @@ img, video, canvas { max-width: 100%; }
   -webkit-mask: var(--squircle) center / 100% 100% no-repeat; mask: var(--squircle) center / 100% 100% no-repeat;
 }
 
-/* ---------- v145 หัวข้อหน้า "ข้อความ" และหน้าย่อยร้านของฉัน (ออเดอร์ร้าน / เพิ่มสินค้าใหม่): ใส่กรอบขาวให้อ่านชัดบนพื้นหญ้า ---------- */
+/* ---------- v145 หัวข้อหน้า "ข้อความ" และหน้าย่อยร้านของฉัน (ออเดอร์ร้าน / เพิ่มสินค้าใหม่): กรอบเขียวสีหลักของแอป (v146) ให้อ่านชัดบนพื้นหญ้า ---------- */
 .inbox-head h1,
 .lp-back-row h1 {
   display: inline-flex; align-items: center; min-height: 40px; box-sizing: border-box;
-  padding: 4px 16px; background: #fff; border: 1px solid var(--border-soft, #e5e7eb); border-radius: 14px;
-  box-shadow: 0 1px 2px rgba(20, 40, 10, .06); font-size: 20px; line-height: 1.2;
+  padding: 4px 16px; background: var(--primary, #c6fa31); color: var(--primary-ink, #111315);
+  border: 1px solid var(--primary-hover, #b6eb21); border-radius: 14px;
+  box-shadow: 0 1px 2px rgba(20, 40, 10, .08); font-size: 20px; line-height: 1.2;
 }
 
 /* ---------- v145 ตรวจสินค้า (แอดมิน): รูปแสดงครั้งเดียว หลายรูปเรียงต่อไปทางขวา เลื่อนดูได้ ---------- */
