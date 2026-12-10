@@ -44,8 +44,9 @@ const STEP_ART = { p: ['bag', 't-lime'], c: ['flour', 't-tan'], q: ['coin', 't-a
 function topBar(L, i) {
   const sc = L[i], c = CH[sc.ch];
   const pct = (c.n / CH_TOTAL) * 100;
-  const back = UI.ret && UI.ret !== sc.id ? `<button type="button" class="icon-btn" data-goret aria-label="กลับไปหน้าตรวจแผน">${I('back', 22)}</button>`
-    : i === 0 && HOST ? `<button type="button" class="icon-btn" data-exit aria-label="กลับไปหน้าภาพรวม">${I('back', 22)}</button>`
+  /* v141: ในแอป ปุ่มบนซ้าย = กลับไปหน้าเพิ่มสินค้าใหม่ (บันทึกที่กรอกไว้ก่อน) · ย้อนทีละขั้นใช้ปุ่ม "ย้อนกลับ" ด้านล่าง */
+  const back = HOST ? `<button type="button" class="icon-btn" data-exit aria-label="กลับไปหน้าเพิ่มสินค้าใหม่">${I('back', 22)}</button>`
+    : UI.ret && UI.ret !== sc.id ? `<button type="button" class="icon-btn" data-goret aria-label="กลับไปหน้าตรวจแผน">${I('back', 22)}</button>`
     : `<button type="button" class="icon-btn" data-nav="prev" aria-label="ย้อนกลับ" ${i === 0 ? 'disabled' : ''}>${I('back', 22)}</button>`;
   return `<header class="top"><div class="top-row">${back}
     ${STEP_ART[sc.ch] ? art(STEP_ART[sc.ch][0], STEP_ART[sc.ch][1], 'top-art') : ''}<div class="top-title"><small>ขั้นที่ ${c.n} จาก ${CH_TOTAL}</small><span>${c.t}</span></div><button type="button" class="toc-btn" ${HOST ? 'data-exit' : 'data-toc'}>${I('list', 16)}<span>ทุกขั้น</span></button></div>
@@ -332,7 +333,7 @@ app.addEventListener('click', (e) => {
       /* เปิดในแอป: ส่งแผนให้แอปสร้างสินค้าและรอบขายจริงในร้าน */
       el.disabled = true; el.textContent = 'กำลังลงขาย…';
       Promise.resolve().then(() => HOST.publish(exportPlan())).then((res) => {
-        S.d.productId = (res && res.productId) || S.d.productId; S.d.roundId = (res && res.roundId) || S.d.roundId;
+        S.d.productId = (res && res.productId) || S.d.productId; S.d.roundId = (res && res.roundId) || S.d.roundId; S.d.promoId = (res && res.promoId) || S.d.promoId;
         S.d.published = { at: Date.now(), review: (res && res.review) || 'approved' }; render(true);
       }).catch((err) => { render(); window.alert((err && err.message) || 'ลงขายไม่สำเร็จ ลองอีกครั้ง'); });
       return;

@@ -9,8 +9,8 @@ import { Pie, signedBaht } from "./LoopUI.jsx";
 import { HubBlocks } from "./HubBlocks.jsx";
 import { ProfitCard } from "./ProfitCard.jsx";
 import { Icon } from "./ui.jsx";
-import { WEEK_FULL, productMoney, roundHistory, slotUnits, topOf, weekdayUnits } from "../lib/loop-data.js";
-import { fmtNum, fmtUnit, hasValue } from "../lib/learning-loop.js";
+import { WEEK_FULL, productMoney, roundHistory, roundWindows, slotUnits, topOf, weekdayUnits } from "../lib/loop-data.js";
+import { deriveRoundMetrics, fmtNum, fmtUnit, hasValue } from "../lib/learning-loop.js";
 import { productFacts } from "../lib/result-facts.js";
 import { Q } from "../state/context.js";
 
@@ -28,7 +28,10 @@ export function ProductResult({ shop, product, readOnly = false, sec = null, onO
   const { round, m, funnel, audience, lines } = d;
   const u = m.unit;
   const isPre = round.saleMode === "preorder";
-  const prepared = isPre ? round.preorderPlan?.bookingCap : round.readyPlan?.preparedQty;
+  // v140: จำนวนที่เตรียม/รับจองมาจากแผนที่บันทึกไว้เท่านั้น (ไม่มีแผน = ไม่เดา) เทียบกับออเดอร์ของรอบล่าสุด
+  const prepared = !d.saved ? null : isPre ? round.preorderPlan?.bookingCap : round.readyPlan?.preparedQty;
+  const curRound = deriveRoundMetrics(data, roundWindows(data, product).at(-1), product);
+  const money = productMoney(data, product);
 
   /* 3 ฟีดแบ็กจากลูกค้า */
   const steps = [
@@ -62,7 +65,9 @@ export function ProductResult({ shop, product, readOnly = false, sec = null, onO
   const topDays = topOf(week);
   const topSlots = topOf(slots);
   const extra = {
-    leftover: hasValue(prepared) ? Number(prepared) - m.orderedQty : null,
+    leftover: hasValue(prepared) ? Number(prepared) - curRound.orderedQty : null,
+    // กำไรชุดเดียวกับที่นักเรียนเห็นในหน้าสรุปผล (คิดทีละรอบ ต้นทุน × ชิ้นที่ขายจริง)
+    financial: { revenue: money.income, totalCost: money.cost, netProfit: money.net, profitMarginPct: money.net !== null && money.income > 0 ? Math.round((money.net / money.income) * 100) : null, costIsActual: money.costIsActual },
     timing: { bestDays: topDays.map((t) => WEEK_FULL[t.day]), bestSlots: topSlots.map((x) => `${x.label} (${x.range})`) },
     buyers: { total: audience?.totalBuyers || 0, repeat: facts.repeatBuyers },
     reviews: { count: facts.reviews.length, avg: facts.rating, latest: facts.reviews.slice(0, 5).map((r) => ({ rating: r.rating, text: r.text || "" })) },
@@ -71,7 +76,6 @@ export function ProductResult({ shop, product, readOnly = false, sec = null, onO
     rounds: history.map((h) => ({ no: h.no, price: h.price, sold: h.sold, net: h.net, current: h.isLive })),
   };
 
-  const money = productMoney(data, product);
 
   const feedbackCard = (
     <div className="lp-card">

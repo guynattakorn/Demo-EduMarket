@@ -51,7 +51,9 @@ export function ProfitCard({ rows, missing = [], showItems = true }) {
   const cost = sum("cost");
   const variable = sum("variable");
   const fixed = sum("fixed");
-  const actual = r2(rows.filter((r) => r.costIsActual).reduce((s, r) => s + r.cost, 0));
+  const actual = sum("actual");
+  // v140: ถ้ายังมีต้นทุนจากแผน (ไม่ใช่ที่จ่ายจริงทั้งหมด) ให้บอกว่าเป็นกำไรโดยประมาณ
+  const estimated = rows.some((r) => !r.costIsActual);
   const sold = sum("sold");
   const net = r2(income - cost);
   const margin = income > 0 ? Math.round((net / income) * 1000) / 10 : null;
@@ -65,7 +67,10 @@ export function ProfitCard({ rows, missing = [], showItems = true }) {
           <Icon name={net >= 0 ? "trend" : "trendDown"} size={22} />
         </span>
         <div>
-          <small>{net > 0 ? "กำไรสุทธิ" : net < 0 ? "ขาดทุนสุทธิ" : "เท่าทุน"}</small>
+          <small>
+            {net > 0 ? "กำไร" : net < 0 ? "ขาดทุน" : "เท่าทุน"}
+            {estimated ? "โดยประมาณ" : "สุทธิ"}
+          </small>
           <strong className="tabular">{baht(Math.abs(net))}</strong>
         </div>
         {margin !== null && (
@@ -77,16 +82,16 @@ export function ProfitCard({ rows, missing = [], showItems = true }) {
       </div>
 
       <div className="pl-lines">
-        <Line label="รายได้" sub={`ราคาขาย × ของที่ส่งมอบแล้ว ${fmtNum(sold)} ชิ้น`} value={baht(income)} />
+        <Line label="รายได้" sub={`จากของที่ส่งมอบแล้ว ${fmtNum(sold)} หน่วย หลังหักส่วนลด`} value={baht(income)} />
         {variable > 0 || fixed > 0 ? (
           <>
-            <Line label="ต้นทุนต่อชิ้น × ชิ้นที่ขาย" value={`− ${baht(variable)}`} />
-            <Line label="ต้นทุนคงที่" sub="ตามแผนตอนตั้งร้าน" value={`− ${baht(fixed)}`} />
+            <Line label="ต้นทุนต่อชิ้น × ชิ้นที่ขาย" sub="ต้นทุนต่อชิ้นตามแผนของแต่ละรอบ" value={`− ${baht(variable)}`} />
+            <Line label="ต้นทุนคงที่" sub="ตามแผนของแต่ละรอบ" value={`− ${baht(fixed)}`} />
           </>
         ) : null}
-        {actual > 0 && <Line label="ต้นทุนที่จ่ายจริง" sub="สินค้าที่กรอกต้นทุนจริงไว้" value={`− ${baht(actual)}`} />}
+        {actual > 0 && <Line label="ต้นทุนที่จ่ายจริง" sub="รอบที่บันทึกต้นทุนจริงไว้แล้ว" value={`− ${baht(actual)}`} />}
         <Line label="ต้นทุนรวม" value={`− ${baht(cost)}`} strong />
-        <Line label={net >= 0 ? "กำไรสุทธิ" : "ขาดทุนสุทธิ"} value={`${net < 0 ? "−" : ""}${baht(Math.abs(net))}`} strong tone={tone} />
+        <Line label={(net >= 0 ? "กำไร" : "ขาดทุน") + (estimated ? "โดยประมาณ" : "สุทธิ")} value={`${net < 0 ? "−" : ""}${baht(Math.abs(net))}`} strong tone={tone} />
       </div>
 
       {be && (

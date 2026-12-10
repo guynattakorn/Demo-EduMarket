@@ -47,9 +47,11 @@ export function PromptPayQr({ id, amount, name, shopName, image, note }) {
   if (image)
     return (
       <div className="ppq">
-        <div className="ppq-card">
-          <span className="ppq-brand">บัญชีรับเงิน</span>
-          <img className="ppq-photo" src={image} alt={`บัญชีรับเงินของร้าน ${shopName || ""}`} />
+        {/* v140b: รูปที่ร้านอัปโหลดคือหน้า QR จากแอปธนาคารอยู่แล้ว (มีหัว Thai QR Payment ของมันเอง)
+            จึงแสดงรูปตามจริง ไม่ใส่กรอบ/หัวสีกรมซ้อนอีกชั้น แล้วบอกยอดที่ต้องโอนไว้ใต้รูป */}
+        <img className="ppq-photo is-full" src={image} alt={`QR พร้อมเพย์ของร้าน ${shopName || ""}`} />
+        <div className="ppq-sum">
+          <small>ยอดที่ต้องโอน</small>
           <strong className="ppq-amt tabular">{amt} บาท</strong>
           {/* v112: ข้อความใต้รูปที่ร้านพิมพ์เอง (เช่น ธนาคาร ชื่อบัญชี) · ร้านเก่ายังมีเลข/ชื่อบัญชี */}
           {(note || name || id) && <small className="ppq-to ppq-note">{note || [name, maskPromptpay(id)].filter(Boolean).join(" · ")}</small>}

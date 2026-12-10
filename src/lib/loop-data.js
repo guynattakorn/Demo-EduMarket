@@ -157,7 +157,9 @@ export function salesSeries(state, shopId, fromMs, toMs) {
   }
   for (const o of state.orders || []) {
     if (o.shopId !== shopId || o.status !== "delivered" || !o.date) continue;
-    const ms = Date.parse(o.date);
+    // v140: นับยอดขายวันที่ส่งของจริง (ประวัติสถานะ delivered) ถ้าไม่มีใช้วันที่สั่ง
+    const done = [...(o.history || [])].reverse().find((h) => h.status === "delivered");
+    const ms = Date.parse(done?.date || o.date);
     if (!(ms >= from && ms < to + DAY)) continue;
     const b = buckets[index.get(keyOf(ms))];
     if (!b) continue;
@@ -168,27 +170,59 @@ export function salesSeries(state, shopId, fromMs, toMs) {
   return { mode, nDays, buckets, total: Math.round(buckets.reduce((s, b) => s + b.value, 0) * 100) / 100 };
 }
 
-/** v127 สูตรกำไรตัวเดียวของทั้งแอป (สรุปผลร้าน · สรุปผลสินค้า · หน้าครู · ตัวเลขแนบคอมเมนต์ครู)
- *  เงินเข้า = ราคาที่ขายจริงของของที่ส่งแล้ว หักส่วนลด · เงินออก = ต้นทุนรวมของรอบ (จ่ายจริง ถ้าไม่มีใช้ตามแผน)
- *  กำไร = เงินเข้า − เงินออก · ร้าน = ผลรวมของทุกสินค้าที่กรอกต้นทุนแล้ว (ป้ายของแต่ละสินค้าบวกกันได้ยอดร้านพอดี) */
-export function productMoney(state, product) {
-  const m = deriveRoundMetrics(state, liveRoundOf(state, product).round, product);
-  const r = (n) => Math.round(Number(n) * 100) / 100;
-  const income = r(Number(m.revenue) || 0);
-  const sold = Number(m.soldQty) || 0;
+/** v140: รอบขายของสินค้าพร้อมช่วงเวลาของแต่ละรอบ (ออเดอร์ไม่มี roundId จึงแบ่งตามเวลาสั่ง)
+ *  รอบแรกนับตั้งแต่เปิดขาย · รอบถัดไปเริ่มเมื่อเปิดรอบใหม่ · รอบล่าสุดนับถึงตอนนี้และใช้ราคาปัจจุบัน
+ *  ไม่ใช้ archivedOrders (ยอดย้อนหลังที่ไม่มีออเดอร์จริงรองรับ) */
+export function roundWindows(state, product) {
+  if (!product) return [];
+  const rounds = roundsOf(state, product);
+  if (!rounds.length) return [liveRoundOf(state, product).round];
+  return rounds.map((r, i) => {
+    const last = i === rounds.length - 1;
+    return {
+      ...r,
+      startedAt: i === 0 ? null : r.startedAt || null,
+      closedAt: last ? null : new Date(Date.parse(rounds[i + 1].startedAt) - 1).toISOString(),
+      status: last ? "active" : "closed",
+      archivedOrders: null,
+      funnel: null,
+      price: last && hasValue(product.price) ? Number(product.price) : r.price,
+    };
+  });
+}
+
+/** ต้นทุนของรอบเดียว: จ่ายจริงถ้าบันทึกไว้ ไม่งั้น ต้นทุนต่อชิ้น × ชิ้นที่ขาย + ต้นทุนคงที่ · null = ยังไม่ใส่ต้นทุน */
+function roundCost(m) {
+  if (m.costIsActual && hasValue(m.totalCost)) return { actual: Number(m.totalCost), variable: 0, fixed: 0 };
   const V = m.cost?.variablePerUnit;
   const F = m.cost?.fixedCost;
-  const base = { id: product.id, name: product.name, income, sold, unit: m.unit, price: m.price, beUnits: m.cost?.breakEvenUnits ?? null, beStatus: m.cost?.breakEvenStatus || "missing" };
-  // v139: ต้นทุนรวม = ที่จ่ายจริง (ถ้ากรอกไว้) ไม่งั้น = ต้นทุนต่อชิ้น × จำนวนที่ขายได้ + ต้นทุนคงที่ตามแผน
-  if (m.costIsActual && hasValue(m.totalCost)) {
-    const cost = r(m.totalCost);
-    return { ...base, cost, variable: null, fixed: null, costIsActual: true, net: r(income - cost) };
+  if (!hasValue(V) || !hasValue(F)) return null;
+  return { actual: 0, variable: Number(V) * (Number(m.soldQty) || 0), fixed: Number(F) };
+}
+
+/** v127 สูตรกำไรตัวเดียวของทั้งแอป (สรุปผลร้าน · สรุปผลสินค้า · หน้าครู · ตัวเลขแนบคอมเมนต์ครู · ข้อมูลที่ส่งให้ AI)
+ *  v140: คิดทีละรอบขายแล้วรวมกัน — เงินเข้า = ราคาที่ขายจริงของของที่ส่งแล้ว หักส่วนลด
+ *  เงินออกของแต่ละรอบ = ต้นทุนที่จ่ายจริงที่บันทึกไว้ ถ้าไม่มีใช้ ต้นทุนต่อชิ้นของรอบนั้น × ชิ้นที่ขายในรอบนั้น + ต้นทุนคงที่ของรอบนั้น
+ *  ร้าน = ผลรวมของทุกสินค้าที่ใส่ต้นทุนครบ (ป้ายของแต่ละสินค้าบวกกันได้ยอดร้านพอดี) */
+export function productMoney(state, product) {
+  const r = (n) => Math.round(Number(n) * 100) / 100;
+  const wins = roundWindows(state, product);
+  const ms = wins.map((w) => deriveRoundMetrics(state, w, product));
+  const last = ms[ms.length - 1];
+  const income = r(ms.reduce((s, m) => s + (Number(m.revenue) || 0), 0));
+  const sold = ms.reduce((s, m) => s + (Number(m.soldQty) || 0), 0);
+  const base = { id: product.id, name: product.name, income, sold, unit: last.unit, price: last.price, beUnits: last.cost?.breakEvenUnits ?? null, beStatus: last.cost?.breakEvenStatus || "missing", rounds: wins.length };
+  let variable = 0, fixed = 0, actual = 0, actualRounds = 0;
+  for (const m of ms) {
+    const c = roundCost(m);
+    if (!c) return { ...base, cost: null, variable: null, fixed: null, actual: null, costIsActual: false, net: null };
+    variable += c.variable;
+    fixed += c.fixed;
+    actual += c.actual;
+    if (c.actual) actualRounds += 1;
   }
-  if (!hasValue(V) || !hasValue(F)) return { ...base, cost: null, variable: null, fixed: null, costIsActual: false, net: null };
-  const variable = r(Number(V) * sold);
-  const fixed = r(F);
-  const cost = r(variable + fixed);
-  return { ...base, cost, variable, fixed, costIsActual: false, net: r(income - cost) };
+  const cost = r(variable + fixed + actual);
+  return { ...base, cost, variable: r(variable), fixed: r(fixed), actual: r(actual), costIsActual: actualRounds === ms.length, net: r(income - cost) };
 }
 
 export function shopMoney(state, shop) {
@@ -203,27 +237,27 @@ export function shopMoney(state, shop) {
   const cost = Math.round(rows.reduce((s, r) => s + r.cost, 0) * 100) / 100;
   const variable = Math.round(rows.reduce((s, r) => s + (r.variable || 0), 0) * 100) / 100;
   const fixed = Math.round(rows.reduce((s, r) => s + (r.fixed || 0), 0) * 100) / 100;
-  const actual = Math.round(rows.filter((r) => r.costIsActual).reduce((s, r) => s + r.cost, 0) * 100) / 100;
+  const actual = Math.round(rows.reduce((s, r) => s + (r.actual || 0), 0) * 100) / 100;
   const net = Math.round((income - cost) * 100) / 100;
   const margin = income > 0 ? Math.round((net / income) * 1000) / 10 : null;
   return { rows, missing, income, cost, variable, fixed, actual, net, margin };
 }
 
-/** ผลแต่ละรอบของสินค้า: รอบเก่าใช้ข้อมูลที่บันทึกไว้ รอบล่าสุดใช้ข้อมูลตอนนี้ */
+/** ผลแต่ละรอบของสินค้า · v140: แต่ละรอบนับเฉพาะออเดอร์ในช่วงเวลาของรอบนั้น (ไม่นับซ้ำ) */
 export function roundHistory(state, product) {
-  const rounds = roundsOf(state, product);
-  if (!rounds.length) return [];
-  const live = liveRoundOf(state, product);
-  return rounds.map((r, i) => {
-    const isLive = i === rounds.length - 1;
-    const m = deriveRoundMetrics(state, isLive ? live.round : r, product);
+  if (!roundsOf(state, product).length) return [];
+  const wins = roundWindows(state, product);
+  return wins.map((w, i) => {
+    const isLive = i === wins.length - 1;
+    const m = deriveRoundMetrics(state, w, product);
     const recorded = isLive || m.orderedQty > 0 || m.soldQty > 0;
+    const c = roundCost(m);
     return {
-      id: r.id,
-      no: r.roundNo || i + 1,
-      price: isLive ? live.round.price : r.price,
+      id: w.id,
+      no: w.roundNo || i + 1,
+      price: w.price,
       sold: m.soldQty,
-      net: recorded && hasValue(m.netProfit) ? m.netProfit : null,
+      net: recorded && c ? Math.round((Number(m.revenue) - c.actual - c.variable - c.fixed) * 100) / 100 : null,
       recorded,
       isLive,
     };

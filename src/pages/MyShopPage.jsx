@@ -88,11 +88,20 @@ export function MyShopPage() {
       </div>
     );
 
-  // v100: Learning Loop เปิดเป็นอีกหน้า (มีปุ่มย้อนกลับ) ไม่ต่อท้ายหน้าร้านแล้ว
-  if (tab === "insights")
+  // v141: หลังร้านทั้งหมด (ยอดขายสะสม · ต้องส่งของ · กำไร · สินค้า & โปร · คอมเมนต์ครู) = หน้าเดียว 4 แท็บ
+  //   เข้าจากปุ่มที่ 4 "สรุปผลร้านค้า" บนหัวร้าน · ลิงก์เก่า "inventory" เปิดแท็บสินค้า & โปร
+  if (tab === "insights" || tab === "inventory")
     return (
       <div className="myshop lp-full page-enter">
-        <ShopLoopView shop={shop} onExit={() => setShopTab("home")} />
+        <ShopLoopView
+          shop={shop}
+          onExit={() => setShopTab("home")}
+          initialTab={tab === "inventory" ? "products" : sub || null}
+          sales={sales}
+          pendingCount={pending.length}
+          onOrders={() => goOrders("pending")}
+          inventory={<ProductsTab shop={shop} onAddProduct={addProduct} />}
+        />
       </div>
     );
 
@@ -142,61 +151,10 @@ export function MyShopPage() {
       {/* v52: ร้านต้องให้ครูอนุมัติก่อนเปิดขาย */}
       <ApprovalBanner shop={shop} />
 
-      {/* Block 1: หัวโปรไฟล์ร้านแบบเฟซบุ๊ก (ภาพปก · โลโก้ · ปุ่มเพิ่มสินค้า/แก้ไขร้าน · ข้อมูลร้าน · เจ้าของร้าน) */}
+      {/* หัวโปรไฟล์ร้าน (ภาพปก · โลโก้ · ปุ่ม 4 บล็อก: เพิ่มสินค้า ออเดอร์ร้าน แก้ไขร้าน สรุปผลร้านค้า · ข้อมูลร้าน)
+          v141: ข้อมูลหลังร้านที่ลูกค้าไม่เห็นย้ายไปอยู่ในปุ่ม "สรุปผลร้านค้า" ทั้งหมด หน้านี้จึงเหมือนที่ลูกค้าเห็น */}
       <ShopProfile shop={shop} mine />
 
-      {/* หลังร้าน (เห็นเฉพาะเจ้าของ): ตัวเลขสำคัญ 2 ตัว ตัวใหญ่ */}
-      <section className="bo" aria-label="หลังร้าน">
-        <div className="bo-head">
-          <h2>หลังร้าน</h2>
-          <span>
-            <Icon name="eye" size={14} /> เห็นเฉพาะเจ้าของร้าน
-          </span>
-        </div>
-        <div className="bo-stats">
-          <div className="bo-stat bo-sales">
-            <span className="bo-l">ยอดขายสะสมทั้งหมด (ตั้งแต่เปิดร้าน)</span>
-            <strong className="bo-n tabular">
-              {Nt(sales.revenue)} <small>บาท</small>
-            </strong>
-            <span className="bo-s">{sales.sold ? `จากออเดอร์ที่ส่งมอบแล้ว ${Nt(sales.sold)} ชิ้น` : "ยังไม่มีออเดอร์ที่ส่งมอบแล้ว"}</span>
-          </div>
-          <button type="button" className={"bo-stat bo-todo" + (pending.length ? " is-due" : "")} onClick={() => goOrders("pending")}>
-            <span className="bo-l">ต้องส่งของ</span>
-            <strong className="bo-n tabular">
-              {Nt(pending.length)} <small>คำสั่งซื้อ</small>
-            </strong>
-            <span className="bo-s">{pending.length ? "แตะเพื่อดูว่าต้องส่งอะไร" : "ไม่มีของค้างส่ง"}</span>
-          </button>
-        </div>
-      </section>
-
-      {/* v139: "สินค้า & โปร" กับ "สรุปผลร้านค้า" เป็นการ์ดขนาดเท่ากัน วางคู่กัน 2 คอลัมน์ ไอคอนกรอบแบบเดียวกัน */}
-      <div className="shop-menu-grid is-two" role="tablist" aria-label="จัดการร้าน">
-        {[
-          { key: "inventory", icon: "box", label: "สินค้า & โปร", count: `${products.length} ชิ้น`, badge: 0 },
-          { key: "insights", icon: "chart", label: "สรุปผลร้านค้า", count: unreadComments > 0 ? `คอมเมนต์ครูใหม่ ${unreadComments}` : "ยอดขาย กำไร คอมเมนต์ครู", badge: unreadComments },
-        ].map((item) => (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            className={"shop-menu-card" + (tab === item.key ? " is-active" : "")}
-            onClick={() => selectTab(item.key)}
-            key={item.key}
-          >
-            <span className="shop-menu-ico" aria-hidden="true">
-              <Icon name={item.icon} size={19} />
-              {item.badge > 0 && <b className="shop-menu-badge tabular">{item.badge}</b>}
-            </span>
-            <strong>{item.label}</strong>
-            <small className="tabular">{item.count}</small>
-          </button>
-        ))}
-      </div>
-
-      {/* Block 4: tab content (ออเดอร์เป็นหน้าแยกแล้ว เหลือสินค้า & โปร) */}
-      {tab === "inventory" && <ProductsTab shop={shop} onAddProduct={addProduct} />}
     </div>
   );
 }

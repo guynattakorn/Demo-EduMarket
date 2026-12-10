@@ -589,23 +589,49 @@ function liveRoundOf(state, product) {
     };
   return { round: { ...buildDefaultRoundFromProduct(product, 1), id: `live-${product.id}`, status: "active", startedAt: null, archivedOrders: null, funnel: null }, saved: false };
 }
-function productMoney(state, product) {
-  const m = deriveRoundMetrics(state, liveRoundOf(state, product).round, product);
-  const r = (n) => Math.round(Number(n) * 100) / 100;
-  const income = r(Number(m.revenue) || 0);
-  const sold = Number(m.soldQty) || 0;
+function roundWindows(state, product) {
+  if (!product) return [];
+  const rounds = roundsOf(state, product);
+  if (!rounds.length) return [liveRoundOf(state, product).round];
+  return rounds.map((r, i) => {
+    const last = i === rounds.length - 1;
+    return {
+      ...r,
+      startedAt: i === 0 ? null : r.startedAt || null,
+      closedAt: last ? null : new Date(Date.parse(rounds[i + 1].startedAt) - 1).toISOString(),
+      status: last ? "active" : "closed",
+      archivedOrders: null,
+      funnel: null,
+      price: last && hasValue(product.price) ? Number(product.price) : r.price
+    };
+  });
+}
+function roundCost(m) {
+  if (m.costIsActual && hasValue(m.totalCost)) return { actual: Number(m.totalCost), variable: 0, fixed: 0 };
   const V = m.cost?.variablePerUnit;
   const F = m.cost?.fixedCost;
-  const base = { id: product.id, name: product.name, income, sold, unit: m.unit, price: m.price, beUnits: m.cost?.breakEvenUnits ?? null, beStatus: m.cost?.breakEvenStatus || "missing" };
-  if (m.costIsActual && hasValue(m.totalCost)) {
-    const cost2 = r(m.totalCost);
-    return { ...base, cost: cost2, variable: null, fixed: null, costIsActual: true, net: r(income - cost2) };
+  if (!hasValue(V) || !hasValue(F)) return null;
+  return { actual: 0, variable: Number(V) * (Number(m.soldQty) || 0), fixed: Number(F) };
+}
+function productMoney(state, product) {
+  const r = (n) => Math.round(Number(n) * 100) / 100;
+  const wins = roundWindows(state, product);
+  const ms = wins.map((w) => deriveRoundMetrics(state, w, product));
+  const last = ms[ms.length - 1];
+  const income = r(ms.reduce((s, m) => s + (Number(m.revenue) || 0), 0));
+  const sold = ms.reduce((s, m) => s + (Number(m.soldQty) || 0), 0);
+  const base = { id: product.id, name: product.name, income, sold, unit: last.unit, price: last.price, beUnits: last.cost?.breakEvenUnits ?? null, beStatus: last.cost?.breakEvenStatus || "missing", rounds: wins.length };
+  let variable = 0, fixed = 0, actual = 0, actualRounds = 0;
+  for (const m of ms) {
+    const c = roundCost(m);
+    if (!c) return { ...base, cost: null, variable: null, fixed: null, actual: null, costIsActual: false, net: null };
+    variable += c.variable;
+    fixed += c.fixed;
+    actual += c.actual;
+    if (c.actual) actualRounds += 1;
   }
-  if (!hasValue(V) || !hasValue(F)) return { ...base, cost: null, variable: null, fixed: null, costIsActual: false, net: null };
-  const variable = r(Number(V) * sold);
-  const fixed = r(F);
-  const cost = r(variable + fixed);
-  return { ...base, cost, variable, fixed, costIsActual: false, net: r(income - cost) };
+  const cost = r(variable + fixed + actual);
+  return { ...base, cost, variable: r(variable), fixed: r(fixed), actual: r(actual), costIsActual: actualRounds === ms.length, net: r(income - cost) };
 }
 function shopMoney(state, shop) {
   const rows = [];
@@ -619,7 +645,7 @@ function shopMoney(state, shop) {
   const cost = Math.round(rows.reduce((s, r) => s + r.cost, 0) * 100) / 100;
   const variable = Math.round(rows.reduce((s, r) => s + (r.variable || 0), 0) * 100) / 100;
   const fixed = Math.round(rows.reduce((s, r) => s + (r.fixed || 0), 0) * 100) / 100;
-  const actual = Math.round(rows.filter((r) => r.costIsActual).reduce((s, r) => s + r.cost, 0) * 100) / 100;
+  const actual = Math.round(rows.reduce((s, r) => s + (r.actual || 0), 0) * 100) / 100;
   const net = Math.round((income - cost) * 100) / 100;
   const margin = income > 0 ? Math.round(net / income * 1e3) / 10 : null;
   return { rows, missing, income, cost, variable, fixed, actual, net, margin };

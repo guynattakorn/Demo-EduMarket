@@ -104,30 +104,24 @@ function buildFallbackCoach(payload, fallbackReason) {
   const profit = payload.financial?.netProfit;
   const matchScore = payload.audienceCheck?.matchScore;
 
-  const strengths =
-    payload.saleMode === 'preorder'
-      ? `รูปแบบ${mode}ของ "${name}" ช่วยคุมต้นทุนได้ดี (สั่ง ${ordered} ${unit}, ส่งมอบแล้ว ${sold} ${unit})${
-          be !== null && be !== undefined && sold >= be ? ` ผ่านจุดคุ้มทุน ${be} ${unit} แล้ว` : ''
-        }${matchScore ? ` และตรงกลุ่มเป้าหมายหลักถึง ${matchScore}%` : ''}`
-      : `ตั้งราคา ${price ?? '-'} บาท/${unit} ทำให้ปิดการขายได้ ${ordered} ${unit} (ส่งมอบแล้ว ${sold} ${unit})${
-          target && ordered >= target ? ` ถึงเป้าที่ตั้งไว้ ${target} ${unit}` : ''
-        }${matchScore ? ` โดยตรงกลุ่มเป้าหมายหลัก ${matchScore}%` : ''}`;
+  // v140: ทุกประโยคต้องมาจากตัวเลขที่ส่งมา ไม่มีคำชมสำเร็จรูป
+  const strengthParts = [];
+  if (sold > 0) strengthParts.push(`"${name}" ส่งมอบแล้ว ${sold} ${unit} จากที่สั่ง ${ordered} ${unit}`);
+  if (sold > 0 && be !== null && be !== undefined && sold >= be) strengthParts.push(`ผ่านจุดคุ้มทุน ${be} ${unit} แล้ว`);
+  if (profit !== null && profit !== undefined && profit > 0) strengthParts.push(`กำไรตอนนี้ ${profit} บาท`);
+  if (target && ordered >= target) strengthParts.push(`ยอดสั่งถึงเป้า ${target} ${unit}`);
+  if (matchScore) strengthParts.push(`ตรงกลุ่มเป้าหมายหลัก ${matchScore}%`);
+  const strengths = strengthParts.length ? strengthParts.join(' ') : `"${name}" ยังไม่มีของที่ส่งมอบ จึงยังบอกจุดแข็งจากตัวเลขไม่ได้`;
 
-  const leftoverEst = actualQty !== null && actualQty !== undefined ? Math.max(0, actualQty - ordered) : null;
+  const leftover = payload.leftover;
   const watchouts =
-    payload.saleMode === 'preorder'
-      ? `ยังมีโควตาเหลือ ${leftoverEst ?? '-'} ${unit} จากเพดาน ${actualQty ?? '-'} ${unit} และควรจับตาคอขวด "${
-          payload.plan?.bottleneck || 'ขั้นตอนการผลิต'
-        }" ก่อนขยายเพดานรับจองในรอบถัดไป`
-      : `${
-          leftoverEst > 0
-            ? `เตรียมขาย ${actualQty} ${unit} แต่สั่งจริง ${ordered} ${unit} อาจมีของเหลือ ${leftoverEst} ${unit} ท้ายรอบ`
-            : `ยอดสั่งจริงใกล้เต็มจำนวนที่เตรียมไว้ (${actualQty ?? '-'} ${unit}) ระวังเสียโอกาสขายถ้ามีลูกค้ามาเพิ่ม`
-        }${
-          payload.actuals?.actualTotalCost === null
-            ? ' และยังไม่ได้บันทึกต้นทุนจ่ายจริงทั้งหมด'
-            : ''
-        }`;
+    leftover === null || leftover === undefined
+      ? `ยังไม่มีจำนวนที่เตรียมไว้ในแผน (${mode}) จึงยังเทียบไม่ได้ว่าของพอหรือเหลือ`
+      : leftover > 0
+        ? payload.saleMode === 'preorder'
+          ? `ยังรับจองได้อีก ${leftover} ${unit} จากที่เปิดรับ ${actualQty ?? '-'} ${unit}`
+          : `เตรียมไว้ ${actualQty ?? '-'} ${unit} แต่สั่งในรอบนี้ ${Number(actualQty) - leftover} ${unit} อาจเหลือ ${leftover} ${unit}`
+        : `ยอดสั่งในรอบนี้เต็มจำนวนที่เตรียมไว้ (${actualQty ?? '-'} ${unit}) ถ้ามีคนมาถามเพิ่ม ลองจดไว้ใช้วางแผนรอบหน้า`;
 
   const latestExp = Array.isArray(payload.experiments) && payload.experiments.length > 0 ? payload.experiments[0] : null;
   const expSummary = latestExp
@@ -136,9 +130,7 @@ function buildFallbackCoach(payload, fallbackReason) {
 
   const advice =
     payload.saleMode === 'preorder'
-      ? `เพิ่มภาพตัวอย่างชิ้นงานจริงในโพสต์แรกเพื่อดันอัตราคนทักแชท และวางแผนลดเวลาขั้นตอน "${
-          payload.plan?.bottleneck || 'การเตรียมสินค้า'
-        }"${expSummary}`
+      ? `เพิ่มภาพตัวอย่างชิ้นงานจริงในโพสต์แรกเพื่อให้คนทักแชทมากขึ้น${payload.plan?.bottleneck ? ` และวางแผนลดเวลาขั้นตอน "${payload.plan.bottleneck}"` : ''}${expSummary}`
       : `โพสต์แจ้งจำนวนคงเหลือพร้อมรูปสินค้าจริงช่วงก่อนพักเบรก/หลังเลิกเรียน เพื่อปิดยอดส่วนที่เหลือให้ครบ${
           profit !== null && profit !== undefined ? ` (กำไรปัจจุบัน ${profit >= 0 ? '+' : ''}${profit} บาท)` : ''
         }${expSummary}`;

@@ -827,6 +827,13 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,#app::-webkit-scrollbar,.scr::-w
 .cal-d.is-start.is-end.in-open{background:transparent}
 .cal-d.is-ship{border-radius:0}
 .cal-d:not(.in-open):not(.in-prep):not(.is-start):not(.is-end):not(.is-ship){border-radius:10px!important}
+/* v140: ตัวเลขวันที่อยู่กลางช่องเสมอ (ปุ่มทั่วไปชิดซ้าย ทำให้ตัวเลขโดนวงวันเริ่ม/ปิดจองบังครึ่งหนึ่ง) */
+.cal-d{display:grid;place-items:center;padding:0;text-align:center;font-variant-numeric:tabular-nums;line-height:1}
+.cal-d.in-open.row-s:not(.is-start),.cal-d.in-prep.row-s{border-radius:10px 0 0 10px!important}
+.cal-d.in-open.row-e:not(.is-end),.cal-d.in-prep.row-e{border-radius:0 10px 10px 0!important}
+.cal-d.in-open.row-s.row-e:not(.is-start):not(.is-end),.cal-d.in-prep.row-s.row-e{border-radius:10px!important}
+.cal-d.in-open:not(.is-start):not(.is-end){color:#4c1d95}
+.cal-d.in-prep{color:#7c4a03}
 
 /* ---------- v139: แถบขั้น 6 ขีด (กดกระโดดได้) · ปุ่มย้อนกลับข้างปุ่มต่อไป · ดูตัวอย่างหน้าตลาดนัด/หน้าร้านค้า ---------- */
 .dashes{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;padding:2px 14px 8px}
@@ -855,3 +862,19 @@ html::-webkit-scrollbar,body::-webkit-scrollbar,#app::-webkit-scrollbar,.scr::-w
 .pv-card.is-ghost .pv-b i{display:block;height:9px;border-radius:5px;background:var(--s2);margin:4px 0}
 .pv-card.is-ghost .pv-b i:nth-child(2){width:60%}.pv-card.is-ghost .pv-b i:nth-child(3){width:40%}
 .pv-shophead{display:flex;align-items:center;gap:6px;margin:0 0 8px;font-size:13.5px;font-weight:600;color:var(--ink-2,#344054)}
+
+/* v141 หน้าประกาศ: โปรโมชัน (ไม่ใส่ก็ได้) */
+.pr-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 12px}
+.pr-pick{display:grid;align-content:center;justify-items:center;gap:2px;min-height:60px;padding:8px 6px;border:1.5px solid #e3e6ea;border-radius:14px;background:#fff;font:inherit;color:var(--ink);text-align:center;cursor:pointer;transition:transform .15s,border-color .15s,background .15s}
+.pr-pick b{font-size:14.5px;font-weight:700}
+.pr-pick small{font-size:12px;color:#6b7280;line-height:1.3}
+.pr-pick:active{transform:scale(.97)}
+.pr-pick.on{border-color:var(--lime-ink);background:var(--lime-soft)}
+.pr-form{display:grid;gap:8px;padding:12px;border-radius:14px;background:#f7f8fa;margin-bottom:6px}
+.pr-val{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px;align-items:center}
+.pr-val .seg{margin:0}
+.pr-val .fld{margin:0}
+.pr-note{margin:0;font-size:13.5px;color:#6b7280}
+.pr-note.ok{color:var(--lime-ink);font-weight:600}
+.pr-note.bad{color:#b42318;font-weight:600}
+.pr-old{color:#9ca3af;font-weight:500;margin-right:2px}

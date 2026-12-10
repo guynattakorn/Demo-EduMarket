@@ -302,6 +302,10 @@ function preCal() {
     if (iso === d.dStart) cls.push('is-start');
     if (iso === d.dEnd) cls.push('is-end');
     if (iso === d.dShip) cls.push('is-ship');
+    /* ช่วงวันที่ข้ามสัปดาห์: ปิดหัวท้ายแถบให้โค้งตรงขอบแถว */
+    const col = (first + dd - 1) % 7;
+    if (col === 0 || dd === 1) cls.push('row-s');
+    if (col === 6 || dd === nDays) cls.push('row-e');
     const off = iso < minFor;
     cells += `<button type="button" class="cal-d ${cls.join(' ')}" ${off ? 'disabled' : `data-set="${slotKey}" data-v="${iso}"`} aria-label="${dd} ${TH_MF[m - 1]}">${dd}</button>`;
   }
@@ -355,17 +359,57 @@ function listing() {
   const when = d.mode === 'pre' && p.pickDay ? (d.dStart && d.dShip ? `รับจอง ${dTxt(d.dStart)} – ${dTxt(d.dEnd)} ส่งของ ${dTxt(d.dShip)}` : `รับจอง ${p.open} วัน นัดรับวันที่ ${p.pickDay} นับจากวันลงขาย`) : '';
   return `<div class="listing"><div class="ls-img">${d.img ? `<img src="${d.img}" alt="">` : I('img', 40, 1.4)}${d.mode ? `<span class="ls-badge ${d.mode}">${d.mode === 'pre' ? 'พรีออเดอร์' : 'พร้อมส่ง'}</span>` : ''}</div><div class="ls-b">
     ${d.cat ? `<p class="ls-cat">${esc(d.cat)}</p>` : ''}<h3>${d.name.trim() ? esc(d.name.trim()) : '<span class="muted">ชื่อสินค้า</span>'}</h3>
-    <p class="ls-price">${p.P != null ? `${fmt(p.P)} บาท` : '<span class="muted">ยังไม่ได้ตั้งราคา</span>'}</p>
+    <p class="ls-price">${priceHtml()}</p>
+    ${(() => { const c = promoCalc(); return c && !c.err && c.type === 'voucher' ? `<p class="ls-meta">${I('tag', 16)}<span>${esc(c.title)}</span></p>` : ''; })()}
     ${when ? `<p class="ls-meta">${I('cal', 16)}<span>${when}</span></p>` : ''}
     ${d.mode === 'pre' && p.qP != null ? `<p class="ls-meta">${I('clip', 16)}<span>รับจองสูงสุด ${p.qP} ชิ้น</span></p>` : ''}
     ${d.desc.trim() ? `<p class="ls-desc">${esc(d.desc.trim())}</p>` : ''}</div></div>`;
+}
+/* v141: โปรโมชันในขั้นหน้าประกาศ · คิดราคาหลังลดแบบเดียวกับแอป (lib/pricing.js unitDiscount) */
+function promoCalc() {
+  const d = S.d, p = plan();
+  if (!d.promo || d.promo === 'none') return null;
+  const val = num(d.prVal), min = Math.round(num(d.prMin) || 0), pct = d.prUnit === 'percent';
+  const valTxt = val > 0 ? (pct ? `ลด ${fmt(val)}%` : `ลด ${fmt(val)} บาท`) : '';
+  const off = val > 0 && p.P != null ? Math.min(p.P, pct ? r2((p.P * val) / 100) : val) : null;
+  const after = off != null ? r2(p.P - off) : null;
+  const err = !(val > 0) ? 'ใส่ว่าจะลดเท่าไร' : pct && val > 100 ? 'ลดเกิน 100% ไม่ได้' : d.promo === 'voucher' && min < 2 ? 'ซื้อครบอย่างน้อย 2 ชิ้น' : '';
+  const loss = !err && d.promo === 'discount' && after != null && p.V != null && after < p.V;
+  const title = d.promo === 'voucher' ? `ซื้อครบ ${min || '...'} ชิ้น ${valTxt}` : `${valTxt} สินค้าที่ร่วมรายการ`;
+  return { type: d.promo, val, min, pct, valTxt, after, err, loss, title };
+}
+function promoBox() {
+  const d = S.d, c = promoCalc(), p = plan();
+  const pick = (k, t, s2) => `<button type="button" class="pr-pick ${(d.promo || 'none') === k ? 'on' : ''}" data-set="d.promo" data-v="${k}" aria-pressed="${(d.promo || 'none') === k}"><b>${t}</b>${s2 ? `<small>${s2}</small>` : ''}</button>`;
+  return `<span class="fl" data-anchor="promo">โปรโมชัน<small>ไม่ใส่ก็ได้ เพิ่มหรือแก้ทีหลังได้ที่ร้านของฉัน</small></span>
+    <div class="pr-picks">${pick('none', 'ไม่มีโปร')}${pick('discount', 'ส่วนลดสินค้า', 'ลดราคาชิ้นนี้')}${pick('voucher', 'ซื้อครบลด', 'ครบกี่ชิ้น ลดให้เอง')}</div>
+    ${c ? `<div class="pr-form">
+      ${c.type === 'voucher' ? field('d.prMin', 'ซื้อครบกี่ชิ้น', { int: true, ph: 'เช่น 3', suf: 'ชิ้น' }) : ''}
+      <span class="fl">ลดเท่าไร</span>
+      <div class="pr-val">${seg('d.prUnit', [['amount', 'บาท'], ['percent', '%']])}${field('d.prVal', '', { ph: d.prUnit === 'percent' ? 'เช่น 10' : 'เช่น 5', suf: d.prUnit === 'percent' ? '%' : 'บาท' })}</div>
+      ${P('promo-note', promoNote())}
+    </div>` : ''}`;
+}
+function promoNote() {
+  const c = promoCalc(), p = plan();
+  if (!c) return '';
+  if (c.err) return `<p class="pr-note">${c.err}</p>`;
+  if (c.type === 'voucher') return `<p class="pr-note ok">${esc(c.title)} ลดให้เองตอนลูกค้าสั่ง ขึ้นในโพสต์ทุกชิ้นของร้าน</p>`;
+  if (c.after == null) return '<p class="pr-note">ใส่ราคาขายในขั้นที่ 3 ก่อน จะเห็นราคาหลังลด</p>';
+  return `<p class="pr-note ${c.loss ? 'bad' : 'ok'}">ราคาหลังลด ${fmt(c.after)} บาท${c.loss ? ` ต่ำกว่าต้นทุนต่อชิ้น ${fmt(p.V)} บาท ขายชิ้นละขาดทุน ${fmt(r2(p.V - c.after))} บาท` : ''}</p>`;
+}
+function priceHtml(cls) {
+  const p = plan(), c = promoCalc();
+  if (p.P == null) return '<span class="muted">ยังไม่ได้ตั้งราคา</span>';
+  if (c && !c.err && c.type === 'discount' && c.after != null && c.after < p.P) return `<s class="pr-old">${fmt(p.P)}</s> ${fmt(c.after)} บาท`;
+  return `${fmt(p.P)} บาท`;
 }
 /* v139: ดูตัวอย่างได้ 2 แบบ: หน้าตลาดนัด (การ์ดเล็กในตาราง) · หน้าร้านค้า (โพสต์เต็มในร้าน) */
 function marketCard() {
   const d = S.d, p = plan();
   return `<div class="pv-grid"><div class="pv-card"><div class="pv-img">${d.img ? `<img src="${d.img}" alt="">` : I('img', 34, 1.4)}${d.mode ? `<span class="ls-badge ${d.mode}">${d.mode === 'pre' ? 'พรีออเดอร์' : 'พร้อมส่ง'}</span>` : ''}</div>
     <div class="pv-b"><p class="pv-name">${d.name.trim() ? esc(d.name.trim()) : '<span class="muted">ชื่อสินค้า</span>'}</p>${SHOP() ? `<p class="pv-shop">${esc(SHOP())}</p>` : ''}
-    <p class="pv-price">${p.P != null ? `${fmt(p.P)} บาท` : '<span class="muted">ยังไม่ได้ตั้งราคา</span>'}</p></div></div>
+    <p class="pv-price">${priceHtml()}</p></div></div>
     <div class="pv-card is-ghost" aria-hidden="true"><div class="pv-img"></div><div class="pv-b"><i></i><i></i><i></i></div></div></div>`;
 }
 function preview() {
@@ -384,6 +428,7 @@ function sAd() {
       ${P('ph', `<div class="photos">${d.imgs.map((src, i) => `<div class="ph-t${i === 0 ? ' is-cover' : ''}"><button type="button" class="ph-img" data-imgcover="${i}" aria-label="${i === 0 ? 'รูปหลัก' : 'ตั้งเป็นรูปหลัก'}"><img src="${src}" alt=""></button>${i === 0 ? '<span class="ph-cover">รูปหลัก</span>' : ''}<button type="button" class="ph-x" data-imgdel="${i}" aria-label="ลบรูปนี้">×</button></div>`).join('')}${d.imgs.length < MAXIMG ? `<label class="ph-add">${I('img', 22, 1.5)}<span>${d.imgs.length ? 'เพิ่มรูป' : 'เลือกรูป'}</span><input type="file" accept="image/*" multiple data-img></label>` : ''}</div>`)}
       <span class="fl" data-anchor="cat">หมวดสินค้า</span><div class="chips">${CATS.map((t) => `<button type="button" class="chip ${d.cat === t ? 'on' : ''}" data-set="d.cat" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       ${field('d.desc', 'รายละเอียดสินค้า', { area: true, ph: 'เช่น ทำใหม่ทุกเช้า ใช้เนยแท้ ถุงละ 3 ชิ้น', max: 300 })}
+      ${promoBox()}
     </div>
     <p class="mh">คนซื้อจะเห็นแบบนี้</p>${P('listing', preview())}`)}</div>`;
 }
@@ -403,11 +448,15 @@ function missing() {
   if (!d.img) m.push(['s-ad', 'รูปสินค้า', '[data-anchor="img"]']);
   if (!CATS.includes(d.cat)) m.push(['s-ad', 'หมวดสินค้า', '[data-anchor="cat"]']);
   if (!d.desc.trim()) m.push(['s-ad', 'รายละเอียด', '[data-k="d.desc"]']);
+  const pc = promoCalc();
+  if (pc && pc.err) m.push(['s-ad', 'โปรโมชัน (หรือเลือกไม่มีโปร)', '[data-anchor="promo"]']);
   return m;
 }
 function problems() {
   const d = S.d, p = plan(), out = [];
   if (cellsOf(d.name) > NAME_CELLS) out.push(['s-ad', `ชื่อสินค้ายาวเกิน ${NAME_CELLS} ตัวอักษร ในตลาดนัดจะถูกตัดเป็น …`, '[data-k="d.name"]']);
+  const pc = promoCalc();
+  if (pc && pc.loss) out.push(['s-ad', `ราคาหลังลด ${fmt(pc.after)} บาท ต่ำกว่าต้นทุนต่อชิ้น`, '[data-anchor="promo"]']);
   if (p.be && p.be.none) out.push(['s-price', 'ราคาไม่สูงกว่าต้นทุนต่อชิ้น ขายเท่าไรก็ไม่คืนทุน', '[data-k="d.price"]']);
   if (d.mode === 'pre') {
     if (p.qP != null && p.be && !p.be.none && p.qP < p.be.units) out.push(['s-qty', `มีคนจองเต็มก็ยังไม่คืนทุน (ต้องขายได้ ${p.be.units} ชิ้น)`, '[data-k="d.qtyP"]']);
@@ -420,7 +469,7 @@ function sReview() {
   if (d.published) {
     /* v81: สินค้าที่ลงใหม่รอแอดมินตรวจก่อนขึ้นตลาดนัด */
     const wait = HOST && d.published.review === 'pending';
-    return `<section class="card done"><span class="done-t">${I('check', 30, 2.6)}</span><h1 class="t">${wait ? 'ส่งให้แอดมินตรวจแล้ว' : 'ลงขายแล้ว'}</h1><p>${!HOST ? 'นี่คือหน้าประกาศที่คนอื่นจะเห็นในแอป' : wait ? `แอดมินจะตรวจหน้าประกาศนี้ก่อน พออนุมัติแล้วสินค้าจะขึ้นตลาดนัดเอง${HOST.shopName ? ` ในร้าน ${esc(HOST.shopName)}` : ''} ดูสถานะได้ที่ร้านของฉัน แท็บสินค้าและโปรโมชัน` : `สินค้าขึ้นขายในตลาดนัดแล้ว${HOST.shopName ? ` ในร้าน ${esc(HOST.shopName)}` : ''} นี่คือหน้าประกาศที่คนอื่นจะเห็น`}</p></section>${listing()}
+    return `<section class="card done"><span class="done-t">${I('check', 30, 2.6)}</span><h1 class="t">${wait ? 'ส่งให้แอดมินตรวจแล้ว' : 'ลงขายแล้ว'}</h1><p>${!HOST ? 'นี่คือหน้าประกาศที่คนอื่นจะเห็นในแอป' : wait ? `แอดมินจะตรวจหน้าประกาศนี้ก่อน พออนุมัติแล้วสินค้าจะขึ้นตลาดนัดเอง${HOST.shopName ? ` ในร้าน ${esc(HOST.shopName)}` : ''} ดูสถานะได้ที่ร้านของฉัน แท็บสินค้าและโปรโมชัน` : `สินค้าขึ้นขายในตลาดนัดแล้ว${HOST.shopName ? ` ในร้าน ${esc(HOST.shopName)}` : ''} นี่คือหน้าประกาศที่คนอื่นจะเห็น`}</p></section>${P('listing', preview())}
       ${HOST ? `<div class="nextup">${art('loop', 't-lime', 'sm2')}<div><b>ต่อไป: ขายจริง แล้วกลับมาดูผล</b><p>เมื่อมีคนเข้ามาดูและสั่งซื้อ หน้า "ร้านของฉัน" จะเทียบผลของเรากับร้านอื่นในตลาด บอกสาเหตุที่เป็นไปได้ และแนะนำสิ่งที่ควรลองในรอบถัดไป</p></div></div>` : '<p class="hint">ต้นแบบนี้เก็บข้อมูลไว้ในเครื่องนี้เท่านั้น ยังไม่ได้ส่งขึ้นระบบจริง</p>'}`;
   }
   const miss = missing(), prob = problems(), sel = (t) => (miss.find((x) => x[1] === t) || [])[2];
@@ -431,13 +480,13 @@ function sReview() {
   g.push(grp('ต้นทุนและราคา', `${row('ต้นทุนต่อชิ้น', p.V != null ? bt(p.V) : '', 's-cost')}${row('ต้นทุนครั้งเดียว', p.V != null ? (p.F ? bt(p.F) : 'ไม่มี') : '', 's-cost', 'ต้นทุนต่อชิ้น')}${row('ราคา', p.P != null ? bt(p.P) : '', 's-price', 'ราคาขาย')}${row('คืนทุนเมื่อ', p.be ? beText(p.be) : '', 's-price', 'ราคาขาย')}`));
   if (d.mode === 'pre') g.push(grp('การรับจอง', `${row('เปิดรับจอง', p.openOk ? `${p.open} วัน` : '', 's-qty', 'จำนวนวันที่เปิดรับจอง')}${row('เตรียมของ', p.daysOk ? `${p.days} วัน` : '', 's-qty', 'จำนวนวันที่ใช้เตรียมของ')}${row('นัดรับของ', p.pickDay ? `วันที่ ${p.pickDay} นับจากวันที่อนุมัติ` : '', 's-qty', p.openOk ? 'จำนวนวันที่ใช้เตรียมของ' : 'จำนวนวันที่เปิดรับจอง')}${row('รับจองสูงสุด', p.qP != null ? `${p.qP} ชิ้น` : 'ไม่จำกัด', 's-qty')}`));
   else g.push(grp('จำนวนที่จะทำ', `${row('จะทำ', p.qR != null ? `${p.qR} ชิ้น` : '', 's-qty', d.mode ? 'จำนวนที่จะทำ' : 'วิธีขาย')}${row('เงินที่ต้องเตรียม', p.qR != null && p.V != null ? bt(r2(p.V * p.qR + p.F)) : '', 's-qty', 'จำนวนที่จะทำ')}`));
-  g.push(grp('หน้าประกาศ', `${row('ชื่อสินค้า', d.name.trim(), 's-ad')}${row('รูป', d.imgs.length ? `${d.imgs.length} รูป` : '', 's-ad', 'รูปสินค้า')}${row('หมวด', d.cat || '', 's-ad', 'หมวดสินค้า')}${row('รายละเอียด', d.desc.trim() ? 'ใส่แล้ว' : '', 's-ad')}`));
+  g.push(grp('หน้าประกาศ', `${row('ชื่อสินค้า', d.name.trim(), 's-ad')}${row('รูป', d.imgs.length ? `${d.imgs.length} รูป` : '', 's-ad', 'รูปสินค้า')}${row('หมวด', d.cat || '', 's-ad', 'หมวดสินค้า')}${row('รายละเอียด', d.desc.trim() ? 'ใส่แล้ว' : '', 's-ad')}${d.promo && d.promo !== 'none' ? row('โปรโมชัน', promoCalc() && !promoCalc().err ? promoCalc().title : '', 's-ad') : ''}`));
   const iss = (cls, go, t, s) => `<button type="button" class="rv iss ${cls}" ${jump(go, s)}>${I('alert', 18)}<span class="rv-v">${esc(t)}</span><span class="rv-go">ไปใส่</span>${I('chev', 18)}</button>`;
   const head = miss.length
     ? `<div class="rv-sum bad">${I('alert', 20)}<p><b>ยังลงขายไม่ได้ ขาดอีก ${miss.length} อย่าง</b>แตะแต่ละข้อเพื่อกระโดดไปใส่ แล้วกด "กลับไปหน้าตรวจแผน"</p></div><section class="card list">${miss.map(([go, t, s]) => iss('req', go, t, s)).join('')}</section>`
     : `<div class="rv-sum ok">${I('done', 20)}<p><b>ใส่ครบทุกอย่างแล้ว</b>${prob.length ? 'ลงขายได้ แต่ยังมีตัวเลขที่ควรแก้' : 'ตัวเลขไม่ขัดกัน พร้อมลงขาย'}</p></div>`;
   const probs = prob.length ? `<h2 class="sec">ตัวเลขที่ยังขัดกัน<small>ลงขายได้ แต่ควรแก้ก่อน</small></h2><section class="card list">${prob.map(([go, t, s]) => iss('bad', go, t, s)).join('')}</section>` : '';
-  return `${storyCard()}${head}${probs}${g.join('')}<h2 class="sec">หน้าประกาศที่คนจะเห็น</h2>${listing()}`;
+  return `${storyCard()}${head}${probs}${g.join('')}<h2 class="sec">หน้าประกาศที่คนจะเห็น</h2>${P('listing', preview())}`;
 }
 
 /* ---------- ส่งแผนให้แอป EduMarket ตอนกด "ลงขาย" ---------- */
@@ -460,5 +509,6 @@ function exportPlan() {
     openDate: d.mode === 'pre' && d.dStart ? d.dStart : null,
     pickupDate: d.mode === 'pre' && d.dShip ? d.dShip : null, closeDate: d.mode === 'pre' && d.dEnd ? d.dEnd : null, openDays: d.mode === 'pre' ? p.open : null, prepDays: d.mode === 'pre' ? p.days : null,
     image: d.img || '', images: d.imgs.slice(), category: d.cat, description: d.desc.trim(),
+    promo: (() => { const c = promoCalc(); return c && !c.err ? { id: d.promoId || null, type: c.type, discountType: c.pct ? 'percent' : 'amount', value: c.val, minQty: c.type === 'voucher' ? c.min : 0, title: c.title } : null; })(),
   };
 }

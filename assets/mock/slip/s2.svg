@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 420" width="300" height="420">
+<rect width="300" height="420" rx="22" fill="#fce7f3"/>
+<rect x="14" y="14" width="272" height="392" rx="18" fill="#fff"/>
+<circle cx="150" cy="78" r="30" fill="#16a34a"/><path d="M136 78l10 10 19-21" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="150" y="140" text-anchor="middle" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="19" font-weight="700" fill="#111827">โอนเงินสำเร็จ</text>
+<text x="150" y="162" text-anchor="middle" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="12" fill="#6b7280">สลิปตัวอย่างในแอป EduMarket</text>
+<line x1="38" y1="186" x2="262" y2="186" stroke="#f1f5f9" stroke-width="2"/>
+<text x="38" y="216" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="12" fill="#6b7280">ไปยัง</text>
+<text x="38" y="238" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="15" font-weight="600" fill="#111827">ฟ้าทำเอง</text>
+<text x="38" y="258" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="12" fill="#be185d">พร้อมเพย์ · บัญชีทดลอง</text>
+<text x="38" y="292" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="12" fill="#6b7280">จาก</text>
+<text x="38" y="314" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="15" font-weight="600" fill="#111827">ผู้ซื้อในแอป</text>
+<rect x="38" y="342" width="224" height="40" rx="10" fill="#fef2f2"/>
+<text x="150" y="367" text-anchor="middle" font-family="Sukhumvit Set, Thonburi, 'Noto Sans Thai', sans-serif" font-size="12.5" fill="#b91c1c">ไม่ใช่หลักฐานการโอนเงินจริง</text>
+</svg>

@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Q } from "../state/context.js";
 import { Button, Icon } from "./ui.jsx";
-import { MISSING_LABEL, deriveRoundMetrics, fmtUnit, hasValue } from "../lib/learning-loop.js";
+import { MISSING_LABEL, deriveRoundMetrics, fmtUnit, hasValue, lineRevenue } from "../lib/learning-loop.js";
 import { liveRoundOf, roundLines } from "../lib/loop-data.js";
 import { LoopHead, baht, signedBaht } from "./LoopUI.jsx";
 
@@ -170,14 +170,16 @@ export function useRoundData(shop, product) {
   }, [data, shop, product]);
 }
 
-/** v111: ยอดขายของทั้งร้านจากแหล่งเดียวกับหน้าสรุปผล (deriveRoundMetrics ของรอบที่ขายอยู่ ทุกสินค้า รวมที่ยังไม่กรอกต้นทุน) */
+/** v140: ยอดขายสะสมของร้าน = ทุกออเดอร์ที่ส่งของแล้ว (รวมสินค้าที่ลบไปแล้ว) หักส่วนลดแบบเดียวกับกราฟยอดขาย */
 export function shopSales(data, shop) {
   let revenue = 0;
   let sold = 0;
-  for (const p of (data.products || []).filter((x) => x.shopId === shop.id)) {
-    const m = deriveRoundMetrics(data, liveRoundOf(data, p).round, p);
-    revenue += Number(m.revenue) || 0;
-    sold += Number(m.soldQty) || 0;
+  for (const o of data.orders || []) {
+    if (o.shopId !== shop.id || o.status !== "delivered") continue;
+    for (const it of o.items || []) {
+      revenue += lineRevenue(o, it);
+      sold += Number(it.qty) || 0;
+    }
   }
   return { revenue: Math.round(revenue * 100) / 100, sold };
 }
@@ -238,7 +240,10 @@ export function AiBlock({ shop, product, d, extra = {}, readOnly = false }) {
     productName: product.name,
     saleMode: round.saleMode,
     unitLabel: m.unit,
-    plan: { price: m.price, expectedDemand: m.targetSales, preparedQty: round.readyPlan?.preparedQty ?? null, bookingCap: round.preorderPlan?.bookingCap ?? null, targetAudience: round.targetAudience || null },
+    // v140: ไม่มีแผนที่บันทึกไว้ = ส่ง null (ไม่เดาจากสต็อก)
+    plan: d.saved
+      ? { price: m.price, expectedDemand: round.saleMode === "preorder" ? null : m.targetSales, preparedQty: round.readyPlan?.preparedQty ?? null, bookingCap: round.preorderPlan?.bookingCap ?? null, targetAudience: round.targetAudience || null }
+      : { price: m.price, expectedDemand: null, preparedQty: null, bookingCap: null, targetAudience: null },
     cost: { variablePerUnit: m.cost.variablePerUnit, fixedCost: m.cost.fixedCost, contributionPerUnit: m.cost.contributionPerUnit, breakEvenUnits: m.breakEvenQty, costsChecked: m.cost.costsChecked },
     orders: { orderedUnits: m.orderedQty, deliveredUnits: m.soldQty, pendingUnits: m.orders.pendingUnits, deliveredRevenue: m.revenue, orderCount: m.orders.orderCount },
     financial: { revenue: m.revenue, totalCost: m.totalCost, netProfit: m.netProfit, profitMarginPct: m.profitMarginPct },
@@ -333,6 +338,11 @@ export function AiBlock({ shop, product, d, extra = {}, readOnly = false }) {
           {ai ? (
             <>
               <AiSourceBadge source={ai.source} small />
+              {ai.generatedAt && (
+                <p className="lp-muted rs-ai-date">
+                  วิเคราะห์เมื่อ {new Date(ai.generatedAt).toLocaleDateString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} · ตัวเลขอาจเปลี่ยนไปแล้ว กด "วิเคราะห์ใหม่" เพื่ออัปเดต
+                </p>
+              )}
               <div className="rs-ai-list">
                 {aiRows.map(([ic, label, text]) => (
                   <div className={"rs-ai-row is-" + ic} key={label}>

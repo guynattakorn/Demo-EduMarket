@@ -8,6 +8,7 @@ import { draftKey, planToRecords } from "../lib/setup-flow.js";
 import { hasPassedSetup, reviewOf } from "../lib/product-review.js";
 import { Q } from "../state/context.js";
 import { uploadDataUrl } from "../utils/upload.js";
+import { St } from "../utils/format.js";
 
 export function SetupFlowPage({ startAt = null }) {
   const ctx = Q();
@@ -54,11 +55,33 @@ export function SetupFlowPage({ startAt = null }) {
         const image = images[0] || "";
         const { product, round } = planToRecords(plan, { data: c.data, shop: c.shop, user: c.user, image, images });
         c.dispatch({ type: "SETUP_PUBLISH", product, round, user: c.user.id });
+        // v141: โปรที่เลือกในขั้นหน้าประกาศ = โปรของร้านแบบเดียวกับที่สร้างในร้านของฉัน (ส่วนลดสินค้า = ผูกกับชิ้นนี้)
+        //   ลงขายซ้ำ = แก้โปรเดิม (id เดิม) · ไม่ส่งแจ้งเตือน เพราะสินค้าใหม่ยังรอแอดมินตรวจ
+        let promoId = null;
+        if (plan.promo) {
+          const prev = plan.promo.id ? (c.data.promotions || []).find((x) => x.id === plan.promo.id && x.shopId === c.shop.id && !x.deleted) : null;
+          promoId = prev?.id || St("promo");
+          const item = {
+            id: promoId,
+            shopId: c.shop.id,
+            type: plan.promo.type === "voucher" ? "voucher" : "discount",
+            title: plan.promo.title,
+            productIds: plan.promo.type === "voucher" ? [] : [product.id],
+            discountType: plan.promo.discountType === "percent" ? "percent" : "amount",
+            value: Number(plan.promo.value) || 0,
+            minSpend: 0,
+            minQty: plan.promo.type === "voucher" ? Math.round(Number(plan.promo.minQty) || 0) : 0,
+            code: null,
+            maxUses: 0,
+            expiresAt: prev?.expiresAt || null,
+          };
+          c.dispatch({ type: "PROMO_SAVE", item, broadcast: false, summary: item.title, user: c.user.id });
+        }
         // v81: สินค้าใหม่ (หรือที่แอดมินขอให้แก้) รอแอดมินตรวจก่อนขึ้นตลาดนัด
         const before = plan.productId ? c.data.products.find((p) => p.id === plan.productId) : null;
         const review = before && reviewOf(before) === "approved" ? "approved" : "pending";
         c.toast(review === "pending" ? "ส่งให้แอดมินตรวจแล้ว สินค้าจะขึ้นตลาดนัดเมื่ออนุมัติ" : "บันทึกแผนและอัปเดตสินค้าแล้ว");
-        return { productId: product.id, roundId: round.id, review };
+        return { productId: product.id, roundId: round.id, review, promoId };
       },
     };
     setReady(true);

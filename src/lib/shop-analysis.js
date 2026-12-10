@@ -40,6 +40,7 @@ export function productFacts(state, p) {
   const buyers = [];
   const times = [];
   for (const o of state.orders || []) {
+    if (o.demo) continue; // v140: ไม่นับออเดอร์ตัวอย่างที่ระบบใส่ไว้
     const lines = (o.items || []).filter((it) => it.productId === p.id);
     if (!lines.length) continue;
     const qty = lines.reduce((sum, it) => sum + (Number(it.qty) || 0), 0);
@@ -56,14 +57,7 @@ export function productFacts(state, p) {
       revenue += lines.reduce((sum, it) => sum + Number(it.price || 0) * (Number(it.qty) || 0), 0);
     }
   }
-  // คำสั่งซื้อย้อนหลังที่เก็บไว้กับรอบขาย (รอบที่ปิดไปแล้ว)
-  for (const r of state.sellingRounds || []) {
-    if (r.productId !== p.id || !r.archivedOrders) continue;
-    orderCount += Number(r.archivedOrders.orderCount || 0);
-    units += Number(r.archivedOrders.orderedUnits || 0);
-    deliveredUnits += Number(r.archivedOrders.deliveredUnits || 0);
-    revenue += Number(r.archivedOrders.deliveredRevenue || 0);
-  }
+  // v140: ไม่บวก archivedOrders (ยอดย้อนหลังที่ไม่มีออเดอร์จริงรองรับ) — นับจากออเดอร์จริงเท่านั้น
   const reviews = (state.reviews || []).filter((r) => r.productId === p.id);
   const views = Number(p.views) || 0;
   const price = Number(p.price) || 0;

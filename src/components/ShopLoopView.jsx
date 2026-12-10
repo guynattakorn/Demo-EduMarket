@@ -34,10 +34,19 @@ function PageBar({ title, onBack }) {
 //   หน้าสินค้า: ย้อนกลับไปรายการสินค้า ไม่เด้งไปหน้าแรก
 const SHOP_SECS = { comments: "คอมเมนต์จากครู", money: "สรุปกำไร-ขาดทุนและต้นทุน", sales: "ยอดขาย", products: "ดูทีละสินค้า" };
 
-export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
+// v141 (เจ้าของร้าน): หน้าเดียว 4 แท็บ แทนบล็อกที่ต้องกดเข้าทีละหน้า
+const OWNER_TABS = [
+  ["sales", "ยอดขาย"],
+  ["money", "กำไร"],
+  ["products", "สินค้า"],
+  ["comments", "คอมเมนต์ครู"],
+];
+
+export function ShopLoopView({ shop, readOnly = false, onExit = null, initialTab = null, sales = null, pendingCount = 0, onOrders = null, inventory = null }) {
   const { data, user, openNewProduct } = Q();
   const products = data.products.filter((p) => p.shopId === shop.id);
   const [page, setPage] = useState(null); // null | "comments" | "money" | "sales" | "products" | { product: id, sec }
+  const [ownTab, setOwnTab] = useState(OWNER_TABS.some(([k]) => k === initialTab) ? initialTab : "sales");
   const money = useMemo(() => shopMoney(data, shop), [data, shop]);
   const week = useMemo(() => {
     const openMs = shopOpenedMs(data, shop);
@@ -49,17 +58,12 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
   const unread = comments.filter((c) => !c.readAt).length;
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [page]);
-  // หน้าเต็มของนักเรียน: พื้นหลังสีเทาเรียบ อ่านตัวเลขและกราฟง่ายกว่าพื้นลายหญ้า
-  useEffect(() => {
-    if (!onExit) return;
-    document.body.classList.add("lp-plain");
-    return () => document.body.classList.remove("lp-plain");
-  }, [onExit]);
+  }, [page, ownTab]);
+  // v141: เลิกพื้นเทาเรียบ ใช้พื้นหญ้าจาง ๆ แบบหน้าอื่นของแอป (การ์ดสีขาวอ่านง่ายอยู่แล้ว)
 
   if (readOnly && !products.length) return <EmptyState icon="chart">ร้านนี้ยังไม่มีสินค้า</EmptyState>;
   // v111: ร้านยังไม่มีสินค้า = กล่องว่างกล่องเดียว + ปุ่มเพิ่มสินค้า (ไม่โชว์บล็อกตัวเลขว่าง ๆ)
-  if (!products.length)
+  if (readOnly && !products.length)
     return (
       <div className="lp-page">
         {onExit && <PageBar title="สรุปผล" onBack={onExit} />}
@@ -82,10 +86,65 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
   if (picked)
     return (
       <div className="lp-page">
-        <PageBar title={page.sec ? PRODUCT_SECS[page.sec] : picked.name} onBack={() => setPage(page.sec ? { product: picked.id } : "products")} />
+        <PageBar title={page.sec ? PRODUCT_SECS[page.sec] : picked.name} onBack={() => setPage(page.sec ? { product: picked.id } : readOnly ? "products" : null)} />
         <ProductResult shop={shop} product={picked} readOnly={readOnly} sec={page.sec || null} onOpen={(sec) => setPage({ product: picked.id, sec })} />
       </div>
     );
+
+  if (!readOnly) {
+    const productList = products.length > 0 && (
+      <section className="lp-card rs-plist" aria-label="ผลของแต่ละสินค้า">
+        <h2 className="st-h">ผลของแต่ละสินค้า</h2>
+        {products.map((p) => (
+          <ProductRow product={p} money={money} onOpen={() => setPage({ product: p.id })} key={p.id} />
+        ))}
+      </section>
+    );
+    return (
+      <div className="lp-page st-page">
+        {onExit && <PageBar title="สรุปผลร้านค้า" onBack={onExit} />}
+        <div className="st-tabs" role="tablist" aria-label="สรุปผลร้านค้า">
+          {OWNER_TABS.map(([k, t]) => (
+            <button type="button" role="tab" aria-selected={ownTab === k} className={"st-tab" + (ownTab === k ? " is-on" : "")} onClick={() => setOwnTab(k)} key={k}>
+              {t}
+              {k === "comments" && unread > 0 && <b className="st-badge tabular">{unread}</b>}
+            </button>
+          ))}
+        </div>
+        <div className="lp-groups st-body" role="tabpanel">
+          {ownTab === "sales" && (
+            <>
+              <div className="bo-stats">
+                <div className="bo-stat bo-sales">
+                  <span className="bo-l">ยอดขายสะสมทั้งหมด (ตั้งแต่เปิดร้าน)</span>
+                  <strong className="bo-n tabular">
+                    {fmtNum(sales?.revenue || 0)} <small>บาท</small>
+                  </strong>
+                  <span className="bo-s">{sales?.sold ? `จากออเดอร์ที่ส่งมอบแล้ว ${fmtNum(sales.sold)} ชิ้น` : "ยังไม่มีออเดอร์ที่ส่งมอบแล้ว"}</span>
+                </div>
+                <button type="button" className={"bo-stat bo-todo" + (pendingCount ? " is-due" : "")} onClick={onOrders || undefined}>
+                  <span className="bo-l">ต้องส่งของ</span>
+                  <strong className="bo-n tabular">
+                    {fmtNum(pendingCount)} <small>คำสั่งซื้อ</small>
+                  </strong>
+                  <span className="bo-s">{pendingCount ? "แตะเพื่อดูว่าต้องส่งอะไร" : "ไม่มีของค้างส่ง"}</span>
+                </button>
+              </div>
+              <SalesBlock shop={shop} />
+            </>
+          )}
+          {ownTab === "money" && <ProfitCard rows={money.rows} missing={money.missing} />}
+          {ownTab === "products" && (
+            <>
+              {productList}
+              {inventory}
+            </>
+          )}
+          {ownTab === "comments" && <CommentsPage shop={shop} />}
+        </div>
+      </div>
+    );
+  }
 
   if (typeof page === "string" && SHOP_SECS[page])
     return (
@@ -116,9 +175,9 @@ export function ShopLoopView({ shop, readOnly = false, onExit = null }) {
 
   const blocks = [
     !readOnly && { key: "comments", label: "คอมเมนต์จากครู", value: unread ? `ใหม่ ${fmtNum(unread)}` : `${fmtNum(comments.length)} ข้อความ`, art: "clip", tint: "t-vio" },
-    { key: "money", label: "กำไร-ขาดทุน", value: money.rows.length ? signedBaht(money.net) : "ยังไม่ใส่ต้นทุน", art: "coin", tint: "t-amb" },
+    { key: "money", label: money.missing.length && money.rows.length ? `กำไร-ขาดทุน (ไม่รวม ${fmtNum(money.missing.length)} สินค้า)` : "กำไร-ขาดทุน", value: money.rows.length ? signedBaht(money.net) : "ยังไม่ใส่ต้นทุน", art: "coin", tint: "t-amb" },
     { key: "sales", label: "ยอดขาย 7 วันล่าสุด", value: baht(week), art: "bars", tint: "t-sky" },
-    { key: "products", label: "ดูทีละสินค้า", value: `${fmtNum(products.length)} ชิ้น`, art: "bag", tint: "t-tan" },
+    { key: "products", label: "ดูทีละสินค้า", value: `${fmtNum(products.length)} รายการ`, art: "bag", tint: "t-tan" },
   ].filter(Boolean);
   if (blocks.length % 2) blocks[blocks.length - 1].wide = true;
 

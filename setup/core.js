@@ -19,6 +19,8 @@ const BLANK = {
   pickup: '', dOpen: '', dPrep: '', qtyP: '', dStart: '', dEnd: '', dShip: '',
   img: '', imgs: [], cat: null, catX: [], place: [], placeX: [], slots: [], slotsX: [], desc: '', published: null,
   productId: null, roundId: null,
+  /* v141: โปรโมชันตอนลงขาย (ไม่ใส่ก็ได้) · ส่วนลดสินค้าชิ้นนี้ หรือ ซื้อครบกี่ชิ้นลด (ทั้งร้าน) แบบเดียวกับหน้าร้านของฉัน */
+  promo: 'none', prUnit: 'amount', prVal: '', prMin: '', promoId: null,
 };
 /* ตัวเลขสมมติในส่วน "ลองเลื่อนดู" แยกจากข้อมูลจริง ไม่ถูกนำไปลงขาย */
 const LAB0 = {

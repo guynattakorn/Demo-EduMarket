@@ -3,10 +3,12 @@
 // v85: รองรับ 20–30 ร้านต่อห้อง: เลือกห้อง + ค้นหา + สรุปทั้งห้อง + ตัวกรองช่วยครู + การ์ดแตะได้ทั้งใบ
 // ไม่มีคะแนนร้านแล้ว ใช้ Coaching Timeline (คอมเมนต์ต่อเนื่อง + ตัวเลขร้าน ณ วันที่คอมเมนต์)
 // รายงานร้านค้าย้ายไปหน้าแอดมินอย่างเดียว
+// v140: หน้าตาแบบตลาดนัด (การ์ดลอยมุมโค้งแบบ Apple + รูปสินค้า + ตัวเลข 3 ช่อง) · สรุปทั้งห้องเป็นการ์ด 4 ใบ
 // v111: ยอดขาย/กำไรของร้านมาจาก shopMoney() + รีวิวจาก shopFacts() ตัวเดียวกับหน้า "สรุปผล" ของนักเรียน (เลขตรงกันทุกที่)
 //       หน้าร้าน (ShopDetail) ไม่มีกล่องตัวเลข 4 ช่องซ้ำแล้ว · หัวร้านแบบย่อ · ข้อมูลเจ้าของร้านดูอย่างเดียว
 import { useEffect, useMemo, useState } from "react";
 import { ShopLogo } from "../components/Avatar.jsx";
+import { Art } from "../components/Art.jsx";
 import { ShopVerifyInfo } from "../components/ShopApprovals.jsx";
 import { ShopLoopView } from "../components/ShopLoopView.jsx";
 import { Button, EmptyState, Icon, StatusChip } from "../components/ui.jsx";
@@ -26,6 +28,19 @@ const FILTERS = [
 ];
 const STATUS_COLOR = { waiting: "yellow", sent: "blue", read: "green" };
 const ADJUST_TYPES = new Set(["ราคา", "สต็อก"]);
+
+/** v140: การ์ดตัวเลขสรุป (แบบเดียวกับหน้าสรุปผลของนักเรียน) */
+function StatTile({ art, tint, label, value, unit, bad = false }) {
+  return (
+    <div className="ts3-stat">
+      <Art name={art} tint={tint} size="sm" />
+      <span className="ts3-stat-l">{label}</span>
+      <strong className={"tabular" + (bad ? " error" : "")}>
+        {value} <small>{unit}</small>
+      </strong>
+    </div>
+  );
+}
 
 /** ตัวเลขของแต่ละร้าน + ป้ายที่ใช้กรอง (v111: ชุดเดียวกับหน้าสรุปผล) */
 function shopStats(data, s) {
@@ -47,6 +62,7 @@ function shopRow(data, s) {
     // v102: ป้ายเตือนแบบบอกเรื่องตรง ๆ แทนคำกว้าง ๆ "น่าเป็นห่วง"
     alerts: [stats.revenue <= 0 ? "ยังไม่มียอด" : stats.hasCost && stats.profit < 0 ? "ขาดทุน" : "", soldOut ? "สินค้าหมด" : ""].filter(Boolean),
     members: s.members.map((id) => data.users.find((u) => u.id === id)?.name).filter(Boolean),
+    photos: products.map((p) => p.image || (p.images || [])[0]).filter(Boolean).slice(0, 4),
     cls: data.classes.find((c) => c.id === s.classId),
   };
 }
@@ -111,25 +127,12 @@ export function TeacherShopsPage() {
       </div>
 
       {rows.length > 0 && (
-        <p className="ts2-snap tabular" aria-label="สรุปภาพรวมทั้งห้อง">
-          <span>
-            <b>
-              {selling.length}/{rows.length}
-            </b>{" "}
-            ร้านขายแล้ว
-          </span>
-          <span>
-            ยอดรวม <b>{Nt(total)} บาท</b>
-          </span>
-          {avgProfit !== null && (
-            <span>
-              กำไรเฉลี่ย <b className={avgProfit < 0 ? "error" : ""}>{Nt(Math.round(avgProfit))} บาท</b>
-            </span>
-          )}
-          <span>
-            ปรับแผน <b>{adjusts}</b> ครั้ง
-          </span>
-        </p>
+        <div className="ts3-stats" aria-label="สรุปภาพรวมทั้งห้อง">
+          <StatTile art="stall" tint="t-lime" label="ร้านที่ขายได้แล้ว" value={`${selling.length}/${rows.length}`} unit="ร้าน" />
+          <StatTile art="bars" tint="t-sky" label="ยอดขายรวม" value={Nt(total)} unit="บาท" />
+          {avgProfit !== null && <StatTile art="coin" tint="t-amb" label="กำไรเฉลี่ยต่อร้าน" value={Nt(Math.round(avgProfit))} unit="บาท" bad={avgProfit < 0} />}
+          <StatTile art="loop" tint="t-vio" label="ปรับแผนการขาย" value={Nt(adjusts)} unit="ครั้ง" />
+        </div>
       )}
 
       {rows.length > 0 && (
@@ -150,11 +153,11 @@ export function TeacherShopsPage() {
       ) : !shown.length ? (
         <EmptyState icon="search">ไม่มีร้านที่ตรงกับตัวกรองนี้</EmptyState>
       ) : (
-        <div className="ts2-grid">
+        <div className="ts2-grid ts3-grid">
           {shown.map((r) => (
             <button
               type="button"
-              className="ts2-card"
+              className="ts2-card ts3-card"
               onClick={() => setSelectedId(r.shop.id)}
               key={r.shop.id}
               aria-label={`${r.shop.name} ${r.cls?.name || ""} ยอดขาย ${Nt(r.stats.revenue)} บาท${r.stats.hasCost ? ` กำไร ${Nt(r.stats.profit)} บาท` : ""} ${COMMENT_LABEL[r.status]}`}
@@ -163,31 +166,40 @@ export function TeacherShopsPage() {
                 <ShopLogo shop={r.shop} size="small" />
                 <span className="ts2-card-t">
                   <strong className="truncate">{r.shop.name}</strong>
-                  <small className="truncate">{[r.cls?.name, `${r.members.length} คน`].filter(Boolean).join(" · ")}</small>
+                  <small className="truncate">{[r.cls?.name?.split("· ").pop(), r.members.join(", ")].filter(Boolean).join(" · ")}</small>
                 </span>
                 <StatusChip color={STATUS_COLOR[r.status]}>{COMMENT_LABEL[r.status]}</StatusChip>
-                <Icon name="chevronRight" size={18} />
               </span>
-              <span className="ts2-line tabular">
-                <span>
-                  ยอดขาย <b>{Nt(r.stats.revenue)} บาท</b>
+              {r.photos.length > 0 && (
+                <span className="ts3-photos" aria-hidden="true">
+                  {r.photos.map((src, i) => (
+                    <img src={src} alt="" loading="lazy" key={i} />
+                  ))}
                 </span>
-                {r.stats.hasCost && (
-                  <span>
-                    กำไร{" "}
-                    <b className={r.stats.profit < 0 ? "error" : r.stats.profit > 0 ? "ok" : ""}>
-                      {r.stats.profit > 0 ? "+" : ""}
-                      {Nt(r.stats.profit)} บาท
-                    </b>
-                  </span>
-                )}
-                {r.stats.rating != null && <span>{r.stats.rating.toFixed(1)} ดาว</span>}
-                {r.alerts.map((t) => (
-                  <i className="ts2-alert" key={t}>
-                    {t}
-                  </i>
-                ))}
+              )}
+              <span className="ts3-figs tabular">
+                <span>
+                  <small>ยอดขาย</small>
+                  <b>{Nt(r.stats.revenue)}</b>
+                </span>
+                <span>
+                  <small>กำไร</small>
+                  <b className={!r.stats.hasCost ? "muted" : r.stats.profit < 0 ? "error" : r.stats.profit > 0 ? "ok" : ""}>{r.stats.hasCost ? `${r.stats.profit > 0 ? "+" : ""}${Nt(r.stats.profit)}` : "–"}</b>
+                </span>
+                <span>
+                  <small>รีวิว</small>
+                  <b>{r.stats.rating != null ? `★ ${r.stats.rating.toFixed(1)}` : "–"}</b>
+                </span>
               </span>
+              {r.alerts.length > 0 && (
+                <span className="ts3-alerts">
+                  {r.alerts.map((t) => (
+                    <i className="ts2-alert" key={t}>
+                      {t}
+                    </i>
+                  ))}
+                </span>
+              )}
             </button>
           ))}
         </div>

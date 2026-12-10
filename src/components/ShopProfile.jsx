@@ -9,6 +9,7 @@ import { ProductCard } from "./ProductCard.jsx";
 import { PromoChips } from "./PromoChips.jsx";
 import { ReviewList } from "./ReviewList.jsx";
 import { Button, Icon } from "./ui.jsx";
+import { commentsOf } from "../lib/coaching.js";
 import { Q } from "../state/context.js";
 import { na, soldCountMap } from "../state/selectors.js";
 import { Nt } from "../utils/format.js";
@@ -131,6 +132,7 @@ export function ShopProfile({ shop, mine = false }) {
   const stats = na(data, shop.id);
   // v112: จำนวนออเดอร์ที่ยังต้องส่ง → โชว์เป็นป้ายบนปุ่ม "ออเดอร์ร้าน"
   const pendingOrders = data.orders.filter((o) => o.shopId === shop.id && ACTIVE_ORDER_STATUSES.includes(o.status)).length;
+  const unreadComments = mine ? commentsOf(data, shop.id).filter((f) => !f.readAt).length : 0;
   // v81: สินค้าที่รอแอดมินตรวจ เห็นเฉพาะคนในร้าน
   // v91: ขายดีขึ้นก่อน · 2 อันดับแรกที่ขายได้แล้วติดป้าย "คนสั่งเยอะ"
   const sold = soldCountMap(data);
@@ -181,7 +183,7 @@ export function ShopProfile({ shop, mine = false }) {
           </div>
         </div>
 
-        <div className="sp-actions">
+        <div className={"sp-actions" + (mine ? " is-mine" : "")}>
           {mine ? (
             <>
               <Button variant="primary" icon="plus" className="btn sp-btn-main" onClick={() => (freshDraftForNewProduct(user.id), openNewProduct())}>
@@ -192,6 +194,10 @@ export function ShopProfile({ shop, mine = false }) {
               </Button>
               <Button variant="soft" icon="settings" className="btn sp-btn-2" onClick={() => setModal({ type: "shopForm", id: shop.id })}>
                 แก้ไขร้าน
+              </Button>
+              {/* v141: ปุ่มที่ 4 = หลังร้านทั้งหมด (ยอดขาย กำไร สินค้า & โปร คอมเมนต์ครู) เห็นเฉพาะเจ้าของร้าน */}
+              <Button variant="soft" icon="chart" className="btn sp-btn-2" onClick={() => setShopTab("insights")}>
+                สรุปผลร้านค้า{unreadComments > 0 && <b className="sp-btn-badge tabular">{unreadComments}</b>}
               </Button>
             </>
           ) : (

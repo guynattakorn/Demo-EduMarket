@@ -644,5 +644,8 @@ module.exports = {
   syncFullState,
   saveLocalState,
   getLocalState,
+  // v140: ใช้แปลงข้อมูลเป็นแถว Supabase ตอนสร้างชุดทดลอง (scripts/mock/build-mock.js)
+  TABLES,
+  rowWithExtra,
 };
 

@@ -1,0 +1,271 @@
+/* ==========================================================================
+   v140 หน้าครูและแอดมิน: ภาษาเดียวกับตลาดนัด (market-polish.css)
+   - การ์ดขาวลอยบนทุ่งหญ้า มุมโค้งไล่ระดับแบบ Apple (--sq9) + เงาอ่อนสองชั้น (--float)
+   - โลโก้ร้าน / รูปสินค้า = squircle
+   - ตัวเลขสรุป = การ์ดไอคอนแผ่นสีอ่อน + ชื่อ + ตัวเลขใหญ่ (แบบหน้าสรุปผลของนักเรียน)
+   - กดแล้วยุบลงเร็ว ดีดกลับนุ่ม ๆ (--spring)
+   ไม่แตะฟังก์ชัน — ปุ่มทุกปุ่มอยู่ที่เดิม
+   ========================================================================== */
+
+/* ---------- การ์ดลอย squircle (พื้นขาววาดด้วย ::before ที่ถูกมาสก์ เงาใช้ filter ให้โค้งตามรูป) ---------- */
+.ts3-stat,
+.ts3-card,
+.hub-block,
+.admin-row2,
+.sa-card {
+  position: relative;
+  isolation: isolate;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  filter: var(--float);
+}
+.ts3-stat::before,
+.ts3-card::before,
+.hub-block::before,
+.admin-row2::before,
+.sa-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: #fff;
+  -webkit-mask-box-image: var(--sq9) 40 / 26px stretch;
+  mask-border: var(--sq9) 40 / 26px stretch;
+}
+.ts3-card::before { -webkit-mask-box-image: var(--sq9) 40 / 30px stretch; mask-border: var(--sq9) 40 / 30px stretch; }
+.hub-block.is-wide.has-badge::before { background: #fff7f7; }
+@supports not ((-webkit-mask-box-image: none) or (mask-border: none)) {
+  .ts3-stat::before, .ts3-card::before, .hub-block::before,
+  .admin-row2::before, .sa-card::before { border-radius: 22px; }
+}
+
+/* กดแล้วยุบลงนิดเดียว แล้วดีดกลับ */
+.ts3-card,
+.hub-block,
+button.admin-row2 {
+  transition: transform 0.42s var(--spring), filter 0.18s ease;
+}
+.ts3-card:active,
+.hub-block:active,
+button.admin-row2:active { transform: scale(0.98); transition: transform 0.1s var(--press-in); }
+.ts3-card:focus-visible,
+.hub-block:focus-visible { outline: 2px solid #84cc16; outline-offset: 2px; }
+@media (hover: hover) {
+  .ts3-card:hover,
+  .hub-block:hover { filter: drop-shadow(0 1px 1px rgb(16 24 40 / 0.06)) drop-shadow(0 8px 14px rgb(16 24 40 / 0.1)); }
+}
+
+/* ---------- ร้านนักเรียน: สรุปทั้งห้อง 4 การ์ด ---------- */
+.ts3-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 4px 0 12px;
+}
+@media (min-width: 900px) { .ts3-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.ts3-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 14px 14px 16px;
+  min-width: 0;
+}
+.ts3-stat .em-art { margin-bottom: 6px; }
+.ts3-stat-l { font-size: 13.5px; line-height: 1.35; color: var(--ink-2, #344054); }
+.ts3-stat strong { font-size: 22px; font-weight: 800; line-height: 1.15; color: var(--ink); }
+.ts3-stat strong small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.ts3-stat strong.error { color: #d93025; }
+
+/* ---------- ร้านนักเรียน: การ์ดร้านแบบตลาดนัด ---------- */
+.ts3-grid { gap: 10px; }
+.ts3-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 14px 14px;
+  text-align: left;
+}
+.ts3-card .ts2-card-h { gap: 10px; }
+.ts3-card .shop-logo,
+.ts3-card .ts2-card-h > :first-child {
+  border-radius: 0 !important;
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+  mask: var(--squircle) center / 100% 100% no-repeat;
+}
+.ts3-card .ts2-card-t strong { font-size: 16px; }
+.ts3-card .ts2-card-t small { font-size: 13px; color: var(--muted); }
+.ts3-photos {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.ts3-photos img {
+  width: 100%;
+  aspect-ratio: 1;
+  object-fit: cover;
+  background: #f6f8f1;
+  -webkit-mask-box-image: var(--sq9) 40 / 14px stretch;
+  mask-border: var(--sq9) 40 / 14px stretch;
+}
+@supports not ((-webkit-mask-box-image: none) or (mask-border: none)) {
+  .ts3-photos img { border-radius: 12px; }
+}
+.ts3-figs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.ts3-figs > span {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: #f6f8f1;
+  min-width: 0;
+}
+.ts3-figs small { font-size: 12px; color: var(--muted); }
+.ts3-figs b { font-size: 16px; font-weight: 800; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ts3-figs b.ok { color: #3f7d1a; }
+.ts3-figs b.error { color: #d93025; }
+.ts3-figs b.muted { color: var(--muted); font-weight: 600; }
+.ts3-alerts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: -4px; }
+
+/* ตัวกรองร้าน = ชิปแคปซูลแบบตลาดนัด */
+.teacher-shops .ts2-pills .gc-pill { transition: transform 0.42s var(--spring), background-color 0.18s ease; }
+.teacher-shops .ts2-pills .gc-pill:active { transform: scale(0.94); transition: transform 0.1s var(--press-in); }
+
+/* ---------- แอดมิน: รายการ (ห้อง ครู นักเรียน ร้าน แจ้งเตือน) + การ์ดตรวจสินค้า ---------- */
+.admin-list { display: flex; flex-direction: column; gap: 8px; }
+.admin-row2 { margin: 0; }
+.admin-row2.is-unread::before { background: #f7fee7; }
+.admin-row2 .shop-logo,
+.admin-row2 .avatar,
+.pr-thumb,
+.pr-thumb img {
+  border-radius: 0 !important;
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+  mask: var(--squircle) center / 100% 100% no-repeat;
+}
+.sa-card::before { -webkit-mask-box-image: var(--sq9) 40 / 30px stretch; mask-border: var(--sq9) 40 / 30px stretch; }
+.pr-img img {
+  -webkit-mask-box-image: var(--sq9) 40 / 14px stretch;
+  mask-border: var(--sq9) 40 / 14px stretch;
+  border-radius: 0;
+}
+.pr-img { transition: transform 0.42s var(--spring); }
+.pr-img:active { transform: scale(0.95); transition: transform 0.1s var(--press-in); }
+
+/* ช่องค้นหา + เลือกห้อง = แคปซูลขาวลอยแบบช่องค้นหาตลาดนัด */
+.ad-search,
+.ts2-search {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background: #fff !important;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 10px rgb(16 24 40 / 0.06) !important;
+}
+.ad-search input,
+.ts2-search input { border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.ad-filter select,
+.ts2-tools .class-picker {
+  border: 0 !important;
+  border-radius: 999px !important;
+  background-color: #fff !important;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 4px 10px rgb(16 24 40 / 0.06) !important;
+}
+
+/* ปุ่มย้อนกลับของหน้าย่อย = squircle ลอย */
+.hub-back {
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: #fff !important;
+  -webkit-mask: var(--squircle) center / 100% 100% no-repeat;
+  mask: var(--squircle) center / 100% 100% no-repeat;
+  transition: transform 0.42s var(--spring);
+}
+.hub-back:active { transform: scale(0.9); transition: transform 0.1s var(--press-in); }
+
+/* แท็บสถานะตรวจสินค้า: แท็บที่เลือก = เขียวมะนาวแบบชิปหมวดของตลาดนัด (เดิมดำ) */
+.pr-tabs .of.is-on { background: var(--t-lime, #d9f99d); border-color: transparent; color: var(--ink); }
+.pr-tabs .of { transition: transform 0.42s var(--spring), background-color 0.18s ease; }
+.pr-tabs .of:active { transform: scale(0.94); transition: transform 0.1s var(--press-in); }
+
+/* ---------- v140b จ่ายเงิน: รูป QR ที่ร้านอัปโหลด = แสดงตามจริงแบบหน้าจอแอปธนาคาร (ไม่มีกรอบซ้อน) ---------- */
+.ppq-photo.is-full {
+  display: block;
+  width: min(100%, 280px);
+  height: auto;
+  border-radius: 18px;
+  border: 1px solid #e5e7eb;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 8px 20px rgb(16 24 40 / 0.08);
+}
+.ppq-sum { display: grid; justify-items: center; gap: 2px; text-align: center; }
+.ppq-sum > small:first-child { font-size: 13px; color: var(--muted); }
+.ppq-sum .ppq-amt { font-size: 26px; line-height: 1.2; }
+
+/* ---------- v141 ร้านของฉัน: ปุ่ม 4 อัน = บล็อก 2×2 (ไม่เลื่อนข้าง) ---------- */
+.sp-actions.is-mine:has(.sp-btn-2) { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 8px; overflow: visible; }
+.sp-actions.is-mine .btn { height: 48px; font-size: 14.5px; }
+.sp-actions.is-mine .btn svg { display: inline-block !important; }
+
+/* ---------- v141 สรุปผลร้านค้า: หน้าเดียว 4 แท็บ บนพื้นหญ้าจาง ---------- */
+.st-page .st-tabs {
+  position: sticky; top: 84px; z-index: 3;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px;
+  margin: 0 0 14px; padding: 4px;
+  border-radius: 999px; background: rgb(255 255 255 / 0.92);
+  -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  box-shadow: 0 1px 2px rgb(16 24 40 / 0.06), 0 6px 16px rgb(16 24 40 / 0.08);
+}
+.st-tab {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 4px;
+  min-height: 40px; padding: 0 6px; border: 0; border-radius: 999px; background: transparent;
+  font: inherit; font-size: 14px; font-weight: 700; color: #4b5563; white-space: nowrap; cursor: pointer;
+  transition: background 0.2s var(--spring, ease), color 0.2s, transform 0.15s;
+}
+.st-tab:active { transform: scale(0.96); }
+.st-tab.is-on { background: var(--t-lime, #c8f23b); color: #1a2e05; }
+.st-tab:focus-visible { outline: 2px solid #1a2e05; outline-offset: 2px; }
+.st-badge { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #e5484d; color: #fff; font-size: 11px; line-height: 18px; text-align: center; }
+.st-body { display: grid; gap: 14px; }
+.st-body .bo-todo:not(.is-due) { background: #fff; }
+.st-body .bo-stat { box-shadow: 0 1px 2px rgb(16 24 40 / 0.05), 0 6px 16px rgb(16 24 40 / 0.07); }
+.st-h { margin: 0 0 6px; font-size: 16px; font-weight: 800; }
+@media (max-width: 360px) { .st-tab { font-size: 12.5px; } }
+@media (min-width: 768px) { .st-page .st-tabs { top: 12px; } }
+/* v141: กันการ์ดล้นขอบขวา (ชื่อสินค้ายาว/แถว nowrap ดันความกว้างกริด) */
+.st-page, .st-body { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.st-body > * { min-width: 0; }
+
+/* ---------- v142 มือถือ: แถบโลโก้ด้านบน + แถวหมวดสินค้าเล็กลงให้พอดีจอโทรศัพท์ ---------- */
+@media (max-width: 767px) {
+  .mobile-topbar { height: calc(60px + var(--safe-top)) !important; padding: var(--safe-top) 10px 0 14px !important; }
+  .m-brand-header { padding-top: calc(8px + var(--safe-top)) !important; padding-bottom: 8px !important; }
+  .mobile-topbar .brand,
+  .m-brand-header .m-brand-row,
+  .m-brand-header .m-brand { min-height: 42px !important; gap: 9px !important; }
+  .mobile-topbar .brand-mark,
+  .m-brand-header .brand-mark { width: 36px !important; height: 36px !important; font-size: 15.5px !important; }
+  .mobile-topbar .brand-name,
+  .m-brand-header .brand-name { font-size: 21px !important; }
+  .mobile-topbar .icon-btn,
+  .m-brand-header .m-topbar-btn { width: 40px !important; height: 40px !important; }
+  .mobile-topbar .icon-btn svg,
+  .m-brand-header .m-topbar-btn svg { width: 23px !important; height: 23px !important; }
+  .topbar-profile-btn .avatar.avatar-initial.small,
+  .m-topbar-logout .avatar.avatar-initial.small { width: 34px !important; height: 34px !important; font-size: 14.5px !important; }
+  .topbar-cart-btn .badge-count,
+  .m-brand-header .m-topbar-btn .badge-count { top: 0 !important; right: -1px !important; min-width: 18px !important; height: 18px !important; font-size: 10.5px !important; }
+  .offline-banner { top: calc(60px + var(--safe-top)) !important; }
+  .st-page .st-tabs { top: 68px; }
+
+  /* หมวดสินค้า: ไอคอน 64 → 52 px, รูปข้างใน 44 → 34 px */
+  .market .m-icon-cat { flex: 0 0 66px !important; padding: 2px 0 0 !important; gap: 4px !important; }
+  .market .m-icon-cat .m-icon-circle.m-cat-tile { width: 52px !important; height: 52px !important; }
+  .market .m-cat-tile img { width: 34px !important; height: 34px !important; }
+  .market .m-icon-label { font-size: 11.5px !important; max-width: 66px !important; }
+}
